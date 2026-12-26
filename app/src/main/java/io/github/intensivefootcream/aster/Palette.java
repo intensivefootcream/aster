@@ -1,0 +1,608 @@
+package io.github.intensivefootcream.aster;
+
+import android.app.*;
+import android.app.role.RoleManager;
+import android.content.*;
+import android.content.pm.*;
+import android.content.res.Configuration;
+import android.graphics.*;
+import android.graphics.drawable.*;
+import android.net.Uri;
+import android.os.*;
+import android.provider.Settings;
+import android.text.*;
+import android.content.ClipboardManager;
+import android.view.*;
+import android.view.inputmethod.*;
+import android.widget.*;
+import java.util.*;
+import java.util.concurrent.*;
+import static android.view.ViewGroup.LayoutParams.*;
+import static io.github.intensivefootcream.aster.R.drawable.*;
+
+public class Palette extends Activity {
+    SharedPreferences prefs;
+    LinearLayout panel,tabs,foot;
+    EditText query;
+    TextView title,runLabel;
+    ImageView clear;
+    ListView list;
+    Results adapter;
+    int fg,muted,edge,selected,accent,base,shade,focus,filter;
+    boolean dark,narrow,scanning,refreshing,sending;
+    String answer="",question="",note="";
+    Connections.Rates rates;
+    Files index;
+    int generation;
+    final ExecutorService pool=Executors.newFixedThreadPool(3);
+    final Handler ui=new Handler(Looper.getMainLooper());
+    final ArrayList<Row> rows=new ArrayList<>(),apps=new ArrayList<>(),commands=new ArrayList<>();
+    final Map<String,String> links=new LinkedHashMap<>();
+    final Set<String> pinned=new LinkedHashSet<>();
+    final int[] hues={0xffbaa4ff,0xff65d7c6,0xff8abaff,0xffed9fc4,0xffffbf83,0xff81d6ef};
+    final int[] inks={0xff6435c7,0xff087666,0xff225cb4,0xff9b3767,0xff985318,0xff0a728e};
+    final String[] filters={"All","Apps","Files","Tools"};
+    static class Row {
+        String name,sub,action,id="",value="";
+        int icon,hue,rank;
+        Runnable run;
+        ResolveInfo info;
+        boolean hero;
+        Row(String n,String s,String a,int icon,int hue,Runnable r){
+            name=n;sub=s;action=a;this.icon=icon;this.hue=hue;run=r;
+        }
+        Row id(String k){id=k;return this;}
+    }
+    int dp(float d){return Math.round(getResources().getDisplayMetrics().density*d);}
+    int color(int n){return (dark?hues:inks)[n];}
+    int tint(int c,int a){return (c&0xffffff)|(a<<24);}
+    LinearLayout bar(boolean vertical) {
+        LinearLayout l=new LinearLayout(this);
+        l.setOrientation(vertical?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        return l;
+    }
+    LinearLayout.LayoutParams lp(int w,int h,float weight){
+        return new LinearLayout.LayoutParams(w<0?w:dp(w),h<0?h:dp(h),weight);
+    }
+    GradientDrawable bg(int c,float radius,int border) {
+        GradientDrawable b=new GradientDrawable(); b.setColor(c);b.setCornerRadius(dp(radius));
+        if(border!=0)b.setStroke(Math.max(1,dp(.8f)),border); return b;
+    }
+    TextView label(String t,float size,int c,boolean bold){
+        TextView v=new TextView(this);v.setText(t);v.setTextColor(c);v.setTextSize(size);
+        v.setTypeface(Typeface.create(bold?"sans-serif-medium":"sans-serif",Typeface.NORMAL));
+        v.setGravity(Gravity.CENTER_VERTICAL);v.setIncludeFontPadding(false);
+        v.setSingleLine(true);v.setEllipsize(TextUtils.TruncateAt.END);return v;
+    }
+    ImageView glyph(int id,int c,int pad){
+        ImageView v=new ImageView(this);v.setImageResource(id);if(c!=0)v.setColorFilter(c);
+        int p=dp(pad);v.setPadding(p,p,p,p);return v;
+    }
+    void click(View v,String hint,Runnable r){
+        v.setContentDescription(hint);v.setTooltipText(hint);v.setOnClickListener(x->r.run());
+        v.setFocusable(false);
+        v.setForeground(new RippleDrawable(android.content.res.ColorStateList.valueOf(tint(accent,60)),null,bg(Color.WHITE,10,0)));
+    }
+    void gap(LinearLayout l,int n){l.addView(new View(this),lp(n,n,0));}
+    void rule(){View v=new View(this);v.setBackgroundColor(edge);panel.addView(v,MATCH_PARENT,1);}
+    @Override public void onCreate(Bundle b) {
+        super.onCreate(b);
+        prefs=getSharedPreferences("aster",MODE_PRIVATE);
+        pinned.addAll(prefs.getStringSet("pinned",Collections.emptySet()));
+        int mode=prefs.getInt("mode",1);
+        dark=mode==1 || mode==2 || mode==0 && (getResources().getConfiguration().uiMode&48)==32;
+        base=mode==2?Color.BLACK:dark?0xff191923:0xfffdfdff;
+        shade=mode==2?Color.BLACK:dark?0xff29243e:0xfff1eeff;
+        fg=dark?0xfff6f5ff:0xff201c32;muted=dark?0xffb1b0c6:0xff625d76;
+        accent=color(0);edge=tint(fg,dark?29:32); selected=dark?0xff34304d:0xffebe6ff;
+        try { rates=new Connections.Rates(prefs.contains("rates")?prefs.getString("rates",""):Connections.read(getResources().openRawResource(R.raw.ecb))); }
+        catch(Exception ignored){}
+        setup(); loadApps(); scan(); incoming(getIntent());
+    }
+    void setup(){
+        setFinishOnTouchOutside(true);
+        panel=bar(true);
+        GradientDrawable shape=bg(base,23,edge);
+        shape.setColors(new int[]{shade,base,base,base});panel.setBackground(shape);panel.setClipToOutline(true);
+        LinearLayout top=bar(false);top.setPadding(dp(16),dp(4),dp(6),dp(4));
+        ImageView logo=glyph(aster,0,0);top.addView(logo,lp(40,40,0));gap(top,12);
+        query=new EditText(this);
+        query.setBackground(null);query.setTextColor(fg);query.setHintTextColor(muted);query.setTextSize(20);
+        query.setSingleLine(true);query.setPadding(0,0,0,0);
+        query.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS|InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        query.setImeOptions(EditorInfo.IME_ACTION_GO|EditorInfo.IME_FLAG_NO_EXTRACT_UI|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        query.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        query.setFilters(new InputFilter[]{new InputFilter.LengthFilter(60000)});
+        query.setOnEditorActionListener((v,a,e)->{if(e==null || e.getAction()==KeyEvent.ACTION_DOWN)activate();return true;});
+        top.addView(query,lp(0,58,1));clear=glyph(cross,muted,13);click(clear,"Clear",()->set(""));top.addView(clear,lp(46,46,0));
+        ImageView options=glyph(sliders,muted,12);click(options,"Settings  •  Ctrl+,",this::settings);top.addView(options,lp(48,48,0));
+        panel.addView(top,lp(MATCH_PARENT,74,0));
+        tabs=bar(false);tabs.setPadding(dp(14),0,dp(14),0);panel.addView(tabs,lp(MATCH_PARENT,48,0));
+        gap(panel,5);rule();
+        title=label("",12,muted,true);title.setLetterSpacing(.08f);title.setPadding(dp(21),0,dp(14),0);
+        panel.addView(title,lp(MATCH_PARENT,37,0));
+        list=new ListView(this);list.setDivider(null);list.setSelector(new ColorDrawable(0));list.setVerticalScrollBarEnabled(false);
+        list.setPadding(dp(10),0,dp(10),dp(6));list.setClipToPadding(false);
+        list.setAdapter(adapter=new Results());list.setOnItemClickListener((p,v,i,id)->{focus=i;activate();});
+        list.setOnItemLongClickListener((p,v,i,id)->{focus=i;actions();return true;});
+        panel.addView(list,lp(MATCH_PARENT,0,1));rule();
+        foot=bar(false);foot.setPadding(dp(18),0,dp(14),0);foot.setBackgroundColor(tint(fg,5));
+        panel.addView(foot,lp(MATCH_PARENT,54,0));setContentView(panel);
+        resize();
+        query.addTextChangedListener(new TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int a,int b,int c){}
+            public void onTextChanged(CharSequence s,int a,int b,int c){}
+            public void afterTextChanged(Editable s){focus=0;update();list.setSelection(0);}
+        });
+        query.requestFocus();
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+    }
+    void resize(){
+        Configuration c=getResources().getConfiguration();
+        int w=c.screenWidthDp,h=c.screenHeightDp;
+        if(Build.VERSION.SDK_INT>=30){
+            Rect r=getWindowManager().getCurrentWindowMetrics().getBounds();
+            float d=getResources().getDisplayMetrics().density;w=Math.round(r.width()/d);h=Math.round(r.height()/d);
+        }
+        int width=Math.min(606,w-(w<460?16:44));
+        narrow=width<480;
+        int height=Math.max(210,Math.min(574,h-56));
+        if(c.keyboard==Configuration.KEYBOARD_NOKEYS && h<780)height=Math.min(height,Math.max(260,(int)(h*.61)));
+        getWindow().setLayout(dp(Math.max(210,width)),dp(height));
+        query.setTextSize(narrow?17:20);
+        foot.removeAllViews();
+        TextView name=label(narrow?"Aster":"Aster   /   1.0",13,muted,true);
+        foot.addView(name,lp(0,48,1));
+        TextView a=label(narrow?"Actions":"Actions   Ctrl K",13,muted,true);click(a,"Actions",this::actions);
+        foot.addView(a,lp(WRAP_CONTENT,48,0));gap(foot,14);
+        LinearLayout go=bar(false);go.setPadding(dp(13),0,dp(10),0);go.setBackground(bg(accent,11,0));
+        runLabel=label("Open",14,dark?0xff211934:Color.WHITE,true);go.addView(runLabel);gap(go,8);
+        go.addView(glyph(arrow,runLabel.getCurrentTextColor(),0),lp(17,17,0));click(go,"Run selected action",this::activate);
+        foot.addView(go,lp(WRAP_CONTENT,38,0));drawTabs();update();
+    }
+    @Override public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);panel.post(this::resize);}
+    void drawTabs(){
+        tabs.removeAllViews();
+        for(int i=0;i<4;i++){
+            int f=i;boolean on=i==filter;
+            TextView t=label(filters[i],14,on?accent:muted,true);t.setGravity(Gravity.CENTER);
+            t.setBackground(bg(on?tint(accent,dark?38:27):0,17,on?tint(accent,70):0));
+            click(t,filters[i]+"  •  Ctrl+"+(i+1),()->choose(f));
+            tabs.addView(t,lp(narrow?0:i==0?56:70,34,narrow?1:0));gap(tabs,4);
+        }
+        if(!narrow) {
+            TextView t=label("Tab to switch",12,muted,false);t.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+            tabs.addView(t,lp(0,44,1));gap(tabs,7);
+        }
+        query.setHint(new String[]{narrow?"Search or calculate…":"Search apps, files or type a command…","Search apps…","Search by filename…","Find a tool…"}[filter]);
+    }
+    void choose(int f){filter=f;focus=0;drawTabs();update();list.setSelection(0);query.requestFocus();}
+    void set(String s){choose(0);query.setText(s);query.setSelection(query.length());query.requestFocus();}
+    String raw(){return query.getText().toString();}
+    void incoming(Intent it){
+        String action=it.getAction();
+        CharSequence t=null;
+        if(Intent.ACTION_SEND.equals(action))t=it.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        if(Intent.ACTION_PROCESS_TEXT.equals(action))t=it.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT);
+        String s=t==null?"":t.toString();set(s.isEmpty()||Engine.web(s.trim())?s.trim():"count "+s);
+    }
+    @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);incoming(i);}
+    @Override public void onDestroy(){pool.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
+    @Override public boolean dispatchKeyEvent(KeyEvent e){
+        if(e.getAction()!=KeyEvent.ACTION_DOWN)return super.dispatchKeyEvent(e);
+        int k=e.getKeyCode();
+        if(e.isCtrlPressed()) {
+            if(k>=KeyEvent.KEYCODE_1 && k<=KeyEvent.KEYCODE_4){choose(k-KeyEvent.KEYCODE_1);return true;}
+            switch(k){
+                case KeyEvent.KEYCODE_L: query.requestFocus();query.selectAll();return true;
+                case KeyEvent.KEYCODE_K: actions();return true;
+                case KeyEvent.KEYCODE_COMMA: settings();return true;
+                case KeyEvent.KEYCODE_P: if(!rows.isEmpty())pinRow(rows.get(focus));return true;
+            }
+        }
+        switch(k){
+            case KeyEvent.KEYCODE_TAB:choose((filter+(e.isShiftPressed()?3:1))%4);return true;
+            case KeyEvent.KEYCODE_ESCAPE: finish();return true;
+            case KeyEvent.KEYCODE_DPAD_DOWN:case KeyEvent.KEYCODE_DPAD_UP:
+                if(rows.size()>0) {
+                    focus=(focus+(k==KeyEvent.KEYCODE_DPAD_DOWN?1:rows.size()-1))%rows.size();
+                    adapter.notifyDataSetChanged();footer();
+                    if(focus<=list.getFirstVisiblePosition()||focus>=list.getLastVisiblePosition())list.setSelection(focus);
+                } return true;
+            case KeyEvent.KEYCODE_ENTER:case KeyEvent.KEYCODE_NUMPAD_ENTER:if(e.getRepeatCount()==0)activate();return true;
+        }
+        return super.dispatchKeyEvent(e);
+    }
+    void activate(){if(!rows.isEmpty())rows.get(focus).run.run();}
+    void footer(){runLabel.setText(rows.isEmpty()?"—":rows.get(focus).action);}
+    final class Results extends BaseAdapter {
+        public int getCount(){return rows.size();}
+        public Row getItem(int i){return rows.get(i);}
+        public long getItemId(int i){return i;}
+        public View getView(int i,View old,ViewGroup parent){
+            Row r=getItem(i);boolean on=i==focus;
+            LinearLayout line=bar(false);line.setPadding(dp(11),dp(7),dp(9),dp(7));line.setMinimumHeight(dp(r.hero?83:58));
+            line.setBackground(bg(on?selected:0,13,on?tint(accent,65):0));
+            int c=color(r.hue);
+            ImageView icon;
+            if(r.info!=null){
+                icon=new ImageView(Palette.this);icon.setImageDrawable(r.info.loadIcon(getPackageManager()));
+            }else{
+                icon=glyph(r.icon,c,8);icon.setBackground(bg(tint(c,dark?33:26),11,0));
+            }
+            line.addView(icon,lp(37,37,0));gap(line,13);
+            LinearLayout text=bar(true);
+            TextView top=label(r.name,r.hero?(narrow?19:24):16,r.hero?c:fg,true);
+            text.addView(top,lp(MATCH_PARENT,WRAP_CONTENT,0));
+            if(!r.sub.isEmpty()){
+                gap(text,3);text.addView(label(r.sub,12.5f,muted,false),lp(MATCH_PARENT,WRAP_CONTENT,0));
+            }
+            line.addView(text,lp(0,WRAP_CONTENT,1));gap(line,6);
+            if(pinned.contains(r.id))line.addView(glyph(pin,accent,3),lp(22,22,0));
+            else if(on)line.addView(glyph(arrow,accent,3),lp(25,25,0));
+            else if(!narrow){TextView action=label(r.action,12,muted,false);line.addView(action);gap(line,6);}
+            return line;
+        }
+    }
+    void loadApps(){
+        pool.execute(()->{
+            ArrayList<Row> tmp=new ArrayList<>();
+            Intent main=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+            PackageManager pm=getPackageManager();
+            for(ResolveInfo info:pm.queryIntentActivities(main,0)){
+                if(!info.activityInfo.exported||getPackageName().equals(info.activityInfo.packageName))continue;
+                ComponentName cmp=new ComponentName(info.activityInfo.packageName,info.activityInfo.name);
+                Row r=new Row(info.loadLabel(pm).toString(),"Application","Open",box,0,
+                        ()->launch(Intent.makeMainActivity(cmp)));
+                r.id("app:"+cmp.flattenToString());r.info=info;tmp.add(r);
+            }
+            tmp.sort(Comparator.comparing(a->a.name,String.CASE_INSENSITIVE_ORDER));
+            post(()->{apps.clear();apps.addAll(tmp);update();});
+        });
+    }
+    void post(Runnable r){ui.post(()->{if(!isFinishing()&&!isDestroyed())r.run();});}
+    void scan(){
+        int g=++generation;
+        List<UriPermission> grants=getContentResolver().getPersistedUriPermissions();
+        index=null;scanning=!grants.isEmpty();update();if(!scanning)return;
+        pool.execute(()->{
+            Files files=new Files(getContentResolver(),grants);
+            post(()->{if(generation==g){index=files;scanning=false;update();}});
+        });
+    }
+    void addFolder(){
+        try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),42);}
+        catch(Exception e){toast("No folder picker available");}
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request==42 && result==RESULT_OK && data!=null && data.getData()!=null){
+            try{
+                getContentResolver().takePersistableUriPermission(data.getData(),Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                scan();set("");choose(2);
+            }catch(SecurityException e){toast("This provider did not grant persistent access");}
+        }
+    }
+    void forget(){
+        for(UriPermission g:getContentResolver().getPersistedUriPermissions())
+            try{getContentResolver().releasePersistableUriPermission(g.getUri(),Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
+        scan();toast("Folder access updated");
+    }
+    void launch(Intent i){
+        try{startActivity(i);finish();}catch(Exception e){toast("No available app for this action");}
+    }
+    void open(String url){
+        if(!Engine.web(url)){toast("Check the web address");return;}
+        launch(new Intent(Intent.ACTION_VIEW,Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE));
+    }
+    void copy(String s){
+        getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Aster",s));
+        if(Build.VERSION.SDK_INT<33)toast("Copied");finish();
+    }
+    void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
+    void tool(String name,String hint,int icon,int hue,String prefix) {
+        commands.add(new Row(name,hint,"Use",icon,hue,()->set(prefix)).id("tool:"+name));
+    }
+    void buildCommands(){
+        commands.clear();
+        tool("Calculator","12 x (8 + 4)   ·   15% of 240",calc,0,"= ");
+        tool("Convert currency","100 EUR to DKK   ·   ECB reference rates",money,1,"fx ");
+        commands.add(new Row("Search files",index==null?"Choose folders to search":"Search "+index.docs.size()+" filenames","Open",folder,2,()->{set("");choose(2);}).id("files"));
+        tool("Ask AI",prefs.contains("url")?"Send a prompt to your provider":"Connect your provider or share a prompt",ai,3,"ai ");
+        tool("Count text","Words and characters, including spaces",text,4,"count ");
+        tool("Clean link","Remove tracking parameters",link,5,"clean ");
+        tool("Convert units","10 km to miles   ·   72 f to c",money,0,"unit ");
+        tool("World clock","time Istanbul   ·   time New York",clock,1,"time ");
+        tool("Uppercase","Transform text",text,2,"upper ");
+        tool("Lowercase","Transform text",text,3,"lower ");
+        tool("Search the web","g for Google   ·   yt for YouTube   ·   gm for Maps",globe,5,"g ");
+        commands.add(new Row("New quicklink","Search a site using your own keyword","Create",bolt,4,()->entry(false)).id("quicklink"));
+        commands.add(new Row("New snippet","Save reusable text to copy","Create",copy,3,()->entry(true)).id("snippet"));
+        commands.add(new Row("Refresh rates",rateInfo(),"Refresh",money,1,this::refresh).id("rates"));
+        commands.add(new Row("Aster settings","Theme, AI, folders and shortcuts","Open",sliders,0,this::settings).id("settings"));
+        String[] names={"Wi-Fi settings","Bluetooth settings","Display settings","System settings"};
+        String[] intents={Settings.ACTION_WIFI_SETTINGS,Settings.ACTION_BLUETOOTH_SETTINGS,Settings.ACTION_DISPLAY_SETTINGS,Settings.ACTION_SETTINGS};
+        for(int i=0;i<names.length;i++){String action=intents[i];commands.add(new Row(names[i],"Android settings","Open",sliders,2,()->launch(new Intent(action))).id(action));}
+        links.clear();
+        links.put("g","https://www.google.com/search?q={q}");links.put("yt","https://www.youtube.com/results?search_query={q}");
+        links.put("gm","https://www.google.com/maps/search/?api=1&query={q}");links.put("wiki","https://en.wikipedia.org/wiki/Special:Search?search={q}");
+        for(String k:new TreeSet<>(prefs.getAll().keySet())){
+            if(k.startsWith("link:")){
+                String alias=k.substring(5),template=prefs.getString(k,"");links.put(alias,template);
+                commands.add(new Row(alias,"Quicklink  ·  "+Uri.parse(template).getHost(),"Use",bolt,1,()->set(alias+" ")).id(k));
+            }else if(k.startsWith("snip:")){
+                String v=prefs.getString(k,"");Row r=new Row(k.substring(5),"Text snippet","Copy",copy,3,()->copy(v)).id(k);r.value=v;commands.add(r);
+            }
+        }
+    }
+    Row output(String v,String hint,int icon,int hue){
+        Row r=new Row(v,hint,"Copy",icon,hue,()->copy(v));r.hero=true;r.value=v;rows.add(r);return r;
+    }
+    void suggest(String hint,String sample,int icon,int hue){
+        rows.add(new Row(hint,sample,"Try",icon,hue,()->set(sample)));
+    }
+    String rateInfo(){return refreshing?"Updating from ECB…":rates==null?"Fetch ECB reference rates":"ECB  ·  "+rates.date+"  ·  Reference rate";}
+    void conversion(Engine.Conversion c){
+        if(c.result!=null)output(c.result,c.label+" conversion",money,1);
+        else {
+            String result=rates==null?null:c.money(rates.values);
+            if(result!=null)output(result,rateInfo(),money,1);
+            rows.add(new Row(result==null?"Rate unavailable  ·  Refresh ECB":"Refresh rates",note.isEmpty()?rateInfo():note,"Refresh",money,1,this::refresh));
+        }
+    }
+    void refresh(){
+        if(refreshing)return;
+        refreshing=true;note="";update();
+        pool.execute(()->{
+            try{
+                String data=Connections.fetch(Connections.FEED,null,"");
+                Connections.Rates next=new Connections.Rates(data);
+                post(()->{
+                    if(rates==null||next.date.compareTo(rates.date)>=0){rates=next;prefs.edit().putString("rates",data).apply();}
+                    refreshing=false;toast("ECB rates dated "+rates.date);update();
+                });
+            }catch(Exception e){post(()->{refreshing=false;note="Couldn’t reach ECB. Check your connection.";toast(note);update();});}
+        });
+    }
+    void aiRows(String prompt){
+        String url=prefs.getString("url","");
+        if(sending) rows.add(new Row("Waiting for your provider…","You can keep searching","View",ai,3,()->set("ai "+question)));
+        if(!answer.isEmpty())rows.add(new Row("Read last response",answer,"Read",ai,3,()->show("AI response",answer)));
+        if(!prompt.isEmpty()){
+            if(!url.isEmpty()&&!sending)rows.add(0,new Row("Ask "+prefs.getString("model",""),"Send prompt to "+Uri.parse(url).getHost(),"Send",ai,3,()->ask(prompt)));
+            rows.add(new Row("Share prompt…","Choose an app in Android","Share",ai,2,()->share(prompt)));
+        }else suggest("Write a question after ai","ai Explain the difference between revenue and profit",ai,3);
+        rows.add(new Row(url.isEmpty()?"Connect AI provider":"Edit AI connection","Chat Completions over HTTPS","Set up",sliders,0,this::configure));
+    }
+    void ask(String prompt){
+        if(sending)return;
+        String url=prefs.getString("url",""),model=prefs.getString("model",""),key=prefs.getString("key","");
+        sending=true;question=prompt;answer="";update();
+        pool.execute(()->{
+            try {
+                String s=Connections.ask(prompt,url,model,key);
+                post(()->{answer=s;sending=false;update();
+                    if(raw().equals("ai "+prompt)&&hasWindowFocus())show("AI response",s);else toast("Response ready in Ask AI");});
+            }catch(Exception e){post(()->{sending=false;update();toast((e instanceof Connections.HttpFailure?e.getMessage()+" · ":"")+"Check your AI connection, model and key");});}
+        });
+    }
+    void share(String value){
+        launch(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,value),"Share text"));
+    }
+    void inspect(String value) {
+        if(value.isEmpty()){suggest("Paste a link after clean","clean https://example.org/page?utm_source=mail&id=7",link,5);return;}
+        String cleaned=Engine.clean(value);
+        if(cleaned==null){suggest("Enter a full http or https link","clean https://example.org/?utm_medium=social",link,5);return;}
+        output(cleaned,value.equals(cleaned)?"No known removable trackers":"Clean link  ·  Copy without trackers",link,5);
+        rows.add(new Row("Review link",cleaned,"View",search,0,()->show("Clean link",cleaned)));
+        rows.add(new Row("Open in browser",Uri.parse(cleaned).getHost(),"Open",globe,2,()->open(cleaned)));
+    }
+    boolean tools(String input){
+        int space=input.indexOf(' ');
+        String cmd=(space<0?"":input.substring(0,space)).toLowerCase(Locale.ROOT);
+        String rest=input.substring(space+1);
+        String s=input.trim();
+        if(links.containsKey(cmd)){
+            String pattern=links.get(cmd);
+            String url=pattern.replace("{q}",Uri.encode(rest.trim()));
+            rows.add(new Row("Search "+Uri.parse(url).getHost(),rest.isEmpty()?"Type your search after "+cmd:rest,"Open",globe,5,()->open(url)));return true;
+        }
+        switch(cmd){
+            case "ai":aiRows(rest.trim());return true;
+            case "clean":inspect(rest.trim());return true;
+            case "count":output(Engine.count(rest),"Unicode code points  ·  Spaces included",text,4);
+                if(!rest.isEmpty())output(Engine.count(rest.replaceAll("(?U)\\s+","")).split("·")[1].trim(),"Without whitespace",text,4);
+                return true;
+            case "upper":case "lower":
+                if(rest.isEmpty())suggest("Add text after "+cmd,cmd+" Hello world",text,2);
+                else output(cmd.equals("upper")?rest.toUpperCase(Locale.ROOT):rest.toLowerCase(Locale.ROOT),"Text transform",text,3);
+                return true;
+            case "time":
+                String time=Engine.time(rest.trim());
+                if(time==null){suggest("Enter a time zone city","time Copenhagen",clock,1);suggest("World clock","time New York",clock,2);}
+                else output(time,"Current local time",clock,1);
+                return true;
+            case "fx":case "unit":
+                Engine.Conversion cv=Engine.convert(rest.trim());
+                if(cv!=null)conversion(cv);
+                else suggest("Enter an amount and two units",cmd.equals("fx")?"100 EUR to DKK":"10 km to miles",money,1);
+                return true;
+        }
+        if(Engine.web(s)){inspect(s);return true;}
+        boolean eq=s.startsWith("=");
+        String expression=eq?s.substring(1).trim():s;
+        String result=Engine.calc(expression);
+        if(result!=null){output(result,"Calculator  ·  "+expression,calc,0);return true;}
+        if(eq){suggest("Enter a valid expression","12 x (8 + 4)",calc,0);suggest("Calculate a percentage","15% of 240",money,1);return true;}
+        Engine.Conversion conversion=Engine.convert(s);
+        if(conversion!=null){conversion(conversion);return true;}
+        return false;
+    }
+    void update(){
+        if(query==null || adapter==null)return;
+        String input=raw(),s=input.trim(),q=s.toLowerCase(Locale.ROOT);
+        clear.setVisibility(input.isEmpty()?View.GONE:View.VISIBLE);
+        rows.clear();buildCommands();
+        String header="Quick actions";
+        boolean active=(filter==0||filter==3)&&!s.isEmpty()&&tools(input);
+        if(active)header="Result";
+        else {
+            ArrayList<Row> hits=new ArrayList<>();
+            if(filter==0||filter==3)hits.addAll(commands);
+            if(filter==1||filter==0&&!q.isEmpty())hits.addAll(apps);
+            if(filter==0&&q.isEmpty())for(Row a:apps)if(pinned.contains(a.id))hits.add(a);
+            for(Row r:hits) {
+                r.rank=Engine.score(r.name,q);
+                if(!q.isEmpty() && r.rank==99 && r.sub.toLowerCase(Locale.ROOT).contains(q))r.rank=6;
+            }
+            hits.removeIf(r->r.rank==99);
+            if(filter==2||filter==0&&q.length()>=2){
+                if(index!=null && q.length()<300){
+                    for(Files.Doc doc:index.docs){
+                        int rank=q.isEmpty()?5:Engine.score(doc.name,q);if(rank==99)continue;
+                        Row r=new Row(doc.name,doc.path,"Open",file,2,()->launch(new Intent(Intent.ACTION_VIEW)
+                                .setDataAndType(doc.uri,doc.type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)));
+                        r.rank=rank;hits.add(r);
+                    }
+                }
+            }
+            hits.sort(Comparator.comparingInt((Row r)->r.rank).thenComparingInt(r->pinned.contains(r.id)?0:1));
+            rows.addAll(hits);
+            if(!q.isEmpty())header="Matches";
+            else if(filter==0 && !hits.isEmpty()&&pinned.contains(hits.get(0).id)) header="Pinned first";
+            else if(filter!=0)header=filters[filter];
+            if(filter==2){
+                header=scanning?"Indexing folders…":index==null?"File search":hits.size()+" matches"+(index.partial?"  ·  Partial index":"");
+                rows.add(new Row("Add a folder","Allow Aster to search filenames","Choose",folder,2,this::addFolder));
+                if(index!=null)rows.add(new Row("Rescan folders","Update the filename index","Scan",search,0,this::scan));
+            }
+            if(filter==0 && !q.isEmpty()){
+                if(q.length()<1900)rows.add(new Row("Search Google",s,"Search",globe,5,()->open(links.get("g").replace("{q}",Uri.encode(s)))));
+                rows.add(new Row("Ask AI","Review your prompt first","Use",ai,3,()->set("ai "+s)));
+                rows.add(new Row("Count text",Engine.count(input),"Use",text,4,()->set("count "+input)));
+            }
+            if(rows.isEmpty())rows.add(new Row("No matches","Clear to see everything","Clear",search,2,()->set("")));
+        }
+        title.setText(header.toUpperCase(Locale.ROOT));
+        focus=Math.min(focus,rows.size()-1);
+        footer();adapter.notifyDataSetChanged();
+    }
+    void pinRow(Row r){
+        if(r.id.isEmpty()){toast("Pin an app or a tool from the list");return;}
+        if(!pinned.remove(r.id))pinned.add(r.id);
+        prefs.edit().putStringSet("pinned",new HashSet<>(pinned)).apply();focus=0;update();list.setSelection(0);
+    }
+    void actions(){
+        if(rows.isEmpty())return;
+        Row r=rows.get(focus);
+        LinkedHashMap<String,Runnable> menu=new LinkedHashMap<>();
+        menu.put(r.action+"    ↵",r.run);
+        if(!r.value.isEmpty()){menu.put("View full text",()->show("Result",r.value));menu.put("Share…",()->share(r.value));}
+        if(!r.id.isEmpty())menu.put((pinned.contains(r.id)?"Unpin":"Pin to top")+"    Ctrl P",()->pinRow(r));
+        if(r.id.startsWith("link:")||r.id.startsWith("snip:"))menu.put("Delete saved item",()->confirm("Delete "+r.name+"?",()->{
+            pinned.remove(r.id);prefs.edit().remove(r.id).putStringSet("pinned",new HashSet<>(pinned)).apply();update();
+        }));
+        if(r.info!=null)menu.put("App info",()->launch(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+r.info.activityInfo.packageName))));
+        if(filter==2)menu.put("Add folder",this::addFolder);
+        menu.put("Aster settings    Ctrl ,",this::settings);menu.put("Keyboard shortcuts",this::help);
+        menu("Actions",menu);
+    }
+    AlertDialog.Builder dialog(String name){
+        return new AlertDialog.Builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setTitle(name);
+    }
+    void menu(String name,LinkedHashMap<String,Runnable> actions){
+        String[] names=actions.keySet().toArray(new String[0]);
+        dialog(name).setItems(names,(d,i)->actions.get(names[i]).run()).show();
+    }
+    void confirm(String question,Runnable r){
+        dialog(question).setNegativeButton("Cancel",null).setPositiveButton("Confirm",(d,i)->r.run()).show();
+    }
+    void show(String name,String s){
+        ScrollView scroll=new ScrollView(this);
+        TextView t=label(s,16,fg,false);t.setSingleLine(false);t.setMaxLines(Integer.MAX_VALUE);
+        t.setTextIsSelectable(true);t.setPadding(dp(24),dp(16),dp(24),dp(16));scroll.addView(t);
+        dialog(name).setView(scroll).setPositiveButton("Copy",(d,i)->copy(s)).setNegativeButton("Close",null).show();
+    }
+    void settings(){
+        LinkedHashMap<String,Runnable> m=new LinkedHashMap<>();
+        m.put("Appearance   ·   "+new String[]{"System","Midnight","AMOLED","Light"}[prefs.getInt("mode",1)],()->
+            dialog("Appearance").setItems(new String[]{"Follow system","Midnight","AMOLED black","Light"},(d,i)->{prefs.edit().putInt("mode",i).apply();recreate();}).show());
+        m.put("Connect AI provider",this::configure);
+        m.put("Add search folder",this::addFolder);
+        if(index!=null || scanning){
+            m.put("Rescan folders",this::scan);
+            m.put("Forget all folders",()->confirm("Revoke folder access?",this::forget));
+        }
+        m.put("Refresh exchange rates",this::refresh);
+        m.put("Create quicklink",()->entry(false));m.put("Create snippet",()->entry(true));
+        m.put("Set as digital assistant",()->{
+            RoleManager roles=getSystemService(RoleManager.class);
+            if(roles!=null && roles.isRoleAvailable(RoleManager.ROLE_ASSISTANT) && !roles.isRoleHeld(RoleManager.ROLE_ASSISTANT))
+                try{startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_ASSISTANT),68);return;}catch(Exception ignored){}
+            launch(new Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS));
+        });
+        if(Build.VERSION.SDK_INT>=33)m.put("Add Quick Settings tile",()->{
+            try{getSystemService(StatusBarManager.class).requestAddTileService(new ComponentName(this,Tile.class),"Aster",Icon.createWithResource(this,star),getMainExecutor(),result->{
+                if(result!=StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED)toast("Check the Quick Settings tile editor");
+            });}catch(Exception e){toast("Use the Quick Settings tile editor");}
+        });
+        m.put("Keyboard and commands",this::help);
+        menu("Aster   /   Settings",m);
+    }
+    void help(){
+        show("Keyboard and commands","↑ ↓   Select a result\nEnter   Run or copy\nTab   Switch category\nCtrl 1–4   Jump to category\nCtrl L   Select input\nCtrl P   Pin or unpin\nCtrl K   Actions (or long press)\nCtrl ,   Settings\nEsc   Dismiss\n\n12 x (9 + 1)    ·    240 + 15%\nsqrt(81)    ·    sin(pi/2) in radians\n10 km to miles    ·    100 EUR to DKK\ntime Istanbul    ·    count hello\nclean https://example.com/?utm_source=chat\nupper text    ·    lower text\nai your prompt\ng, gm, yt or wiki followed by a search\n\nChoose folders to index filenames. Refresh ECB rates manually. Your provider sees only prompts you send. Snippets use local app storage. Avoid saving secrets.");
+    }
+    LinearLayout form(String tip){
+        LinearLayout l=bar(true);l.setPadding(dp(22),dp(12),dp(22),dp(6));
+        TextView t=label(tip,14,muted,false);t.setSingleLine(false);l.addView(t);gap(l,8);return l;
+    }
+    EditText field(LinearLayout l,String hint,String value,boolean password){
+        EditText v=new EditText(this);
+        v.setTextColor(fg);v.setHintTextColor(muted);v.setHint(hint);v.setSingleLine(true);v.setTextSize(15);
+        v.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS|(password?InputType.TYPE_TEXT_VARIATION_PASSWORD:InputType.TYPE_TEXT_VARIATION_NORMAL));
+        v.setText(value);v.setBackground(bg(tint(fg,12),10,edge));v.setPadding(dp(10),dp(9),dp(10),dp(9));
+        v.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        l.addView(v,lp(MATCH_PARENT,50,0));gap(l,6);return v;
+    }
+    AlertDialog editor(String name,LinearLayout form,boolean remove){
+        ScrollView sc=new ScrollView(this);sc.addView(form);
+        AlertDialog.Builder builder=dialog(name).setView(sc).setNegativeButton("Cancel",null).setPositiveButton("Save",null);
+        if(remove)builder.setNeutralButton("Disconnect",(a,i)->{
+            prefs.edit().remove("url").remove("model").remove("key").apply();answer="";update();});
+        AlertDialog d=builder.create();d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);d.show();return d;
+    }
+    String val(EditText v){return v.getText().toString().trim();}
+    void configure(){
+        String old=prefs.getString("url","");
+        LinearLayout l=form("Use a trusted HTTPS Chat Completions endpoint. Enter the full URL, including /chat/completions. Your provider may charge for prompts. A changed URL requires a new key if authentication is needed.");
+        EditText url=field(l,"https://…/v1/chat/completions",old,false),model=field(l,"Model ID",prefs.getString("model",""),false);
+        EditText key=field(l,old.isEmpty()?"Bearer key (optional)":"Blank keeps key for same URL","",true);
+        AlertDialog d=editor("AI connection",l,!old.isEmpty());
+        d.getButton(-1).setOnClickListener(v->{
+            String next=val(url);
+            if(!Connections.endpoint(next)||val(model).isEmpty()){toast("Use HTTPS without a query and specify the model");return;}
+            try{
+                String blob=val(key).isEmpty()&&old.equals(next)?prefs.getString("key",""):Connections.wrap(val(key),next);
+                prefs.edit().putString("url",next).putString("model",val(model)).putString("key",blob).apply();
+                d.dismiss();update();toast("AI connection saved");
+            }catch(Exception e){toast("Cannot save the key securely");}
+        });
+    }
+    void entry(boolean snippet){
+        LinearLayout l=form(snippet?"Use a unique keyword to find this text. Stored locally without extra encryption. Do not save passwords.":"Use a unique keyword and an HTTPS URL with {q} where the search goes. Example: https://github.com/search?q={q}");
+        EditText name=field(l,"Keyword", "",false),value=field(l,snippet?"Text to copy":"Search URL","",false);
+        if(snippet){value.setSingleLine(false);value.setMaxLines(6);value.setLayoutParams(lp(MATCH_PARENT,120,0));}
+        AlertDialog d=editor(snippet?"New snippet":"New quicklink",l,false);
+        d.getButton(-1).setOnClickListener(v->{
+            String k=val(name).toLowerCase(Locale.ROOT),data=val(value);
+            if(!k.matches("[a-z][a-z0-9_-]{0,20}")||links.containsKey(k)||prefs.contains("snip:"+k)||
+                Arrays.asList("count","clean","time","ai","fx","unit","lower","upper").contains(k)){toast("Choose an unused keyword, starting with a letter");return;}
+            if(data.isEmpty()||!snippet&&(!data.startsWith("https://")||!data.contains("{q}")||!Engine.web(data.replace("{q}","test"))||data.indexOf("{q}")<data.indexOf('/',8) || data.indexOf('/',8)<0)){
+                toast(snippet?"Enter text":"Use an HTTPS search path with {q}");return;
+            }
+            prefs.edit().putString((snippet?"snip:":"link:")+k,data).apply();d.dismiss();set(k);
+        });
+    }
+}

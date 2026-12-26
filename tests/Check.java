@@ -1,0 +1,38 @@
+package io.github.intensivefootcream.aster;
+import java.util.*;
+
+public class Check {
+    static int checks;
+    static void same(Object x,Object y){
+        if(!Objects.equals(x,y))throw new AssertionError("Expected "+x+", got "+y+" at check "+(checks+1));
+        checks++;
+    }
+    public static void main(String[] args) {
+        String[][] math={{"3x4","12"},{"12 X 4","48"},{"3×(2 + 5)","21"},{"3,5x2","7"},{"−8÷2","-4"},{"2^3^2","512"},
+            {"-2^2","-4"},{"2x-4","-8"},{"3 + 5 * 2","13"},{"15% of 240","36"},{"200+25%","250"},{"240 - 25%","180"},
+            {"0.1 + 0.2","0.3"},{"sqrt(9) + abs(-6)","9"},{"sin(pi/2)","1"},{"2/0",null},{"(2+3",null},{"x",null},
+            {"1e6",null},{"..",null},{"sin(2) + bad(0)",null},{"1 2",null},{"1+)",null},{"sqrt(-1)",null},{"0x2","0"}};
+        for(String[] pair:math)same(pair[1],Engine.calc(pair[0]));
+        String[][] units={{"10km to miles","6.213711922373 mi"},{"1 m in cm","100 cm"},{"32 f to c","0 °C"},
+            {"0 C to F","32 °F"},{"24 h to day","1 day"},{"27 m2 to sqm","27 m²"},{"10 x 3 kg to g","30000 g"},
+            {"1 kg to lb","2.204622621849 lb"},{"5 ft to in","60 in"},{"100 km/h to kph","100 km/h"}};
+        for(String[] p:units)same(p[1],Engine.convert(p[0]).result);
+        same(null,Engine.convert("2 km to hours"));same(null,Engine.convert("1 DKK to kg"));
+        Map<String,Double> rates=new HashMap<>();rates.put("EUR",1d);rates.put("DKK",7.5);rates.put("USD",1.25);
+        same("750 DKK",Engine.convert("100 EUR to DKK").money(rates));
+        same("125 USD",Engine.convert("750 dkk usd").money(rates));
+        same(null,Engine.convert("100 EUR to TRY").money(rates));
+        String[][] urls={{"https://a.org/?utm_medium=ads&b=c%20d#ok","https://a.org/?b=c%20d#ok"},
+            {"https://a.org/?a&UTM_Source=v&a=1","https://a.org/?a&a=1"},{"https://youtu.be/id?si=2","https://youtu.be/id"},
+            {"https://a.org/?sig=a&utm_x=3","https://a.org/?sig=a&utm_x=3"},{"https://a.org/?si=a&gclid=3","https://a.org/?si=a"},
+            {"https://a.org/?ref=important&fbclid=z","https://a.org/?ref=important"},{"file:///etc/hosts",null},{"javascript:alert(1)",null}};
+        for(String[] p:urls)same(p[1],Engine.clean(p[0]));
+        same("2 words  ·  7 characters",Engine.count("Hej 🌟 A"));
+        same("2 words  ·  10 characters",Engine.count("don't stop"));
+        same(4,Engine.score("Google Maps","gm"));
+        same(0,Engine.score("Browser","browser"));
+        same(null,Engine.time("nonexistent"));
+        same(true,Engine.time("Istanbul").contains("Istanbul"));
+        System.out.println(checks+" checks passed");
+    }
+}
