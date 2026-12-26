@@ -22,6 +22,12 @@ public class Check {
         same("750 DKK",Engine.convert("100 EUR to DKK").money(rates));
         same("125 USD",Engine.convert("750 dkk usd").money(rates));
         same(null,Engine.convert("100 EUR to TRY").money(rates));
+        same("750 DKK",Engine.convert("€100 to DKK").money(rates));
+        same("750 DKK",Engine.convert("100€ in dkk").money(rates));
+        same("750 DKK",Engine.convert("$125 to DKK").money(rates));
+        same("100 EUR",Engine.convert("750 DKK to €").money(rates));
+        same("https://a.org/?id=4",Engine.clean("https://www.google.com/url?q=https%3A%2F%2Fa.org%2F%3Fid%3D4%26utm_source%3Dx"));
+        same("https://www.google.com/url?q=javascript%3Avoid",Engine.clean("https://www.google.com/url?q=javascript%3Avoid"));
         String[][] urls={{"https://a.org/?utm_medium=ads&b=c%20d#ok","https://a.org/?b=c%20d#ok"},
             {"https://a.org/?a&UTM_Source=v&a=1","https://a.org/?a&a=1"},{"https://youtu.be/id?si=2","https://youtu.be/id"},
             {"https://a.org/?sig=a&utm_x=3","https://a.org/?sig=a&utm_x=3"},{"https://a.org/?si=a&gclid=3","https://a.org/?si=a"},

@@ -34,3 +34,26 @@ jobs:
           echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
       - name: Compile development and unsigned release variants
         run: gradle --no-daemon :app:assembleDebug :app:assembleRelease
+      - name: Run tablet smoke test on Linux with KVM
+        if: github.event_name != 'pull_request'
+        run: |
+          if [ ! -e /dev/kvm ]; then echo "::warning::No KVM device. Skipping emulator checks."; exit 0; fi
+          if [ ! -w /dev/kvm ]; then sudo setfacl -m u:"$(id -un)":rw /dev/kvm; fi
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          set +o pipefail
+          yes | "$sdk/sdkmanager" --sdk_root="$ANDROID_HOME" "emulator" "system-images;android-35;default;x86_64" "platform-tools"
+          echo no | "$sdk/avdmanager" create avd -n AsterTablet -k "system-images;android-35;default;x86_64" --force
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          "$ANDROID_HOME/emulator/emulator" -avd AsterTablet -no-window -no-snapshot -no-boot-anim -no-audio -no-metrics -gpu swiftshader_indirect -skin 1600x1050 -memory 3072 > emulator.log 2>&1 &
+          timeout 240 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 2; done' || { tail -40 emulator.log; exit 1; }
+          adb shell wm density 200
+          adb shell wm size 1600x1050
+          adb shell settings put secure show_ime_with_hard_keyboard 0
+          adb shell input keyevent 82
+          sh tests/device.sh app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('screens/*.png') != ''
+        with:
+          name: tablet-screens
+          path: screens/*.png
+          retention-days: 5

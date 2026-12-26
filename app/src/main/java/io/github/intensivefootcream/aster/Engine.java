@@ -128,7 +128,9 @@ final class Engine {
     }
     static Conversion convert(String s) {
         if (s.length()>240) return null;
-        Matcher m=CONVERT.matcher(s.toLowerCase(Locale.ROOT));
+        s=s.toLowerCase(Locale.ROOT).replace("€"," eur ").replace("$"," usd ").replace("£"," gbp ").replace("₺"," try ").trim();
+        s=s.replaceFirst("^(eur|usd|gbp|try)\\s*([+\\-\\d.,]+)\\s+", "$2 $1 ");
+        Matcher m=CONVERT.matcher(s);
         if(!m.matches()) return null;
         try {
             double n=new MathInput(m.group(1)).parse();
@@ -153,6 +155,9 @@ final class Engine {
         catch(Exception e){return false;}
     }
     static String clean(String s) {
+        return clean(s,true);
+    }
+    static String clean(String s,boolean unwrap) {
         if(!web(s))return null;
         URI u=URI.create(s);
         String query=u.getRawQuery();
@@ -162,6 +167,13 @@ final class Engine {
         for(String item:query.split("&",-1)) {
             String key=item.split("=",2)[0];
             try {key=URLDecoder.decode(key,"UTF-8");} catch(Exception ignored){}
+            if(unwrap && (host.equals("www.google.com") || host.equals("google.com")) &&
+                    "/url".equals(u.getPath()) && (key.equals("url") || key.equals("q")) && item.contains("=")){
+                try {
+                    String target=URLDecoder.decode(item.substring(item.indexOf('=')+1),"UTF-8");
+                    if(web(target))return clean(target,false);
+                }catch(Exception ignored){}
+            }
             if(TRACK.matcher(key).matches())continue;
             if(key.equals("si") && (host.equals("youtu.be") || host.equals("youtube.com") || host.endsWith(".youtube.com") || host.equals("open.spotify.com")))continue;
             keep.add(item);
@@ -178,7 +190,7 @@ final class Engine {
     }
     static String time(String q) {
         String key=q.toLowerCase(Locale.ROOT).replace(" ","_");
-        if(key.isEmpty())return null;
+        if(key.isEmpty()||key.length()>80)return null;
         for(String id:ZoneId.getAvailableZoneIds()) if(id.toLowerCase(Locale.ROOT).endsWith("/"+key) || id.equalsIgnoreCase(key)) {
             return ZonedDateTime.now(ZoneId.of(id)).format(DateTimeFormatter.ofPattern("HH:mm  ·  EEE, d MMM",Locale.ENGLISH))+"  ·  "+id;
         }

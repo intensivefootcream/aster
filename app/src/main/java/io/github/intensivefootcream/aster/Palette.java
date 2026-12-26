@@ -28,6 +28,7 @@ public class Palette extends Activity {
     ImageView clear;
     ListView list;
     Results adapter;
+    int maxHeight,panelWidth;
     int fg,muted,edge,selected,accent,base,shade,focus,filter;
     boolean dark,narrow,scanning,refreshing,sending;
     String answer="",question="",note="";
@@ -149,7 +150,12 @@ public class Palette extends Activity {
         narrow=width<480;
         int height=Math.max(210,Math.min(574,h-56));
         if(c.keyboard==Configuration.KEYBOARD_NOKEYS && h<780)height=Math.min(height,Math.max(260,(int)(h*.61)));
-        getWindow().setLayout(dp(Math.max(210,width)),dp(height));
+        panelWidth=dp(Math.max(210,width));maxHeight=height;
+        WindowManager.LayoutParams attr=getWindow().getAttributes();
+        attr.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;
+        attr.y=dp(Math.max(6,(h-height)/3));
+        if(c.keyboard==Configuration.KEYBOARD_NOKEYS)attr.y=Math.min(attr.y,dp(36));
+        getWindow().setAttributes(attr);
         query.setTextSize(narrow?17:20);
         foot.removeAllViews();
         TextView name=label(narrow?"Aster":"Aster   /   1.0",13,muted,true);
@@ -214,7 +220,7 @@ public class Palette extends Activity {
         }
         return super.dispatchKeyEvent(e);
     }
-    void activate(){if(!rows.isEmpty())rows.get(focus).run.run();}
+    void activate(){if(focus>=0 && focus<rows.size())rows.get(focus).run.run();}
     void footer(){runLabel.setText(rows.isEmpty()?"—":rows.get(focus).action);}
     final class Results extends BaseAdapter {
         public int getCount(){return rows.size();}
@@ -348,7 +354,15 @@ public class Palette extends Activity {
         if(c.result!=null)output(c.result,c.label+" conversion",money,1);
         else {
             String result=rates==null?null:c.money(rates.values);
-            if(result!=null)output(result,rateInfo(),money,1);
+            if(result!=null) {
+                try{
+                    int places=Math.max(0,Currency.getInstance(c.to).getDefaultFractionDigits());
+                    java.math.BigDecimal amount=new java.math.BigDecimal(result.split(" ")[0]);
+                    java.math.BigDecimal rounded=amount.setScale(places,java.math.RoundingMode.HALF_UP);
+                    if(rounded.signum()!=0 || amount.signum()==0)result=rounded.toPlainString()+" "+c.to;
+                }catch(RuntimeException ignored){}
+                output(result,rateInfo(),money,1);
+            }
             rows.add(new Row(result==null?"Rate unavailable  ·  Refresh ECB":"Refresh rates",note.isEmpty()?rateInfo():note,"Refresh",money,1,this::refresh));
         }
     }
@@ -413,7 +427,11 @@ public class Palette extends Activity {
             case "ai":aiRows(rest.trim());return true;
             case "clean":inspect(rest.trim());return true;
             case "count":output(Engine.count(rest),"Unicode code points  ·  Spaces included",text,4);
-                if(!rest.isEmpty())output(Engine.count(rest.replaceAll("(?U)\\s+","")).split("·")[1].trim(),"Without whitespace",text,4);
+                if(!rest.isEmpty()){
+                    String compact=rest.replaceAll("[\\s\\p{Z}]+","");
+                    int n=compact.codePointCount(0,compact.length());
+                    output(n+" character"+(n==1?"":"s"),"Without whitespace",text,4);
+                }
                 return true;
             case "upper":case "lower":
                 if(rest.isEmpty())suggest("Add text after "+cmd,cmd+" Hello world",text,2);
@@ -456,6 +474,7 @@ public class Palette extends Activity {
             for(Row r:hits) {
                 r.rank=Engine.score(r.name,q);
                 if(!q.isEmpty() && r.rank==99 && r.sub.toLowerCase(Locale.ROOT).contains(q))r.rank=6;
+                if(r.id.equals("tool:Ask AI") && q.equals("ai"))r.rank=0;
             }
             hits.removeIf(r->r.rank==99);
             if(filter==2||filter==0&&q.length()>=2){
@@ -486,6 +505,11 @@ public class Palette extends Activity {
             if(rows.isEmpty())rows.add(new Row("No matches","Clear to see everything","Clear",search,2,()->set("")));
         }
         title.setText(header.toUpperCase(Locale.ROOT));
+        int height=226;
+        for(int i=0;i<Math.min(rows.size(),7);i++)height+=rows.get(i).hero?83:58;
+        int target=dp(Math.min(maxHeight,height));
+        WindowManager.LayoutParams params=getWindow().getAttributes();
+        if(params.height!=target || params.width!=panelWidth)getWindow().setLayout(panelWidth,target);
         focus=Math.min(focus,rows.size()-1);
         footer();adapter.notifyDataSetChanged();
     }
@@ -521,7 +545,7 @@ public class Palette extends Activity {
     }
     void show(String name,String s){
         ScrollView scroll=new ScrollView(this);
-        TextView t=label(s,16,fg,false);t.setSingleLine(false);t.setMaxLines(Integer.MAX_VALUE);
+        TextView t=label(s,16,fg,false);t.setSingleLine(false);t.setEllipsize(null);t.setMaxLines(Integer.MAX_VALUE);
         t.setTextIsSelectable(true);t.setPadding(dp(24),dp(16),dp(24),dp(16));scroll.addView(t);
         dialog(name).setView(scroll).setPositiveButton("Copy",(d,i)->copy(s)).setNegativeButton("Close",null).show();
     }
