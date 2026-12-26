@@ -17,7 +17,20 @@ jobs:
           gradle-version: '8.14.3'
       - name: Test expressions and text tools
         run: sh tests/run.sh
-      - name: Install Android 35
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Install Android 35 from Google
+        run: |
+          if [[ -f "$ANDROID_HOME/platforms/android-35/android.jar" && -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]]; then exit 0; fi
+          sdk="$RUNNER_TEMP/aster-sdk"
+          mkdir -p "$sdk/cmdline-tools"
+          curl -fLsS --retry 3 https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o "$RUNNER_TEMP/sdk.zip"
+          echo "d313adb7aedccf6cf0cfca51ec180f0059f5f8f8  $RUNNER_TEMP/sdk.zip" | sha1sum -c
+          unzip -q "$RUNNER_TEMP/sdk.zip" -d "$sdk"
+          mv "$sdk/cmdline-tools" "$sdk/tools-temp"
+          mkdir "$sdk/cmdline-tools"
+          mv "$sdk/tools-temp" "$sdk/cmdline-tools/latest"
+          set +o pipefail
+          yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
       - name: Compile development and unsigned release variants
         run: gradle --no-daemon :app:assembleDebug :app:assembleRelease
