@@ -8,6 +8,16 @@ import java.time.*;
 import java.time.format.DateTimeFormatter;
 
 final class Engine {
+    static boolean newer(String candidate,String current){
+        if(!candidate.matches("[0-9]{1,6}\\.[0-9]{1,6}(\\.[0-9]{1,6})?") ||
+           !current.matches("[0-9]{1,6}\\.[0-9]{1,6}(\\.[0-9]{1,6})?"))return false;
+        String[] x=candidate.split("\\."),y=current.split("\\.");
+        for(int i=0;i<3;i++){
+            int a=i<x.length?Integer.parseInt(x[i]):0,b=i<y.length?Integer.parseInt(y[i]):0;
+            if(a!=b)return a>b;
+        }
+        return false;
+    }
     static String fmt(double v) {
         if (!Double.isFinite(v)) throw new IllegalArgumentException("Outside range");
         BigDecimal b = BigDecimal.valueOf(v).round(new MathContext(13)).stripTrailingZeros();

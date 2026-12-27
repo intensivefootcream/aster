@@ -61,3 +61,7 @@ adb shell am force-stop "$pkg"
 start_palette
 adb shell input text 'clip%s48'
 assert_screen restored 'text="48"'
+start_palette
+adb shell input text 'updates'
+adb shell input keyevent 66
+assert_screen updates 'Check now'

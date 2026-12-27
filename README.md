@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download-APK-BCACFF?style=for-the-badge&logo=android&logoColor=171525"></a>
   <a href="#compatibility"><img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-31304B?style=for-the-badge"></a>
-  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 66 KiB" src="https://img.shields.io/badge/Size-66%20KiB-31304B?style=for-the-badge"></a>
+  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 74 KiB" src="https://img.shields.io/badge/Size-74%20KiB-31304B?style=for-the-badge"></a>
   <a href="#permissions-and-privacy"><img alt="Local tools work offline" src="https://img.shields.io/badge/Local%20tools-Offline-71DBDF?style=for-the-badge"></a>
   <a href="https://github.com/intensivefootcream/aster/actions/workflows/android.yml"><img alt="Android build" src="https://github.com/intensivefootcream/aster/actions/workflows/android.yml/badge.svg"></a>
 </p>
@@ -59,13 +59,29 @@ These are cropped screenshots from the Android 15 tablet emulator. Window decora
 4. Optionally select **Set as digital assistant**. This changes your existing assistant. [Android supports an assistant role](https://developer.android.com/reference/android/app/role/RoleManager), but Samsung and your keyboard determine how it is activated. Aster never intercepts a system shortcut globally.
 5. Under **Files**, tap **Add a folder**. Choose a folder you want searched, such as Documents. Repeat for other folders. Use **Refresh rates** to update the bundled snapshot.
 
+## Automatic updates
+
+Open the sliders → **Automatic updates** or type `updates` and press Enter. Choose **Check now** for a one-time check. Versions before 1.1 need one manual upgrade to gain this feature.
+
+| Mode | Behaviour |
+| --- | --- |
+| Off (default) | No scheduled checks. Manual checks are available. |
+| Check daily | On launch, check GitHub for a newer stable version once every 24 hours. Choose whether to install it. |
+| Auto-install | On the same schedule, download, verify and request installation of newer signed versions. Aster can close during installation. |
+
+For in-app installation, you must allow Aster as an installation source in Android. [Android decides whether further confirmation is required](https://developer.android.com/reference/android/content/pm/PackageInstaller.SessionParams). On Android 10 and 11 expect a confirmation. If you prefer to keep installation access off, use the GitHub download link. Changing the mode to Off stops future automatic checks. You can revoke installation access separately in Android settings.
+
+Checks use the [GitHub Releases API](https://docs.github.com/en/rest/releases/releases) without credentials, while Aster is open. The updater checks the asset name, file size, SHA-256 digest, application ID, higher version code and matching signing certificate. It only accepts this repository's release URL and HTTPS redirects to GitHub's release storage. Short sessions or no connection can delay an update. Use Check now to retry.
+
 ## Permissions and privacy
 
 | Access | What it does | Required? |
 | --- | --- | --- |
-| Internet | Fetches the [ECB reference XML](https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml) or sends an AI prompt to the chosen HTTPS endpoint | Declared at install. Both requests are user initiated |
+| Internet | Checks GitHub for updates, fetches the [ECB reference XML](https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml) or sends an AI prompt to the chosen HTTPS endpoint | Declared at install. Automatic checks are opt-in |
 | [Launcher visibility](https://developer.android.com/guide/topics/manifest/queries-element) | Matches launchable apps in the current profile | Built in, no all-packages permission |
 | [Folder picker](https://developer.android.com/training/data-storage/shared/documents-files) | Retains read access to selected folder trees until you forget them | Optional |
+| Request install packages | Pass a verified Aster update to Android’s package installer | Optional special access |
+| Update packages without user action | Ask Android 12+ to update Aster automatically when Auto-install is enabled | Declared at install. Android may require confirmation |
 | Digital assistant, Quick Settings | Additional launch routes | Optional |
 | Clipboard | Reads text when you select Use current clipboard. Writes or clears it only on command | Optional. No background reads |
 
@@ -150,6 +166,7 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 | `Engine.java` | Expression parser, units, text, clock, URL handling |
 | `Connections.java` | ECB XML, HTTPS requests and Android Keystore |
 | `Files.java` | Read-only folder walk and filename index |
+| `Updates.java`, `UpdateResult.java` | Release checks, signature verification and Android installer callbacks |
 | `Tile.java` | Quick Settings launch |
 | `tests/` | Standalone Java checks and emulator smoke tests |
 
@@ -157,9 +174,9 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 
 Android 10+ (API 29). Compiled and targeted against Android 15 (API 35).
 
-The 60 standalone Java checks passed. The Android 15 tablet emulator exercised the home view, calculator, ECB conversion, text counting, sharing a link into Aster, reviewing the cleaned link, keyboard navigation into Apps and Files, and saving and finding an encrypted clipboard entry after a forced restart. These checks use the debug build. The signed release APK was compiled separately with Google Build Tools 35.0.0, checked with apksigner and inspected with aapt2.
+The 66 standalone Java checks passed. The Android 15 tablet emulator exercised the home view, calculator, ECB conversion, text counting, sharing a link into Aster, reviewing the cleaned link, keyboard navigation into Apps and Files, and saving and finding an encrypted clipboard entry after a forced restart. The workflow tests the signed APK over the previous release when the distribution file changes. Other runs use the debug build. The signed release APK was compiled separately with Google Build Tools 35.0.0, checked with apksigner and inspected with aapt2.
 
-The Galaxy Tab S11 Ultra, One UI 8, external monitors, Samsung keyboard mappings, live AI requests and third-party document providers still need physical-device verification. Android controls window placement. Aster cannot globally replace Finder or search other apps’ private data.
+The Galaxy Tab S11 Ultra, One UI 8, external monitors, Samsung keyboard mappings, live AI requests, unattended installation and third-party document providers still need physical-device verification. Android controls window placement. Aster cannot globally replace Finder or search other apps’ private data.
 
 ## Licence
 

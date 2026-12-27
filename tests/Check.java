@@ -39,6 +39,12 @@ public class Check {
         same(0,Engine.score("Browser","browser"));
         same(null,Engine.time("nonexistent"));
         same(true,Engine.time("Istanbul").contains("Istanbul"));
+        same(true,Engine.newer("1.10","1.9"));
+        same(false,Engine.newer("1.1","1.1.0"));
+        same(false,Engine.newer("1.0","1.1"));
+        same(false,Engine.newer("2.0-beta","1.1"));
+        same(true,Engine.newer("2.0.1","2.0"));
+        same(false,Engine.newer("10.1234567","1.1"));
         System.out.println(checks+" checks passed");
     }
 }

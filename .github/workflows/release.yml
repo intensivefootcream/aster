@@ -1,8 +1,5 @@
 name: Publish signed APK
-on:
-  push:
-    branches: [main]
-    paths: ['distribution/Aster.apk']
+on: workflow_call
 permissions: {}
 jobs:
   publish:

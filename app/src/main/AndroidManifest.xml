@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN"/>
@@ -30,6 +32,7 @@
                 <data android:mimeType="text/plain"/>
             </intent-filter>
         </activity>
+        <receiver android:name=".UpdateResult" android:exported="false"/>
         <service android:name=".Tile" android:icon="@drawable/star" android:label="Aster"
             android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>

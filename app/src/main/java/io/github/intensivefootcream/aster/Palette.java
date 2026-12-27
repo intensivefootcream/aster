@@ -22,6 +22,7 @@ import static io.github.intensivefootcream.aster.R.drawable.*;
 
 public class Palette extends Activity {
     SharedPreferences prefs;
+    Updates updates;
     LinearLayout panel,tabs,foot;
     EditText query;
     TextView title,runLabel;
@@ -90,6 +91,7 @@ public class Palette extends Activity {
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         prefs=getSharedPreferences("aster",MODE_PRIVATE);
+        updates=new Updates(this);
         pinned.addAll(prefs.getStringSet("pinned",Collections.emptySet()));
         int mode=prefs.getInt("mode",1);
         dark=mode==1 || mode==2 || mode==0 && (getResources().getConfiguration().uiMode&48)==32;
@@ -99,7 +101,7 @@ public class Palette extends Activity {
         accent=color(0);edge=tint(fg,dark?29:32); selected=dark?0xff34304d:0xffebe6ff;
         try { rates=new Connections.Rates(prefs.contains("rates")?prefs.getString("rates",""):Connections.read(getResources().openRawResource(R.raw.ecb))); }
         catch(Exception ignored){}
-        setup(); loadApps(); scan(); incoming(getIntent());
+        setup(); loadApps(); scan(); incoming(getIntent()); updates.onOpen();
     }
     void setup(){
         setFinishOnTouchOutside(true);
@@ -187,7 +189,7 @@ public class Palette extends Activity {
         getWindow().setAttributes(attr);
         query.setTextSize(narrow?17:20);
         foot.removeAllViews();
-        TextView name=label(narrow?"Aster":"Aster   /   1.0",13,muted,true);
+        TextView name=label(narrow?"Aster":"Aster   /   "+updates.current,13,muted,true);
         foot.addView(name,lp(0,48,1));
         TextView a=label(narrow?"Actions":"Actions   Ctrl K",13,muted,true);click(a,"Actions",this::actions);
         foot.addView(a,lp(WRAP_CONTENT,48,0));gap(foot,14);
@@ -437,6 +439,7 @@ public class Palette extends Activity {
         commands.add(new Row("New quicklink","Search a site using your own keyword","Create",bolt,4,()->entry(false)).id("quicklink"));
         commands.add(new Row("New snippet","Save reusable text to copy","Create",copy,3,()->entry(true)).id("snippet"));
         commands.add(new Row("Refresh rates",rateInfo(),"Refresh",money,1,this::refresh).id("rates"));
+        commands.add(new Row("Updates","Automatic updates  ·  "+updates.modes[updates.mode()],"Open",bolt,1,updates::settings).id("updates"));
         commands.add(new Row("Aster settings","Theme, AI, folders and shortcuts","Open",sliders,0,this::settings).id("settings"));
         String[] names={"Wi-Fi settings","Bluetooth settings","Display settings","System settings"};
         String[] intents={Settings.ACTION_WIFI_SETTINGS,Settings.ACTION_BLUETOOTH_SETTINGS,Settings.ACTION_DISPLAY_SETTINGS,Settings.ACTION_SETTINGS};
@@ -669,6 +672,7 @@ public class Palette extends Activity {
         LinkedHashMap<String,Runnable> m=new LinkedHashMap<>();
         m.put("Appearance   ·   "+new String[]{"System","Midnight","AMOLED","Light"}[prefs.getInt("mode",1)],()->
             dialog("Appearance").setItems(new String[]{"Follow system","Midnight","AMOLED black","Light"},(d,i)->{prefs.edit().putInt("mode",i).apply();recreate();}).show());
+        m.put("Automatic updates  ·  "+updates.modes[updates.mode()],updates::settings);
         m.put("Connect AI provider",this::configure);
         m.put("Add search folder",this::addFolder);
         if(index!=null || scanning){
