@@ -1,20 +1,20 @@
-<p align="center"><img width="100%" src="docs/images/banner.png" alt="Aster. One search bar for DeX."></p>
+<p align="center"><img width="100%" src="docs/images/banner.png" alt="Aster. One search bar for Android."></p>
 
 <p align="center">
   <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download-APK-BCACFF?style=for-the-badge&logo=android&logoColor=171525"></a>
   <a href="#compatibility"><img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-31304B?style=for-the-badge"></a>
-  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 142 KiB" src="https://img.shields.io/badge/Size-142%20KiB-31304B?style=for-the-badge"></a>
+  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 170 KiB" src="https://img.shields.io/badge/Size-170%20KiB-31304B?style=for-the-badge"></a>
   <a href="#permissions-and-privacy"><img alt="Local tools work offline" src="https://img.shields.io/badge/Local%20tools-Offline-71DBDF?style=for-the-badge"></a>
   <a href="https://github.com/intensivefootcream/aster/actions/workflows/android.yml"><img alt="Android build" src="https://github.com/intensivefootcream/aster/actions/workflows/android.yml/badge.svg"></a>
 </p>
 
-**Find a file, check a number or work through a question without leaving your keyboard.**
+**One Android search bar for your apps, files, notes, tasks and AI conversations.**
 
-Type `aliases` to see keyboard commands. Use `f report` to find a document, `pv report` to preview it, or `tr da Good morning` to translate in the same window. Press **Ctrl+J** for chat. **Esc** brings you back to search.
+Use Aster on a phone, tablet or desktop display. Tap a command or type `aliases` to see keyboard shortcuts. Use `f report` to find a document, `pv report` to preview it, or `tr da Good morning` to translate in the same window. Type `ai` and press **Space** for chat. **Esc** brings you back to search.
 
 ## The problem
 
-You have a spreadsheet open in [Samsung DeX](https://www.samsung.com/us/support/answer/ANS10002880/). A colleague sends a euro price and a link full of tracking parameters. You want the price in kroner, a short URL and the PDF you saved yesterday. Opening a calculator, a browser and a file manager breaks your train of thought.
+You’re editing a spreadsheet on your tablet. A colleague sends a euro price and a link full of tracking parameters. You want the price in kroner, a short URL and the PDF you saved yesterday. Opening a calculator, a browser and a file manager breaks your train of thought.
 
 ## The fix
 
@@ -23,10 +23,10 @@ Open Aster, type `100 EUR to DKK` and press **Enter**. Aster copies the result a
 ```mermaid
 flowchart TD
     A["Type or share text"] --> B{"What matches?"}
-    B --> C["Apps or filenames"]
+    B --> C["Apps, files, notes and tasks"]
     B --> D["Maths, conversion or text"]
     B --> E["AI or web keyword"]
-    C --> F["Choose a result to open"]
+    C --> F["Open or edit a result"]
     D --> G["Preview and copy"]
     E --> H["Send to chat or open a site"]
 ```
@@ -41,9 +41,16 @@ Aster uses a floating Android activity. Android handles focus, dismissal and inp
 | Find a file | Browse to a folder | Find it by name on shared storage or in a selected folder |
 | Clean a URL | Edit the query string manually | Preview which URL will be copied |
 | Repeat a search | Open a site and find its search field | Type a saved keyword and query |
+| Capture a task | Switch to a task list and find the add button | Type `t Order lunch`, press Enter and save |
 | Ask a model | Open a chat client | Send a question, refine the answer and copy a reply in the same window |
 
 ## Screens
+
+| Find a note by a word in its body | Create a task with a due date |
+| --- | --- |
+| ![Aster finds Design review when searching for prototype](docs/images/searchbody.jpg) | ![Preparing a workshop in the task editor](docs/images/newtask.jpg) |
+
+**Notes and tasks.** Search from the main bar and press Enter to edit a result. [Connect other apps or import a note](docs/Connections.md).
 
 | Start with a question or draft | Follow up without repeating yourself |
 | --- | --- |
@@ -55,7 +62,7 @@ Aster uses a floating Android activity. Android handles focus, dismissal and inp
 
 **Preview files in place.** Select a document and press **Ctrl+Enter**. Keep the pane open and use **↑ ↓** to compare files. Press **Esc** to return to the search.
 
-These screenshots come from Aster 1.2–1.5 on an Android 15 tablet emulator. The example documents contain synthetic text. Window decorations and keyboards vary by device.
+These screenshots come from Aster 1.2–1.6 on an Android 15 tablet emulator. The example documents contain synthetic text. Window decorations and keyboards vary by device.
 
 | Quick actions | App search |
 | --- | --- |
@@ -108,15 +115,34 @@ Checks use the [GitHub Releases API](https://docs.github.com/en/rest/releases/re
 | [Device administrator](https://developer.android.com/reference/android/app/admin/DevicePolicyManager#lockNow()) | Requests only the force-lock policy. May require a PIN, pattern or password to unlock | Optional. Disable in Settings → Permissions before uninstalling |
 | [SongHop](https://github.com/intensivefootcream/songhop) and [Stay Awake](https://github.com/intensivefootcream/stay-awake) | Recognises both named packages. Send a selected music link or open the Stay Awake controls | Optional. Install separately |
 | Digital assistant, Quick Settings | Additional launch routes | Optional |
+| Text sharing and task accounts | Finds installed text-sharing destinations. The optional Google account picker requests Tasks access for the selected account. Microsoft uses delegated Tasks.ReadWrite | No broad contacts or account-list permission |
 | Clipboard | Reads text on Use current clipboard or when you run Clean link, Translate or SongHop without an argument. Writes or clears it only on command | Optional. No background reads |
 
-The filename index stays in memory. Aster reuses it for up to five minutes between visits and checks for access changes on return. Use **File search → Rescan files** for immediate changes. Aster skips Android/data and Android/obb on shared volumes. A cloud document provider may contact its own servers. Aster does not upload documents, contacts, clipboard history or app lists. It has no analytics, accounts, shared credentials or developer server. Saved snippets, pinned IDs, quicklinks and rates live in private app preferences with backup disabled. Snippets are plain text. Keep passwords elsewhere.
+The filename index stays in memory. Aster reuses it for up to five minutes between visits and checks for access changes on return. Use **File search → Rescan files** for immediate changes. Aster skips Android/data and Android/obb on shared volumes. A cloud document provider may contact its own servers. Aster does not upload documents, contacts, clipboard history or app lists. It has no analytics, shared developer credentials or developer server. AI and task accounts are optional. Saved snippets, pinned IDs, quicklinks and rates live in private app preferences with backup disabled. Snippets are plain text. Keep passwords elsewhere.
 
 **Clipboard** opens with Ctrl+Shift+V or `clip`. Select **Use current clipboard** to paste, count, clean a URL, prepare an AI prompt or save text. Aster refuses clips marked sensitive by the source app. Apps can omit that flag, so keep secrets out of saved clips. Only text you explicitly save goes into the searchable list. Aster encrypts that list with Android Keystore and retains the most recent 20 distinct clips, up to 8,000 UTF-16 code units each. Use `clip invoice` to search, Enter to copy, or Ctrl+K to inspect and delete a saved clip. Clearing the Android clipboard and clearing saved clips are separate actions.
 
 **Use a fresh copy.** Copy a message that contains a URL, open Aster and type `clean`. Press Enter to review the first web link without trackers, then Enter to copy it. For translation, copy a passage of up to 5,000 characters and run `translate` for the default language or `tr da` for Danish. The first Enter reads the text. Review or edit it before pressing Enter again to send it to Google. You can also tap **Clean link** or **Google Translate** to load the clipboard.
 
 There is no background clipboard monitor. Aster cannot import Samsung Keyboard’s previous entries. [Android restricts clipboard access](https://developer.android.com/privacy-and-security/risks/secure-clipboard-handling) outside the foreground.
+
+## Notes and tasks
+
+Type `n Design review` to start a local note or `t Send the proposal` to create a task. Press Enter to edit, then Save or Ctrl+S. Type `notes` or `tasks` to browse. Normal search includes matching titles and body text after two characters. Select an item to edit it. Tasks have a date and a completion checkbox. Dates do not set alarms.
+
+| Command | What it does |
+| --- | --- |
+| `notes budget`, `tasks budget` | Find matching notes or tasks |
+| `organizer` | Open Notes & tasks in Settings |
+| `gtasks`, `msdo` | Connect or search the selected Google Tasks or Microsoft To Do list |
+| `keep`, `snote`, `remind` | Open Google Keep, Samsung Notes or Samsung Reminder. Add text to share a copy when supported |
+| `extract` followed by notes | Request a task list from your selected AI provider |
+
+**Turn a note into tasks.** In chat, tap **+ → Turn a note into tasks**. Choose a note and review the draft. Press Send. Under the reply, choose **Save → Choose tasks from reply**. Deselect any lines you do not want before adding the tasks. Use **Update a note or task** to replace the body of a specific item after review. Inside chat, `find notes budget` and `find tasks budget` run local searches without sending the search phrase to a model.
+
+**What syncs.** Aster encrypts local notes and tasks with Android Keystore. They stay on the device and are removed if you clear app data or uninstall. Share important items to a trusted destination. Google Tasks and Microsoft To Do can connect to one list at a time with user-owned setup. Remote edits go to the provider when you save. Samsung Reminder can surface through a synced Microsoft list. Samsung Notes and personal Keep notes use shared copies. Aster cannot edit their private originals.
+
+Read the [connection guide](docs/Connections.md) for permissions, account setup, limits and sharing options.
 
 ## AI and translation
 
@@ -129,14 +155,14 @@ Open **Settings → AI & Translate → AI provider** and choose **ChatGPT, Claud
 
 ### Your first conversation
 
-1. **Ask.** With a direct connection, type `ai How do I find my budget PDF?` in the palette and press Enter. This sends your question immediately. For an editable draft, choose **Edit in chat** or open chat first with **Ctrl+J**.
-2. **Follow up.** Type `Can I preview it here?` in the input below the reply. Press Enter to send. Shift+Enter inserts a line break. The clipboard button pastes text into the draft. Aster only reads the clipboard on request.
+1. **Ask.** Type `ai` and press Space. The chat box opens immediately. Type `How do I find my budget PDF?` and press Enter. You can also use **Ctrl+J**. On first use, select a provider.
+2. **Follow up.** Type `Can I preview it here?` in the input below the reply. Press Enter to send. Shift+Enter inserts a line break. The + button lets you paste text or select a note or task. Aster only reads the clipboard on request.
 3. **Use the answer.** Copy a reply without closing the chat. Esc returns to search. Press Ctrl+J to resume the conversation and draft while the palette is open. A pending reply can continue in the meantime.
 4. **Change topics.** Choose **New chat** or press Ctrl+N in chat and confirm. Use Stop to interrupt a reply. Stopping cannot recall a message already sent to a provider. Retry resends the failed question, and Edit puts it back into the composer.
 
 **What the model sees.** Each direct request includes the [Aster guide](app/src/main/java/io/github/intensivefootcream/aster/Conversation.java), your message and up to 12 recent completed exchanges. The new message and prior turns share a 60,000 UTF-16 code unit budget. The oldest complete pairs are omitted first. Longer chats can increase usage. Failed and stopped turns are excluded. The transcript stays in memory during this palette session. Closing the activity, starting a new chat or switching providers, accounts or models clears that local context. Providers have their own data policies.
 
-Open **Settings → AI & Translate → How Aster helps** to read the instructions. They explain Aster commands, ask for concise replies in your language and describe the limits of the assistant. The model cannot operate your device or inspect your screen, clipboard or files. It can suggest what to type next. Only send text you can share.
+Open **Settings → AI & Translate → How Aster helps** to read the instructions. They explain Aster commands, ask for concise replies in your language and describe the limits of the assistant. The model cannot operate your device or inspect your screen, clipboard, notebook or files on its own. It can suggest what to type next. Only send text you can share.
 
 Web mode runs the provider’s own website. Its session, input and history are separate from native chat. Aster does not inject instructions into that site.
 
@@ -163,13 +189,13 @@ Web mode runs the provider’s own website. Its session, input and history are s
 | `song` followed by a URL | Send a pasted link without reading the clipboard |
 | `awake`, `sa` | Open Stay Awake 1.2 for its manual switch |
 
-**Your own aliases.** Select an app or tool in All, press Ctrl+K and choose Set alias. Assign `docs` to Search files and type `docs contract` directly. Prefix commands such as Count text also accept a custom alias with arguments. Review saved keywords under Settings → Shortcuts.
+**Your own aliases.** Select an app or tool in All, press Ctrl+K and choose Set alias. Assign `docs` to Search files and type `docs contract` directly. Prefix commands such as Count text also accept a custom alias with arguments. A custom alias for Ask AI also opens chat with Space. Review saved keywords under Settings → Shortcuts.
 
 **File previews.** Click **Preview** or press **Ctrl+Enter**. In windows at least 770 dp wide, Aster expands to the right and shifts left only as needed to fit. In narrower windows, the preview takes the place of the results. Use **Page Up** and **Page Down** to scroll, **↑ ↓** to move between files and **Esc** to close the pane. **Open file** launches the system viewer.
 
 Results show an extension or MIME type and size, when supplied. Text previews show up to 12 KiB, images and videos use thumbnails, PDFs use an isolated first-page renderer. Other formats can be opened in an external viewer. Some providers cannot supply a thumbnail or seekable file.
 
-**Stay Awake.** The released 1.2 app does not expose a public toggle. Use `awake`, press Enter and tap the switch in Stay Awake. The [compatible 1.3 source](https://github.com/intensivefootcream/stay-awake/commit/7d49265c1dee12b5fc51b68bcf42ba4ff1de5a18) accepts `awake 30`, `awake toggle`, `awake off` and `awake status` from the official Aster signer. Installing an update over 1.2 requires the original Stay Awake signing key. No replacement app is required for the manual route.
+**Stay Awake.** The released 1.2 app does not expose a public toggle. Type `awake`, press Enter and tap the switch in Stay Awake. The [compatible 1.3 source](https://github.com/intensivefootcream/stay-awake/commit/7d49265c1dee12b5fc51b68bcf42ba4ff1de5a18) accepts `awake 30`, `awake toggle`, `awake off` and `awake status` from the official Aster signer. Installing an update over 1.2 requires the original Stay Awake signing key. No replacement app is required for the manual route.
 
 ### More commands
 
@@ -185,10 +211,10 @@ Results show an extension or MIME type and size, when supplied. Text previews sh
 | `upper text`, `lower TEXT` | Copy transformed text |
 | Paste a web URL or use `clean` | Strip known tracking keys, including UTM and click IDs. Some Google redirect links unwrap to their destination |
 | `g`, `gm`, `yt`, `wiki` followed by a space and a query | Google, Maps, YouTube or Wikipedia |
-| Ctrl+J or `ai` then Enter | Open chat or resume your draft |
-| `ai` followed by a question | Press Enter to send to the connected provider. Choose Edit in chat for a draft |
+| Ctrl+J or `ai` then Space | Open chat or resume your draft |
+| Paste a complete `ai question` into search | Enter sends a direct request. Edit in chat opens a draft |
 | In chat, Enter / Shift+Enter / Ctrl+N | Send / insert a line break / start a new conversation |
-| `summary`, `reply`, `tasks`, `rewrite`, `explain` plus text | Send a writing request into chat with a direct provider |
+| `summary`, `reply`, `extract`, `rewrite`, `explain` plus text | Send a writing request into chat with a direct provider |
 | `tr en Godmorgen`, `tr tr Good morning` | Open Google Translate for English or Turkish |
 | `today + 2 weeks`, `2028-02-29 - 1 year` | Calculate a date and day of week |
 | `case project status update` | Choose title, camel, snake, kebab, upper or lower case |
@@ -260,6 +286,7 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 | --- | --- |
 | `Palette.java` | Window, matching, command routing and keyboard actions |
 | `Engine.java` | Expression parser, units, text, clock, URL handling |
+| `Book.java`, `Organizer.java`, `CloudTasks.java` | Encrypted local storage, editors, AI actions, sharing and task providers |
 | `Connections.java` | ECB XML, HTTPS requests and Android Keystore |
 | `Files.java`, `OpenFile.java` | Mounted volumes, selected folders, in-memory filename index and individual read grants |
 | `Preferences.java` | Settings, access checks, visual guides and theme previews |
@@ -277,13 +304,13 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 
 Android 10+ (API 29). Compiled and targeted against Android 15 (API 35).
 
-The 117 Java checks and five HTTPS request checks passed. The [Android 15 tablet run](https://github.com/intensivefootcream/aster/actions/runs/52112699855) tested a signed upgrade from 1.4 to 1.5 and covered file previews, clipboard commands, Google Translate, web chat navigation, sending a sample link to SongHop and launching Stay Awake.
+The 120 Java checks and five HTTPS request checks passed. The [Android 15 tablet run](https://github.com/intensivefootcream/aster/actions/runs/52115480808) tested a signed upgrade from 1.5 to 1.6 and covered note creation, search after restart, task editing and completion, file previews, clipboard commands, Google Translate, web chat navigation, sending a sample link to SongHop and launching Stay Awake.
 
-The separate [native chat test](app/src/androidTest/java/io/github/intensivefootcream/aster/ChatTest.java) runs on the debug app with a simulated provider. It checks both request formats, the Aster instructions, message order, keyboard input, preserving a draft across Esc and Ctrl+J, retry after failure, a late reply after Stop and clearing context when the model changes. No real AI provider or personal account is used by this test.
+The separate [native chat test](app/src/androidTest/java/io/github/intensivefootcream/aster/ChatTest.java) runs on the debug app with a simulated provider. It checks both request formats, the Aster instructions, message order, keyboard input, preserving a draft across Esc and Ctrl+J, retry after failure, a late reply after Stop and clearing context when the model changes. It also tests AI aliases, encrypted note storage, stale-write rejection and sample Google and Microsoft task payloads. No real AI provider or personal account is used by this test.
 
 The workflow tests the signed APK over the latest public release when the distribution file changes. Other runs use the debug build. The signed release APK was compiled separately with Google Build Tools 35.0.0, checked with apksigner and inspected with aapt2.
 
-The Galaxy Tab S11 Ultra, One UI 8, physical SD cards, external monitors, Samsung keyboard mappings, live AI requests, live ChatGPT authorisation, Google consent, PDF and video previews, device locking, unattended ECB scheduling, unattended installation and third-party document providers still need physical-device verification. Android controls window placement. Aster cannot globally replace Finder or search other apps’ private data.
+The Galaxy Tab S11 Ultra, One UI 8, physical SD cards, external monitors, Samsung keyboard mappings, live Google Tasks and Microsoft To Do connections, sharing with real notes apps, live AI requests, live ChatGPT authorisation, Google consent, PDF and video previews, device locking, unattended ECB scheduling, unattended installation and third-party document providers still need physical-device verification. Android controls window placement. Aster cannot globally replace Finder or search other apps’ private data.
 
 ## Licence
 
