@@ -270,6 +270,9 @@ final class Weather {
         Forecast report=forecast();Hour h=report.first();
         LinearLayout lines=a.bar(true);
         String label;
+        if(h==null&&status.isEmpty()&&p.getBoolean("minimalHome",false)){
+            view.setVisibility(View.GONE);return;
+        }
         if(h==null){
             card.addView(a.glyph(weather,a.color(5),4),a.lp(34,34,0));a.gap(card,10);
             label=status.isEmpty()?"Set up local weather":status;

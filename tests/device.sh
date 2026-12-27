@@ -98,6 +98,20 @@ tap Light
 assert_screen light 'A bright surface'
 tap Midnight
 assert_screen midnight 'Soft violet'
+tap 'Minimal mode'
+sleep 1
+tap Done
+adb shell am force-stop "$pkg"
+start_palette
+assert_screen minimal 'Open calendar'
+if grep -Eq 'Calculator|Convert currency|No matches|QUICK ACTIONS' screens/current.xml;then exit 1;fi
+adb shell input text '12x4'
+assert_screen minimalMath 'text="48"'
+start_palette
+adb shell input keycombination 113 55
+assert_screen minimalSettings 'Minimal mode'
+tap 'Minimal mode'
+sleep 1
 tap 'AI & Translate'
 assert_screen writing 'Google Translate'
 tap 'AI provider'

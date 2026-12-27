@@ -174,6 +174,10 @@ final class Preferences extends Dialog {
             fill(body,pair);space(body,11);
         }
         note(new String[]{"Follows the tablet’s system appearance.","Soft violet highlights on a charcoal background.","Pure black surfaces for OLED screens.","A bright surface with deep violet controls."}[mode]);
+        boolean minimal=p.getBoolean("minimalHome",false);
+        item(search,1,"Minimal mode","Hide tool suggestions on Home. Keep your pins, tasks, calendar and weather. Type or open Tools to find any command.",minimal?"On":"Off",()->{
+            p.edit().putBoolean("minimalHome",!minimal).apply();a.update();refresh();
+        });
         item(box,0,"Compact results","Show more matches with less space between rows.",p.getBoolean("dense",false)?"On":"Off",()->{
             p.edit().putBoolean("dense",!p.getBoolean("dense",false)).apply();a.update();refresh();
         });

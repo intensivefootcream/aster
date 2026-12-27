@@ -26,6 +26,8 @@ public class Palette extends Activity {
     Agenda agenda; LinearLayout horizon; Weather weatherPanel; LinearLayout sky; Controls controls; Organizer organizer; boolean filling;
     FrameLayout host; Inline inline; Preview preview; int windowWidth;
     LinearLayout panel,tabs,foot;
+    View footerRule;
+    boolean roomForTitle;
     EditText query;
     TextView title,runLabel;
     ImageView clear;
@@ -90,7 +92,7 @@ public class Palette extends Activity {
         v.setForeground(new RippleDrawable(android.content.res.ColorStateList.valueOf(tint(accent,60)),null,bg(Color.WHITE,10,0)));
     }
     void gap(LinearLayout l,int n){l.addView(new View(this),lp(n,n,0));}
-    void rule(){View v=new View(this);v.setBackgroundColor(edge);panel.addView(v,MATCH_PARENT,1);}
+    View rule(){View v=new View(this);v.setBackgroundColor(edge);panel.addView(v,MATCH_PARENT,1);return v;}
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         prefs=getSharedPreferences("aster",MODE_PRIVATE);
@@ -158,7 +160,7 @@ public class Palette extends Activity {
         list.setPadding(dp(10),0,dp(10),dp(6));list.setClipToPadding(false);
         list.setAdapter(adapter=new Results());list.setOnItemClickListener((p,v,i,id)->{focus=i;rows.get(i).run.run();});
         list.setOnItemLongClickListener((p,v,i,id)->{focus=i;actions();return true;});
-        panel.addView(list,lp(MATCH_PARENT,0,1));rule();
+        panel.addView(list,lp(MATCH_PARENT,0,1));footerRule=rule();
         foot=bar(false);foot.setPadding(dp(18),0,dp(14),0);foot.setBackgroundColor(tint(fg,5));
         panel.addView(foot,lp(MATCH_PARENT,54,0));host=new FrameLayout(this);host.addView(panel,MATCH_PARENT,MATCH_PARENT);setContentView(host);
         resize();
@@ -212,7 +214,7 @@ public class Palette extends Activity {
         narrow=width<480;
         int height=Math.max(210,Math.min(agenda.home()?716:574,h-56));
         if(h<340)height=Math.max(200,h-20);
-        title.setVisibility(h<340?View.GONE:View.VISIBLE);
+        roomForTitle=h>=340;
         tabs.setVisibility(h<280?View.GONE:View.VISIBLE);
         panelWidth=dp(Math.max(210,width));maxHeight=height;
         WindowManager.LayoutParams attr=getWindow().getAttributes();
@@ -919,12 +921,15 @@ public class Palette extends Activity {
         boolean direct=cmd.equals("f")||cmd.equals("preview")||cmd.equals("app");
         int scope=direct?(cmd.equals("app")?1:2):filter;
         final String s=direct?tail:input.trim(),q=s.toLowerCase(Locale.ROOT);
+        boolean minimal=scope==0&&q.isEmpty()&&prefs.getBoolean("minimalHome",false);
         String header="Quick actions";
         boolean active=!direct&&main&&!s.isEmpty()&&(controls.command(cmd,tail)||tools(input));
         if(active)header=q.matches("(?s)clip(board)?( .*|$)")?"Clipboard":"Result";
         else {
             ArrayList<Row> hits=new ArrayList<>();
-            if(scope==0||scope==3)hits.addAll(commands);
+            if(scope==0||scope==3){
+                for(Row r:commands)if(!minimal||pinned.contains(r.id))hits.add(r);
+            }
             if(scope==1||scope==0&&!q.isEmpty())hits.addAll(apps);
             if(scope==0&&q.isEmpty())for(Row a:apps)if(pinned.contains(a.id))hits.add(a);
             for(Row r:hits) {
@@ -943,7 +948,7 @@ public class Palette extends Activity {
             rows.addAll(hits);
             if(upcoming>0)header=upcoming+" open task"+(upcoming==1?"":"s")+"   ·   Enter to complete";
             else if(!q.isEmpty())header="Matches";
-            else if(scope==0 && !hits.isEmpty()&&pinned.contains(hits.get(0).id)) header="Pinned first";
+            else if(scope==0 && !hits.isEmpty()&&pinned.contains(hits.get(0).id)) header=minimal?"Pinned":"Pinned first";
             else if(scope!=0)header=filters[scope];
             if(scope==2){
                 header=scanning?"Scanning storage…":index==null?"File search":filePending?"Searching…":matching==null?"File search":
@@ -962,14 +967,20 @@ public class Palette extends Activity {
                 textActions(s);
                 rows.add(new Row("Count text",Engine.count(raw()),"Use",text,4,()->set("count "+raw())));
             }
-            if(rows.isEmpty())rows.add(new Row("No matches","Clear to see everything","Clear",search,2,()->set("")));
+            if(!minimal&&rows.isEmpty())rows.add(new Row("No matches","Clear to see everything","Clear",search,2,()->set("")));
         }
         agenda.render(horizon);
         weatherPanel.render(sky);
+        // An empty home has no selected action. Restore these views on the first keystroke.
+        boolean empty=minimal&&rows.isEmpty();
+        title.setVisibility(!empty&&roomForTitle?View.VISIBLE:View.GONE);
+        list.setVisibility(empty?View.GONE:View.VISIBLE);
+        foot.setVisibility(empty?View.GONE:View.VISIBLE);
+        footerRule.setVisibility(foot.getVisibility());
         title.setText(header.toUpperCase(Locale.ROOT));
         int height=226;
         for(int i=0;i<Math.min(rows.size(),8);i++)height+=rows.get(i).hero?83:prefs.getBoolean("dense",false)?49:58;
-        int target=dp(Math.min(maxHeight,height));
+        int target=minimal?minimalHeight():dp(Math.min(maxHeight,height));
         WindowManager.LayoutParams params=getWindow().getAttributes();
         if(inline!=null)target=dp(maxHeight);
         if(preview!=null)preview.fit(params);
@@ -978,6 +989,31 @@ public class Palette extends Activity {
         }
         focus=Math.max(0,Math.min(focus,rows.size()-1));
         footer();adapter.notifyDataSetChanged();
+    }
+    // The usual long list fills the window. A short home must include the actual
+    // height of the agenda and weather, including wrapping on narrow screens.
+    int minimalHeight(){
+        int width=View.MeasureSpec.makeMeasureSpec(panelWidth,View.MeasureSpec.EXACTLY);
+        int free=View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED);
+        int height=0;
+        for(int i=0;i<panel.getChildCount();i++){
+            View child=panel.getChildAt(i);
+            if(child==list||child.getVisibility()==View.GONE)continue;
+            int fixed=child.getLayoutParams().height;
+            if(fixed>=0)height+=fixed;
+            else{child.measure(width,free);height+=child.getMeasuredHeight();}
+        }
+        if(rows.isEmpty())height+=dp(12);
+        else{
+            height+=list.getPaddingBottom();
+            int rowWidth=View.MeasureSpec.makeMeasureSpec(panelWidth-list.getPaddingLeft()-list.getPaddingRight(),View.MeasureSpec.EXACTLY);
+            for(int i=0;i<rows.size()&&height<dp(maxHeight);i++){
+                View row=adapter.getView(i,null,list);
+                row.measure(rowWidth,free);
+                height+=row.getMeasuredHeight();
+            }
+        }
+        return Math.min(dp(maxHeight),height);
     }
     void pinRow(Row r){
         if(r.id.equals("saved-clip")){clipMenu(r.value);return;}

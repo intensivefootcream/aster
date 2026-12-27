@@ -153,6 +153,16 @@ public class ChatTest extends Instrumentation {
             a.set("harbour");check(a.rows.stream().anyMatch(x->x.name.equals("Coffee with Alex")),"search by place");a.set("");
         });
         photo("agendaHome");
+        ui(()->{
+            a.prefs.edit().putBoolean("minimalHome",true).apply();a.update();
+            check(a.rows.size()==2&&a.rows.stream().allMatch(r->r.entry!=null&&r.entry.task),"Minimal keeps both tasks");
+            check(a.horizon.getVisibility()==View.VISIBLE&&a.sky.getVisibility()==View.VISIBLE,"Keep calendar and weather");
+        });
+        photo("minimalDay");
+        ui(()->{
+            check(a.list.getHeight()>=a.list.getChildAt(0).getHeight()*2-2,"Tasks fit under cards");
+            a.prefs.edit().remove("minimalHome").apply();a.update();
+        });
         ui(()->{key(KeyEvent.KEYCODE_G,KeyEvent.META_CTRL_ON);check("agenda".equals(a.raw()),"Ctrl G");});
         photo("week");
         ui(()->{
@@ -190,6 +200,25 @@ public class ChatTest extends Instrumentation {
         Context ctx=getTargetContext();
         a=(Palette)startActivitySync(new Intent(ctx,Palette.class).setAction(Intent.ACTION_ASSIST).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         chat=a.chat;
+        ui(()->{
+            check(a.rows.stream().anyMatch(r->r.name.equals("Calculator")),"Default home");
+            int full=a.getWindow().getAttributes().height;
+            a.prefs.edit().putBoolean("minimalHome",true).apply();a.update();
+            check(a.rows.isEmpty()&&a.title.getVisibility()==View.GONE&&a.foot.getVisibility()==View.GONE,"Quiet home");
+            check(a.getWindow().getAttributes().height<full,"Palette shrinks");
+            a.activate();
+            a.choose(3);
+            check(a.rows.stream().anyMatch(r->r.name.equals("Convert currency")),"Tools stays available");
+            a.choose(0);a.set("calculator");
+            Palette.Row calc=a.rows.stream().filter(r->r.id.equals("tool:Calculator")).findFirst().get();
+            a.pinRow(calc);a.set("");
+            check(a.rows.size()==1&&a.rows.get(0).id.equals(calc.id),"Only manual pin appears");
+            a.pinRow(a.rows.get(0));check(a.rows.isEmpty(),"Unpin last item");
+            a.set("12x4");check(a.rows.get(0).name.equals("48"),"Instant calculation");
+            a.set("");a.prefs.edit().remove("minimalHome").apply();a.update();
+            check(a.rows.size()>1&&a.foot.getVisibility()==View.VISIBLE,"Restore home");
+        });
+        report("Verified Minimal mode, tools, typing, pinning and empty home");
         ui(()->{
             chat.transport=this::simulate;
             a.prefs.edit().putString("url","https://example.invalid/chat/completions").putString("model","Test conversation").apply();
