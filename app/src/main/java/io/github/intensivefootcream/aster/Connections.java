@@ -36,10 +36,13 @@ final class Connections {
         }
     }
     static String read(InputStream is) throws IOException {
+        return read(is,1048576);
+    }
+    static String read(InputStream is,int limit) throws IOException {
         try(InputStream s=is;ByteArrayOutputStream b=new ByteArrayOutputStream()) {
             byte[] buf=new byte[4096]; int k;
             while((k=s.read(buf))!=-1) {
-                if(b.size()+k>1048576)throw new IOException();
+                if(b.size()+k>limit)throw new IOException();
                 b.write(buf,0,k);
             }
             return b.toString("UTF-8");
@@ -54,21 +57,23 @@ final class Connections {
         c.setConnectTimeout(10000); c.setReadTimeout(45000);
         c.setInstanceFollowRedirects(false);c.setUseCaches(false);
         try {
+            // GET /models and POST requests both need credentials. Never forward them on redirects.
+            if(!key.isEmpty())c.setRequestProperty("Authorization","Bearer "+key);
             if(body!=null) {
                 c.setRequestMethod("POST");c.setDoOutput(true);
                 c.setRequestProperty("Content-Type","application/json; charset=utf-8");
-                if(!key.isEmpty())c.setRequestProperty("Authorization","Bearer "+key);
                 byte[] payload=body.getBytes(StandardCharsets.UTF_8);
                 c.setFixedLengthStreamingMode(payload.length);
                 try(OutputStream out=c.getOutputStream()){out.write(payload);}
             }
             int status=c.getResponseCode();
             if(status!=200)throw new HttpFailure(status);
-            return read(c.getInputStream());
+            return read(c.getInputStream(),url.equals("https://api.openai.com/v1/models")?12*1048576:1048576);
         } finally {c.disconnect();}
     }
     static class HttpFailure extends IOException {
-        HttpFailure(int status){super("HTTP "+status);}
+        final int status;
+        HttpFailure(int status){super("HTTP "+status);this.status=status;}
     }
     static SecretKey secret() throws Exception {
         KeyStore ks=KeyStore.getInstance("AndroidKeyStore");

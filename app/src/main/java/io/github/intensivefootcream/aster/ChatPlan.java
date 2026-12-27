@@ -169,16 +169,32 @@ final class ChatPlan {
         }catch(Exception e){c.disconnect();throw e;}
     }
     static String reason(Exception e){return e instanceof Problem?e.getMessage():"Could not connect securely. Check internet access, the date and time, and your ChatGPT account.";}
+    static String modelIssue(Exception e){
+        if(e instanceof Connections.HttpFailure){
+            int code=((Connections.HttpFailure)e).status;
+            if(code==401)return "ChatGPT rejected the saved session (401). Sign in again to renew it.";
+            if(code==403)return "ChatGPT denied model access (403). Check plan and workspace permissions.";
+            if(code==429)return "ChatGPT asked Aster to wait (429). Retry later or check your plan limits.";
+            return "The model service returned HTTP "+code+". Try again later.";
+        }
+        if(e instanceof Problem)return e.getMessage();
+        if(e instanceof javax.net.ssl.SSLException)return "Android could not verify the connection to OpenAI. Check your network and system clock.";
+        if(e instanceof UnknownHostException || e instanceof SocketTimeoutException)return "OpenAI did not respond. Check your connection and retry.";
+        if(e instanceof GeneralSecurityException)return "Aster could not read the saved session. Please sign in again.";
+        if(e instanceof JSONException)return "The model list or saved session has an unexpected format. Retry or sign in again.";
+        return "Aster could not load your ChatGPT models. Retry or sign in again.";
+    }
     static void models(Palette a,String id){
         SharedPreferences p=a.prefs;
         a.pool.execute(()->{
             try{
-                JSONArray list=new JSONObject(Connections.fetch(API+"/models",null,access(p,id))).getJSONArray("models");
+                JSONObject catalog=new JSONObject(Connections.fetch(API+"/models",null,access(p,id)));
+                JSONArray list=catalog.getJSONArray("models");
                 LinkedHashMap<String,Runnable> menu=new LinkedHashMap<>();
                 for(int i=0;i<list.length();i++){
-                    JSONObject model=list.getJSONObject(i);if(!"list".equals(model.optString("visibility")))continue;
+                    JSONObject model=list.optJSONObject(i);if(model==null||!"list".equals(model.optString("visibility"))||model.optString("slug","").isEmpty())continue;
                     String slug=model.getString("slug"),display=model.optString("display_name",slug);
-                    menu.put(display,()->{
+                    menu.put(menu.containsKey(display)?display+" · "+slug:display,()->{
                         if(!p.contains("tokens."+id))return;
                         p.edit().remove("url").remove("key").remove("webProvider").putString("plan",id).putString("model",slug).apply();
                         a.answer="";a.update();a.redraw();
@@ -191,7 +207,9 @@ final class ChatPlan {
                 }
                 if(menu.isEmpty())throw new Problem("No models available for this ChatGPT plan.");
                 a.post(()->a.menu("Use your ChatGPT plan",menu));
-            }catch(Exception e){a.post(()->a.dialog("Choose a model").setMessage(reason(e)).setPositiveButton("OK",null).show());}
+            }catch(Exception e){a.post(()->a.dialog("Couldn’t load models").setMessage(modelIssue(e))
+                .setPositiveButton("Retry",(d,w)->models(a,id)).setNeutralButton("Sign in again",(d,w)->login(a,id))
+                .setNegativeButton("Cancel",null).show());}
         });
     }
     static void logout(Palette a,String id){

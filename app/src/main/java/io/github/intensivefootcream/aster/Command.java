@@ -35,6 +35,17 @@ final class Command {
         return Math.max(min,Math.min(max,(relative?now:min)+delta));
     }
     static final Set<String> music=new HashSet<>(Arrays.asList(("open.spotify.com spotify.link spoti.fi spotify.app.link music.apple.com apple.co itunes.apple.com music.youtube.com youtube.com youtu.be m.youtube.com music.app.goo.gl tidal.com listen.tidal.com tidal.link deezer.com link.deezer.com deezer.page.link dzr.page.link soundcloud.com on.soundcloud.com m.soundcloud.com music.amazon.com music.amazon.co.uk music.amazon.de music.amazon.fr music.amazon.it music.amazon.es music.amazon.in music.amazon.co.jp amzn.to qobuz.com open.qobuz.com play.qobuz.com song.link album.link odesli.co lnk.to").split(" ")));
+    static String linkInText(String raw){
+        String whole=raw.trim();
+        if(Engine.web(whole))return whole;
+        Matcher m=Pattern.compile("(?i)https?://[^\\s<>\"\\u0000-\\u001f]+").matcher(raw);
+        while(m.find()){
+            String link=m.group().replaceFirst("[.!?,;\\]]+$","");
+            if(link.endsWith(")")&&!link.contains("("))link=link.substring(0,link.length()-1);
+            if(Engine.web(link))return link;
+        }
+        return null;
+    }
     static String musicLink(String raw){
         Matcher m=Pattern.compile("(?i)https?://[^\\s<>\"\\u0000-\\u001f]+").matcher(raw);
         while(m.find()){

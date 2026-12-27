@@ -99,6 +99,11 @@ tap Currency
 assert_screen rates 'Automatic ECB updates'
 tap 'File search'
 assert_screen storage 'Device storage'
+# All preview fixtures below are synthetic. Permit captures only on this clean emulator.
+adb shell input swipe 1050 785 1050 290 400
+assert_screen previewsettings 'Protect previews'
+tap 'Protect previews'
+sleep 1
 tap Done
 start_palette
 adb shell input text 'tr%sda%sHello'
@@ -107,6 +112,8 @@ start_palette
 adb shell input text 'case%sProject%sStatus'
 assert_screen cases 'project_status'
 adb shell 'echo test > /sdcard/Download/aster-fixture.txt'
+adb shell 'echo "Design review" > /sdcard/Download/Meeting-notes.txt; echo >> /sdcard/Download/Meeting-notes.txt; echo "The prototype is ready for the team to try on a tablet. Next week we will test keyboard navigation and the file preview together." >> /sdcard/Download/Meeting-notes.txt'
+adb shell 'echo "Agenda for Friday" > /sdcard/Download/Meeting-agenda.txt; echo >> /sdcard/Download/Meeting-agenda.txt; echo "1. Walk through the latest design" >> /sdcard/Download/Meeting-agenda.txt; echo "2. Review feedback from the team" >> /sdcard/Download/Meeting-agenda.txt; echo "3. Agree on the next release date" >> /sdcard/Download/Meeting-agenda.txt'
 adb shell appops set "$pkg" MANAGE_EXTERNAL_STORAGE allow
 adb shell am force-stop "$pkg"
 start_palette
@@ -154,6 +161,31 @@ assert_screen previewalias 'aster-fixture.txt'
 adb shell input keyevent 66
 assert_screen textpreview 'text="test'
 adb shell input keyevent 4
+assert_screen backpreview 'aster-fixture.txt'
+start_palette
+adb shell input text 'f%smeeting'
+assert_screen namedfiles 'Meeting-notes.txt'
+adb shell input keycombination 113 66
+assert_screen splitpreview 'File preview'
+preview_name() {
+python3 - <<'CHECK'
+import re,xml.etree.ElementTree as ET
+nodes=list(ET.parse("screens/current.xml").iter("node"))
+def bounds(n): return list(map(int,re.findall(r'\d+',n.get("bounds"))))
+left=next(n for n in nodes if n.get("text")=="f meeting")
+right=next(n for n in nodes if n.get("text")=="File preview")
+assert bounds(right)[0]>bounds(left)[2] and left.get('package')==right.get('package')
+print(next(n.get("text") for n in nodes if n.get('text','').startswith("Meeting-") and bounds(n)[0]>bounds(left)[2]))
+CHECK
+}
+first=$(preview_name)
+adb shell input keyevent 20
+assert_screen nextpreview 'File preview'
+second=$(preview_name)
+test "$first" != "$second"
+adb shell input keyevent 111
+assert_screen closepreview 'f meeting'
+if grep -q 'text="File preview"' screens/current.xml; then exit 1; fi
 start_palette
 adb shell input text 'aliases'
 assert_screen commands 'Search files by name'
@@ -223,3 +255,25 @@ adb shell input keyevent 66
 assert_screen inlineAI 'view here'
 adb shell input keyevent 111
 assert_screen returnAI 'Review prompt'
+
+# Seed clipboard through normal Copy actions. Aster never polls the clipboard.
+start_palette
+adb shell input text 'lower%shttps://example.org/invoice?utm_source=mail'
+adb shell input keyevent 66
+start_palette
+adb shell input text 'clean'
+adb shell input keyevent 66
+assert_screen cleanclip 'Copy without trackers'
+grep -q 'text="https://example.org/invoice"' screens/current.xml
+start_palette
+adb shell input text 'lower%sHELLO'
+adb shell input keyevent 66
+start_palette
+adb shell input text 'tr%sda'
+adb shell input keyevent 66
+assert_screen trclip 'tr da hello'
+grep -q 'Translate into Danish' screens/current.xml
+start_palette
+adb shell input text 'translate'
+adb shell input keyevent 66
+assert_screen translateclip 'translate hello'

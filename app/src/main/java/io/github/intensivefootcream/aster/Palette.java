@@ -24,7 +24,7 @@ public class Palette extends Activity {
     SharedPreferences prefs;
     Updates updates;
     Controls controls;
-    FrameLayout host; Inline inline;
+    FrameLayout host; Inline inline; Preview preview; int windowWidth;
     LinearLayout panel,tabs,foot;
     EditText query;
     TextView title,runLabel;
@@ -159,7 +159,7 @@ public class Palette extends Activity {
         query.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int a,int b,int c){}
             public void onTextChanged(CharSequence s,int a,int b,int c){}
-            public void afterTextChanged(Editable s){focus=0;update();list.setSelection(0);}
+            public void afterTextChanged(Editable s){if(preview!=null)preview.close();focus=0;update();list.setSelection(0);}
         });
         // Preserve the full list when a physical keyboard is present. A tap can still open the IME.
         keyboardMode();
@@ -197,6 +197,7 @@ public class Palette extends Activity {
             float d=getResources().getDisplayMetrics().density;w=Math.round(r.width()/d);h=Math.round(r.height()/d);
         }
         if(availableHeight>0) h=Math.min(h,Math.round(availableHeight/getResources().getDisplayMetrics().density));
+        windowWidth=dp(w);
         int width=Math.min(606,w-(w<460?16:44));
         narrow=width<480;
         int height=Math.max(210,Math.min(574,h-56));
@@ -236,7 +237,7 @@ public class Palette extends Activity {
         }
         query.setHint(new String[]{narrow?"Search or calculate…":"Search apps, files or type a command…","Search apps…","Search by filename…","Find a tool…"}[filter]);
     }
-    void choose(int f){filter=f;focus=0;drawTabs();update();list.setSelection(0);query.requestFocus();}
+    void choose(int f){if(preview!=null)preview.close();filter=f;focus=0;drawTabs();update();list.setSelection(0);query.requestFocus();}
     void set(String s){choose(0);query.setText(s);query.setSelection(query.length());query.requestFocus();}
     String raw(){return query.getText().toString();}
     void incoming(Intent it){
@@ -247,8 +248,8 @@ public class Palette extends Activity {
         String s=t==null?"":t.toString();set(s.isEmpty()||Engine.web(s.trim())?s.trim():"count "+s);
     }
     @Override protected void onNewIntent(Intent i){super.onNewIntent(i);if(inline!=null)inline.close();if(inSettings())preferences.dismiss();setIntent(i);incoming(i);}
-    @Override public void onDestroy(){if(inline!=null)inline.close();prefs.unregisterOnSharedPreferenceChangeListener(observer);if(inSettings())preferences.dismiss();pool.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
-    @Override public void onBackPressed(){if(inline!=null)inline.close();else super.onBackPressed();}
+    @Override public void onDestroy(){if(preview!=null)preview.detach();if(inline!=null)inline.close();prefs.unregisterOnSharedPreferenceChangeListener(observer);if(inSettings())preferences.dismiss();pool.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
+    @Override public void onBackPressed(){if(preview!=null)preview.close();else if(inline!=null)inline.close();else super.onBackPressed();}
     @Override public boolean dispatchKeyEvent(KeyEvent e){
         if(e.getAction()!=KeyEvent.ACTION_DOWN)return super.dispatchKeyEvent(e);
         int k=e.getKeyCode();
@@ -262,19 +263,29 @@ public class Palette extends Activity {
                 case KeyEvent.KEYCODE_V: if(e.isShiftPressed()){set("clip");return true;} break;
                 case KeyEvent.KEYCODE_L: query.requestFocus();query.selectAll();return true;
                 case KeyEvent.KEYCODE_K: actions();return true;
-                case KeyEvent.KEYCODE_SPACE:
-                    if(!rows.isEmpty()&&rows.get(focus).doc!=null){Preview.show(this,rows.get(focus).doc);return true;}
-                    break;
+                case KeyEvent.KEYCODE_ENTER:case KeyEvent.KEYCODE_NUMPAD_ENTER:
+                    if(e.getRepeatCount()==0){
+                        if(preview!=null)preview.close();
+                        else if(!rows.isEmpty()&&rows.get(focus).doc!=null)Preview.show(this,rows.get(focus).doc);
+                    }
+                    return true;
                 case KeyEvent.KEYCODE_COMMA: settings();return true;
                 case KeyEvent.KEYCODE_P: if(!rows.isEmpty())pinRow(rows.get(focus));return true;
             }
         }
         switch(k){
             case KeyEvent.KEYCODE_TAB:choose((filter+(e.isShiftPressed()?3:1))%4);return true;
-            case KeyEvent.KEYCODE_ESCAPE: finish();return true;
+            case KeyEvent.KEYCODE_ESCAPE: if(preview!=null)preview.close();else finish();return true;
+            case KeyEvent.KEYCODE_PAGE_UP:case KeyEvent.KEYCODE_PAGE_DOWN:
+                if(preview!=null){preview.scroll.smoothScrollBy(0,(k==KeyEvent.KEYCODE_PAGE_UP?-1:1)*preview.scroll.getHeight()*4/5);return true;}
+                break;
             case KeyEvent.KEYCODE_DPAD_DOWN:case KeyEvent.KEYCODE_DPAD_UP:
                 if(rows.size()>0) {
                     focus=(focus+(k==KeyEvent.KEYCODE_DPAD_DOWN?1:rows.size()-1))%rows.size();
+                    if(preview!=null){
+                        if(rows.get(focus).doc!=null)Preview.show(this,rows.get(focus).doc);
+                        else preview.close();
+                    }
                     adapter.notifyDataSetChanged();footer();
                     if(focus<=list.getFirstVisiblePosition()||focus>=list.getLastVisiblePosition())list.setSelection(focus);
                 } return true;
@@ -349,6 +360,7 @@ public class Palette extends Activity {
     String permissionNote="";
     void scan(){scan(false);}
     void scan(boolean force){
+        if(preview!=null)preview.close();
         String scope=Files.scope(this);
         if(force || !scope.equals(lastScope)) {
             if(force || Files.cache!=null && !Files.cache.scope.equals(scope))Files.invalidate();
@@ -485,6 +497,7 @@ public class Palette extends Activity {
     boolean inSettings(){return preferences!=null && preferences.isShowing();}
     void settings(){settings(0);}
     void settings(int page){
+        if(preview!=null)preview.close();
         if(inSettings()){preferences.go(page);return;}
         getSystemService(InputMethodManager.class).hideSoftInputFromWindow(query.getWindowToken(),0);
         preferences=new Preferences(this,page);
@@ -519,27 +532,47 @@ public class Palette extends Activity {
     // No listener. Only read the current external clip after an explicit foreground action.
     ArrayList<String> savedClips;
     boolean clipError;
-    void readClip(){readClip(false);}
-    void readClip(boolean sendMusic){
-        if(!hasWindowFocus()){toast("Bring Aster to the front first");return;}
+    String clipText(){
+        if(!hasWindowFocus()){toast("Bring Aster to the front first");return null;}
         try{
             ClipData data=getSystemService(ClipboardManager.class).getPrimaryClip();
-            if(data==null || data.getItemCount()==0){toast("Clipboard is empty");return;}
+            if(data==null || data.getItemCount()==0){toast("Clipboard is empty");return null;}
             PersistableBundle extras=data.getDescription().getExtras();
             if(extras!=null && extras.getBoolean("android.content.extra.IS_SENSITIVE",false)){
-                toast("Aster skips clips marked sensitive");return;
+                toast("Aster skips clips marked sensitive");return null;
             }
-            CharSequence item=data.getItemAt(0).getText();
-            if(item==null || item.length()==0){toast("Copy plain text first");return;}
-            if(item.length()>59000){toast("This clip is too long. Use a smaller selection.");return;}
-            String v=item.toString();
+            ClipData.Item first=data.getItemAt(0);
+            CharSequence item=first.getText();
+            if((item==null||item.length()==0)&&first.getUri()!=null&&Engine.web(first.getUri().toString()))item=first.getUri().toString();
+            if(item==null || item.length()==0){toast("Copy plain text first");return null;}
+            if(item.length()>59000){toast("This clip is too long. Use a smaller selection.");return null;}
+            return item.toString();
+        }catch(RuntimeException e){toast("Cannot read the clipboard here");return null;}
+    }
+    void useClipboard(String prefix){
+        String value=clipText();
+        if(value==null||value.trim().isEmpty()){set(prefix);return;}
+        if(prefix.equals("clean ")){
+            String link=Command.linkInText(value);
+            if(link==null){toast("No web link found. Paste a URL after clean.");set(prefix);return;}
+            value=link;
+        }else if(value.length()>5000){
+            toast("Select up to 5,000 characters for translation");set(prefix);return;
+        }
+        set(prefix+value);
+    }
+    void readClip(){readClip(false);}
+    void readClip(boolean sendMusic){
+        String v=clipText();
+        if(v==null)return;
+        try{
             if(sendMusic){controls.sendSong(v);return;}
             LinkedHashMap<String,Runnable> m=new LinkedHashMap<>();
             m.put("Paste into search",()->set(v));
             if(v.length()<=8000)m.put("Save to encrypted clips",()->saveClip(v));
             m.put("Count words and characters",()->set("count "+v));
             if(Command.musicLink(v)!=null)m.put("Send to SongHop",()->controls.sendSong(v));
-            if(Engine.web(v.trim()))m.put("Clean link",()->set("clean "+v.trim()));
+            if(Command.linkInText(v)!=null)m.put("Clean link",()->set("clean "+Command.linkInText(v)));
             m.put("View text",()->show("Clipboard",v));
             m.put("Google Translate",()->set("translate "+v));
             m.put("AI actions",()->Extras.writing(this,v));
@@ -577,7 +610,7 @@ public class Palette extends Activity {
         m.put("Paste into search",()->set(v));
         m.put("Count text",()->set("count "+v));
         if(Command.musicLink(v)!=null)m.put("Send to SongHop",()->controls.sendSong(v));
-            if(Engine.web(v.trim()))m.put("Clean link",()->set("clean "+v.trim()));
+            if(Command.linkInText(v)!=null)m.put("Clean link",()->set("clean "+Command.linkInText(v)));
         m.put("Google Translate",()->set("translate "+v));
         m.put("AI actions",()->Extras.writing(this,v));
         m.put("Delete clip",()->{
@@ -608,7 +641,10 @@ public class Palette extends Activity {
     }
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     void tool(String name,String hint,int icon,int hue,String prefix) {
-        Row command=new Row(name,hint,"Use",icon,hue,()->set(prefix)).id("tool:"+name);command.prefix=prefix;commands.add(command);
+        boolean clip=prefix.equals("clean ")||prefix.equals("tr ");
+        Row command=new Row(name,hint,clip?"Read":"Use",icon,hue,()->{
+            if(clip)useClipboard(prefix.equals("tr ")?"translate ":prefix);else set(prefix);
+        }).id("tool:"+name);command.prefix=prefix;commands.add(command);
     }
     void buildCommands(){
         commands.clear();
@@ -617,7 +653,7 @@ public class Palette extends Activity {
         commands.add(new Row("Search files",index==null?"f name  ·  Internal storage, SD card or folders":"f name  ·  "+index.docs.size()+" filenames  ·  pv to preview","Open",folder,2,()->{set("");choose(2);}).id("files"));
         tool("Ask AI",Providers.description(this),ai,3,"ai ");
         tool("Count text","Words and characters, including spaces",text,4,"count ");
-        tool("Clean link","Remove tracking parameters",link,5,"clean ");
+        tool("Clean link","Read a copied URL or type clean followed by a link",link,5,"clean ");
         commands.add(new Row("Clipboard","Use current text or search saved clips  ·  Ctrl Shift V","Open",copy,1,()->set("clip")).id("clipboard"));
         tool("Convert units","10 km to miles   ·   72 f to c",money,0,"unit ");
         tool("World clock","time Istanbul   ·   time New York",clock,1,"time ");
@@ -745,6 +781,11 @@ public class Palette extends Activity {
         if(s.equalsIgnoreCase("clip") || s.equalsIgnoreCase("clipboard") || cmd.equals("clip") || cmd.equals("clipboard")){
             clipboardRows(space<0?"":rest.trim().toLowerCase(Locale.ROOT));return true;
         }
+        if(s.equalsIgnoreCase("clean")||s.equalsIgnoreCase("clean link")){
+            rows.add(new Row("Clean link from clipboard","Read once and preview the cleaned URL","Read",link,5,()->useClipboard("clean ")));
+            rows.add(new Row("Enter a link manually","Type or paste a URL after clean","Type",text,0,()->set("clean ")));
+            return true;
+        }
         if(Extras.handle(this,input,cmd,rest))return true;
         if(links.containsKey(cmd)){
             String pattern=links.get(cmd);
@@ -834,7 +875,7 @@ public class Palette extends Activity {
             if(scope==2){
                 header=scanning?"Scanning storage…":index==null?"File search":filePending?"Searching…":matching==null?"File search":
                     (matching.total>200?"First 200 of ":"")+matching.total+(matching.total==1?" match":" matches")+(index.partial?"  ·  Partial index":"");
-                if(index!=null&&matching!=null&&!matching.result.isEmpty())header=(cmd.equals("preview")?"Preview  ·  ":"Files  ·  ")+header+"  ·  Ctrl Space";
+                if(index!=null&&matching!=null&&!matching.result.isEmpty())header=(cmd.equals("preview")?"Preview  ·  ":"Files  ·  ")+header+"  ·  Ctrl+Enter";
                 if(filePending||scanning)rows.add(new Row("Searching files…","Wait for matching filenames","Wait",search,0,()->{}));
                 else if(index!=null&&matching!=null&&matching.total==0&&!q.isEmpty())rows.add(new Row("No matching files","Try a shorter name or rescan storage","Edit",search,0,()->query.selectAll()));
                 if(!Files.allowed()&&Build.VERSION.SDK_INT>=30)
@@ -856,7 +897,10 @@ public class Palette extends Activity {
         int target=dp(Math.min(maxHeight,height));
         WindowManager.LayoutParams params=getWindow().getAttributes();
         if(inline!=null)target=dp(maxHeight);
-        if(params.height!=target || params.width!=panelWidth)getWindow().setLayout(panelWidth,target);
+        if(preview!=null)preview.fit(params);
+        else if(params.height!=target||params.width!=panelWidth||params.x!=0){
+            params.width=panelWidth;params.height=target;params.x=0;getWindow().setAttributes(params);
+        }
         focus=Math.max(0,Math.min(focus,rows.size()-1));
         footer();adapter.notifyDataSetChanged();
     }
@@ -874,7 +918,7 @@ public class Palette extends Activity {
         menu.put(r.action+"    ↵",r.run);
         if(!r.value.isEmpty()){menu.put("View full text",()->show("Result",r.value));menu.put("Share…",()->share(r.value));menu.put("Google Translate",()->set("translate "+r.value));menu.put("AI actions",()->Extras.writing(this,r.value));}
         if(r.doc!=null){
-            menu.put("Preview    Ctrl Space",()->Preview.show(this,r.doc));
+            menu.put("Preview    Ctrl+Enter",()->Preview.show(this,r.doc));
             menu.put("Open externally",()->openDoc(r.doc,false));
             menu.put("Share file…",()->openDoc(r.doc,true));
             menu.put("Copy filename",()->copy(r.doc.name));
@@ -924,7 +968,7 @@ public class Palette extends Activity {
         });
     }
     void help(){
-        show("Keyboard and commands","↑ ↓   Select a result\nEnter   Run or copy\nTab   Switch category\nCtrl 1–4   Jump to category\nCtrl L   Select input\nCtrl Shift V   Clipboard\nCtrl P   Pin or unpin\nCtrl K   Actions (or long press)\nCtrl Space   Preview selected file\nf name   Files   ·   pv name   Preview\nvol 40   ·   song   ·   awake   ·   lock\naliases   List typed commands\nCtrl ,   Settings\nEsc   Dismiss\n\n12 x (9 + 1)    ·    240 + 15%\nsqrt(81)    ·    sin(pi/2) in radians\n10 km to miles    ·    100 EUR to DKK\ntime Istanbul    ·    count hello\nclean https://example.com/?utm_source=chat\nupper text    ·    lower text\nai your prompt\ng, gm, yt or wiki followed by a search\n\ntr da Good morning   ·   tasks paste notes here\ncase weekly update   ·   today + 3 weeks\n\nUse Permissions to check storage and assistant access. ECB rates refresh automatically by default. AI prompts require your approval.");
+        show("Keyboard and commands","↑ ↓   Select a result\nEnter   Run or copy\nTab   Switch category\nCtrl 1–4   Jump to category\nCtrl L   Select input\nCtrl Shift V   Clipboard\nCtrl P   Pin or unpin\nCtrl K   Actions (or long press)\nCtrl+Enter   Preview selected file\nf name   Files   ·   pv name   Preview\nvol 40   ·   song   ·   awake   ·   lock\naliases   List typed commands\nCtrl ,   Settings\nEsc   Dismiss\n\n12 x (9 + 1)    ·    240 + 15%\nsqrt(81)    ·    sin(pi/2) in radians\n10 km to miles    ·    100 EUR to DKK\ntime Istanbul    ·    count hello\nclean https://example.com/?utm_source=chat\nupper text    ·    lower text\nai your prompt\ng, gm, yt or wiki followed by a search\n\ntr da Good morning   ·   tasks paste notes here\ncase weekly update   ·   today + 3 weeks\n\nUse Permissions to check storage and assistant access. ECB rates refresh automatically by default. AI prompts require your approval.");
     }
     LinearLayout form(String tip){
         LinearLayout l=bar(true);l.setPadding(dp(22),dp(12),dp(22),dp(6));

@@ -19,8 +19,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.14.3'
-      - name: Test expressions and text tools
-        run: sh tests/run.sh
       - name: Install Android 35 from Google
         run: |
           if [[ -f "$ANDROID_HOME/platforms/android-35/android.jar" && -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]]; then exit 0; fi
@@ -36,6 +34,8 @@ jobs:
           yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
           echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+      - name: Test expressions, clipboard links and request headers
+        run: sh tests/run.sh
       - name: Compile development and unsigned release variants
         run: gradle --no-daemon :app:assembleDebug :app:assembleRelease
       - name: Run tablet smoke test on Linux with KVM

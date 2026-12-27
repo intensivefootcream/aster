@@ -78,6 +78,11 @@ public class Check {
         same(null,Command.musicLink("https://someone@open.spotify.com/track/test"));
         same("https://music.apple.com/dk/song/123",Command.musicLink("Read https://example.com/ then https://music.apple.com/dk/song/123."));
         same("https://youtu.be/abc?si=1",Command.musicLink("https://youtu.be/abc?si=1"));
+        same("https://example.org/?utm_ref=x",Command.linkInText("See https://example.org/?utm_ref=x now"));
+        same("https://example.org/a",Command.linkInText("Visit (https://example.org/a)."));
+        same(null,Command.linkInText("no URL here"));
+        same(null,Command.linkInText("javascript:alert(1)"));
+        same("https://example.org/a(b)",Command.linkInText("https://example.org/a(b)"));
         System.out.println(checks+" checks passed");
     }
 }

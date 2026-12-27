@@ -27,24 +27,94 @@ final class Preview {
         return String.format(Locale.ROOT,"%.1f %s",v,new String[]{"B","KB","MB","GB","TB"}[idx]);
     }
     static String details(Files.Doc doc){return kind(doc.name,doc.type)+"  ·  "+size(doc.bytes);}
+    final Palette a;
+    final Files.Doc doc;
+    final LinearLayout pane;
+    final ScrollView scroll;
+    Page page;
+    java.util.concurrent.Future<?> loader;
+    Preview(Palette a,Files.Doc doc){
+        this.a=a;this.doc=doc;pane=a.bar(true);scroll=new ScrollView(a);
+        pane.setBackground(a.bg(a.base,22,a.edge));pane.setClipToOutline(true);
+    }
+    boolean live(){return a.preview==this&&!a.isFinishing()&&!a.isDestroyed();}
     static void show(Palette a,Files.Doc doc){
-        LinearLayout l=a.form(details(doc)+"\n"+doc.path);
+        if(a.preview!=null){
+            if(a.preview.doc.uri.equals(doc.uri))return;
+            a.preview.detach();
+        }
+        for(int i=0;i<a.rows.size();i++)if(a.rows.get(i).doc==doc){a.focus=i;break;}
+        Preview v=new Preview(a,doc);a.preview=v;
+        if(a.prefs.getBoolean("protectPreview",true))a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        a.host.addView(v.pane);v.content();a.update();a.query.requestFocus();
+    }
+    void detach(){
+        if(page!=null)page.end();
+        if(loader!=null)loader.cancel(true);
+        a.host.removeView(pane);a.preview=null;
+    }
+    void close(){
+        detach();a.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        a.panel.setVisibility(View.VISIBLE);
+        a.panel.setLayoutParams(new FrameLayout.LayoutParams(MATCH_PARENT,MATCH_PARENT));
+        if(!a.isFinishing()&&!a.isDestroyed()){a.update();a.query.requestFocus();}
+    }
+    void fit(WindowManager.LayoutParams attrs){
+        int space=a.windowWidth-a.dp(26);
+        boolean split=space>=a.dp(744);
+        int gutter=split?a.dp(8):0;
+        int left=split?Math.min(a.panelWidth,Math.round(space*.56f)):0;
+        int right=split?Math.min(space-left-gutter,a.dp(440)):a.panelWidth;
+        int width=left+gutter+right;
+        int height=a.dp(a.maxHeight);
+        // Keep the search field stationary where possible. Shift left only at the screen edge.
+        int offset=split?Math.max(0,Math.min((right+gutter)/2,(space-width)/2)):0;
+        a.panel.setVisibility(split?View.VISIBLE:View.INVISIBLE);
+        FrameLayout.LayoutParams main=(FrameLayout.LayoutParams)a.panel.getLayoutParams();
+        if(main.width!=(split?left:MATCH_PARENT)||main.gravity!=Gravity.LEFT){
+            main.width=split?left:MATCH_PARENT;main.gravity=Gravity.LEFT;a.panel.setLayoutParams(main);
+        }
+        FrameLayout.LayoutParams side=(FrameLayout.LayoutParams)pane.getLayoutParams();
+        if(side.width!=right||side.leftMargin!=left+gutter){
+            side.width=right;side.height=MATCH_PARENT;side.leftMargin=left+gutter;side.gravity=Gravity.LEFT;pane.setLayoutParams(side);
+        }
+        if(attrs.width!=width||attrs.height!=height||attrs.x!=offset){
+            attrs.x=offset;attrs.width=width;attrs.height=height;a.getWindow().setAttributes(attrs);
+        }
+    }
+    TextView action(String label,boolean primary,Runnable task){
+        TextView v=a.label(label,14,primary?(a.dark?0xff1a1529:Color.WHITE):a.accent,true);
+        v.setGravity(Gravity.CENTER);v.setBackground(a.bg(primary?a.accent:a.tint(a.accent,24),11,0));
+        a.click(v,label,task);return v;
+    }
+    void content(){
+        LinearLayout header=a.bar(false);header.setPadding(a.dp(18),0,a.dp(12),0);
+        header.addView(a.glyph(R.drawable.file,a.accent,3),a.lp(26,26,0));a.gap(header,9);
+        header.addView(a.label("File preview",16,a.fg,true),a.lp(0,46,1));
+        TextView close=action("Close",false,this::close);close.setContentDescription("Close preview");
+        header.addView(close,a.lp(68,40,0));pane.addView(header,a.lp(MATCH_PARENT,64,0));
+        View line=new View(a);line.setBackgroundColor(a.edge);pane.addView(line,MATCH_PARENT,1);
+        LinearLayout l=a.bar(true);l.setGravity(Gravity.TOP);l.setPadding(a.dp(18),a.dp(18),a.dp(18),a.dp(12));
+        TextView label=a.label(doc.name,19,a.fg,true);label.setSingleLine(false);label.setMaxLines(3);
+        l.addView(label,a.lp(MATCH_PARENT,WRAP_CONTENT,0));a.gap(l,6);
+        l.addView(a.label(details(doc),14,a.accent,true));a.gap(l,9);
+        TextView path=a.label(doc.path,13,a.muted,false);path.setSingleLine(false);path.setMaxLines(3);l.addView(path);
+        a.gap(l,16);
         FrameLayout surface=new FrameLayout(a);
-        surface.setBackground(a.bg(a.tint(a.fg,10),14,a.edge));
+        surface.setBackground(a.bg(a.tint(a.fg,11),15,a.edge));
         l.addView(surface,a.lp(MATCH_PARENT,WRAP_CONTENT,0));
-        TextView t=a.label("Loading preview…",14,a.fg,false);
-        t.setSingleLine(false);t.setEllipsize(null);t.setMaxLines(120);t.setTextIsSelectable(true);
-        t.setPadding(a.dp(16),a.dp(16),a.dp(16),a.dp(16));t.setLineSpacing(a.dp(3),1f);surface.addView(t);
-        ScrollView scroll=new ScrollView(a);scroll.addView(l);
-        AlertDialog d=a.dialog(doc.name).setView(scroll).setNegativeButton("Close",null)
-            .setNeutralButton("Share",(dialog,id)->a.openDoc(doc,true)).setPositiveButton("Open",(dialog,id)->a.openDoc(doc,false)).create();
-        d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        d.show();d.getWindow().setBackgroundDrawable(a.bg(a.base,20,a.edge));
-        for(int i=-3;i<0;i++)d.getButton(i).setTextColor(a.accent);
+        TextView t=a.label("Loading preview…",15,a.fg,false);
+        t.setSingleLine(false);t.setEllipsize(null);t.setMaxLines(180);t.setTextIsSelectable(true);
+        t.setPadding(a.dp(15),a.dp(15),a.dp(15),a.dp(15));t.setLineSpacing(a.dp(4),1f);surface.addView(t);
+        scroll.addView(l);pane.addView(scroll,a.lp(MATCH_PARENT,0,1));
+        LinearLayout buttons=a.bar(false);buttons.setPadding(a.dp(16),0,a.dp(16),0);
+        buttons.addView(action("Share",false,()->a.openDoc(doc,true)),a.lp(0,43,1));a.gap(buttons,10);
+        buttons.addView(action("Open file",true,()->a.openDoc(doc,false)),a.lp(0,43,1));
+        pane.addView(buttons,a.lp(MATCH_PARENT,69,0));
         String ext=kind(doc.name,doc.type);
         boolean pdf=doc.type.equals("application/pdf")||ext.equals("PDF");
-        if(pdf){new Page(a,d,t,surface,doc).bind();return;}
-        a.pool.execute(()->{
+        if(pdf){page=new Page(a,t,surface,doc);page.bind();return;}
+        loader=a.pool.submit(()->{
             try{
                 if(doc.type.startsWith("image/")||doc.type.startsWith("video/")){
                     Bitmap bitmap;
@@ -54,7 +124,7 @@ final class Preview {
                         bitmap=doc.type.startsWith("image/")?ThumbnailUtils.createImageThumbnail(f,bounds,null):ThumbnailUtils.createVideoThumbnail(f,bounds,null);
                     }else bitmap=a.getContentResolver().loadThumbnail(doc.uri,new Size(850,740),null);
                     if(bitmap==null)throw new IOException();
-                    a.post(()->{if(d.isShowing())image(a,surface,bitmap);});
+                    a.post(()->{if(live())image(a,surface,bitmap);});
                 }else if(doc.type.startsWith("text/")||ext.matches("TXT|CSV|TSV|MD|JSON|XML|LOG|INI|JS|JAVA|KT|CSS|PY|YAML|YML|SRT|HTML|SQL|TOML")){
                     String str;
                     try(InputStream in=a.getContentResolver().openInputStream(doc.uri)){
@@ -67,7 +137,7 @@ final class Preview {
                         else if(n>12288)str+="\n…";
                     }
                     String value=str;
-                    a.post(()->{if(d.isShowing())t.setText(value);});
+                    a.post(()->{if(live())t.setText(value);});
                 }else a.post(()->t.setText("Open this "+ext+" file in a compatible app to view its contents."));
             }catch(Exception e){a.post(()->t.setText("Preview unavailable. Check access or open the original."));}
         });
@@ -78,12 +148,12 @@ final class Preview {
     }
     // Render PDFs with a single read-only descriptor in a short-lived isolated process.
     static final class Page implements ServiceConnection {
-        final Palette a;final Dialog dialog;final TextView t;final FrameLayout surface;final Files.Doc doc;
+        final Palette a;final TextView t;final FrameLayout surface;final Files.Doc doc;
         boolean bound;
         final Runnable timeout=this::fail;
-        Page(Palette a,Dialog d,TextView t,FrameLayout s,Files.Doc doc){this.a=a;dialog=d;this.t=t;surface=s;this.doc=doc;}
+        Page(Palette a,TextView t,FrameLayout s,Files.Doc doc){this.a=a;this.t=t;surface=s;this.doc=doc;}
         void bind(){
-            dialog.setOnDismissListener(d->end());
+
             try{bound=a.bindService(new Intent(a,PdfPage.class),this,Context.BIND_AUTO_CREATE);}
             catch(RuntimeException ignored){}
             if(bound)a.ui.postDelayed(timeout,12000);else fail();

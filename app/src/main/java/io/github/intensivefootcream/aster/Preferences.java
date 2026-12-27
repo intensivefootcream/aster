@@ -219,7 +219,11 @@ final class Preferences extends Dialog {
             Uri u=g.getUri();
             item(folder,4,android.provider.DocumentsContract.getTreeDocumentId(u),"Remove this folder grant without deleting files.","Remove",()->a.removeFolder(u));
         }
-        note("Type f ext:pdf contract anywhere in All. Use pv contract to preview, or Ctrl Space on a file.");
+        section("File previews");
+        item(file,0,"Protect previews","Block screenshots and non-secure displays while a file is visible. Turn off if DeX hides your preview.",p.getBoolean("protectPreview",true)?"On":"Off",()->{
+            p.edit().putBoolean("protectPreview",!p.getBoolean("protectPreview",true)).apply();refresh();
+        });
+        note("Type f report and press Ctrl+Enter or use pv report. Use ↑ and ↓ to browse, PgUp and PgDn to scroll, Esc to close.");
     }
     void permissions(){
         boolean all=Files.allowed(),held=a.assistantHeld(),install=a.getPackageManager().canRequestPackageInstalls();
