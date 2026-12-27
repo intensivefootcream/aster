@@ -45,6 +45,7 @@ final class Chat {
             if(!text.isEmpty())a.set("ai "+text);
             a.configure();return;
         }
+        if(text.isEmpty()&&a.raw().trim().equalsIgnoreCase("ai"))a.set("");
         if(page==null)mount();
         if(!text.isEmpty()){
             if(submit&&active==null){
@@ -111,11 +112,7 @@ final class Chat {
         input.setMinHeight(a.dp(44));input.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
         input.setPadding(a.dp(4),a.dp(6),a.dp(7),a.dp(6));
         input.setText(draft);input.setSelection(input.length());
-        input.setOnKeyListener((v,k,e)->{
-            if((k!=KeyEvent.KEYCODE_ENTER&&k!=KeyEvent.KEYCODE_NUMPAD_ENTER)||e.isShiftPressed())return false;
-            if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0)submit();
-            return true;
-        });
+        input.setOnKeyListener((v,k,e)->handleEnter(k,e));
         input.setOnEditorActionListener((v,id,e)->{
             if(id==EditorInfo.IME_ACTION_SEND){submit();return true;}return false;
         });
@@ -202,6 +199,16 @@ final class Chat {
         hint.setText(a.narrow?"Recent messages only":busy?"You can draft your next message while you wait":"Enter to send    ·    Shift+Enter for a new line    ·    Esc to search");
         if(used())bottom();else scroll.scrollTo(0,0);
     }
+    boolean handleEnter(int key,KeyEvent e){
+        if(key!=KeyEvent.KEYCODE_ENTER&&key!=KeyEvent.KEYCODE_NUMPAD_ENTER)return false;
+        if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0){
+            if(e.isShiftPressed()){
+                int i=Math.max(0,input.getSelectionStart()),j=Math.max(0,input.getSelectionEnd());
+                input.getText().replace(Math.min(i,j),Math.max(i,j),"\n");
+            }else submit();
+        }
+        return true;
+    }
     void submit(){
         if(active!=null){a.toast("Wait for the reply or press Stop");return;}
         String s=a.val(input);
@@ -235,8 +242,14 @@ final class Chat {
                 String response=transport.reply(d);
                 a.post(()->{
                     if(active!=d)return;
+                    boolean preserve=scroll!=null&&scroll.canScrollVertically(1);
+                    int y=preserve?scroll.getScrollY():0;
                     active=null;history.add(prompt,response);pending=partial="";
                     render();a.update();
+                    if(preserve){
+                        ScrollView same=scroll;
+                        same.post(()->{if(scroll==same)same.scrollTo(0,y);});
+                    }
                     if(page==null)a.toast("Reply ready · Ctrl+J to resume");
                 });
             }catch(Exception e){

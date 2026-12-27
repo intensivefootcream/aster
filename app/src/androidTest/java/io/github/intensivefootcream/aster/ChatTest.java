@@ -31,7 +31,7 @@ public class ChatTest extends Instrumentation {
             if(done.get())return;
             SystemClock.sleep(70);
         }
-        throw new AssertionError(label+" / "+problem);
+        throw new AssertionError(label+" / "+problem+" calls="+count.get());
     }
     void photo(String name)throws Exception{
         waitForIdleSync();SystemClock.sleep(800);
@@ -97,11 +97,15 @@ public class ChatTest extends Instrumentation {
         until(()->chat.history.turns.size()==2,"follow-up");
         photo("chat");
         ui(()->{
-            chat.input.setText("Keep my draft");key(KeyEvent.KEYCODE_ESCAPE,0);
+            chat.input.setText("Keep my draft");chat.input.setSelection(chat.input.length());
+            key(KeyEvent.KEYCODE_ENTER,KeyEvent.META_SHIFT_ON);
+            check(chat.input.getText().toString().endsWith("\n")&&chat.active==null,"Shift+Enter");
+            key(KeyEvent.KEYCODE_ESCAPE,0);
             check(a.inline==null&&a.raw().isEmpty(),"search");
             key(KeyEvent.KEYCODE_J,KeyEvent.META_CTRL_ON);
-            check(chat.input.getText().toString().equals("Keep my draft"),"draft");
+            check(chat.input.getText().toString().equals("Keep my draft\n"),"draft");
             enter("Test failure");
+            check(chat.active!=null,"Immediate keyboard send on resume");
         });
         until(()->!chat.error.isEmpty(),"offline");
         ui(()->{check(chat.history.turns.size()==2,"failure isolation");chat.start(chat.pending);});

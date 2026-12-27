@@ -264,6 +264,8 @@ public class Palette extends Activity {
         int k=e.getKeyCode();
         if(inline!=null){
             if(k==KeyEvent.KEYCODE_ESCAPE){inline.close();return true;}
+            // A newly restored composer may have focus before its first layout pass.
+            if(chat.input!=null&&chat.input.hasFocus()&&chat.handleEnter(k,e))return true;
             if(chat.page!=null&&e.isCtrlPressed()&&k==KeyEvent.KEYCODE_N){if(e.getRepeatCount()==0)chat.newChat();return true;}
             return super.dispatchKeyEvent(e);
         }

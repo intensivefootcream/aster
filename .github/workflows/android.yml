@@ -71,10 +71,13 @@ jobs:
           done
           if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]] && ! git diff --quiet HEAD^ HEAD -- distribution/Aster.apk; then
             (cd distribution && sha256sum -c SHA256SUMS)
-            if git show HEAD^:distribution/Aster.apk > "$RUNNER_TEMP/previous.apk"; then
-              adb install "$RUNNER_TEMP/previous.apk"
-              adb shell dumpsys package io.github.intensivefootcream.aster | grep versionName
-            fi
+            # Exercise the actual installed upgrade even after a CI retry on an unpublished build.
+            mkdir -p "$RUNNER_TEMP/installed"
+            curl -fsSL --retry 3 "https://github.com/intensivefootcream/aster/releases/latest/download/Aster.apk" -o "$RUNNER_TEMP/installed/Aster.apk"
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$RUNNER_TEMP/installed/Aster.apk" > "$RUNNER_TEMP/cert.txt"
+            grep -Fx 'Signer #1 certificate SHA-256 digest: bd109951a69bafdbd0519cc65bd67c799b021e79f4a006190193fabab8a1daf3' "$RUNNER_TEMP/cert.txt"
+            adb install "$RUNNER_TEMP/installed/Aster.apk"
+            adb shell dumpsys package io.github.intensivefootcream.aster | grep versionName
             sh tests/device.sh distribution/Aster.apk
             adb shell dumpsys package io.github.intensivefootcream.aster | grep versionName
             echo "release=true" >> "$GITHUB_OUTPUT"
