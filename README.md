@@ -3,14 +3,14 @@
 <p align="center">
   <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download-APK-BCACFF?style=for-the-badge&logo=android&logoColor=171525"></a>
   <a href="#compatibility"><img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-31304B?style=for-the-badge"></a>
-  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 138 KiB" src="https://img.shields.io/badge/Size-138%20KiB-31304B?style=for-the-badge"></a>
+  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 142 KiB" src="https://img.shields.io/badge/Size-142%20KiB-31304B?style=for-the-badge"></a>
   <a href="#permissions-and-privacy"><img alt="Local tools work offline" src="https://img.shields.io/badge/Local%20tools-Offline-71DBDF?style=for-the-badge"></a>
   <a href="https://github.com/intensivefootcream/aster/actions/workflows/android.yml"><img alt="Android build" src="https://github.com/intensivefootcream/aster/actions/workflows/android.yml/badge.svg"></a>
 </p>
 
-**Launch an app, find a document or copy a calculation without leaving your keyboard.**
+**Find a file, check a number or work through a question without leaving your keyboard.**
 
-Type `aliases` to see keyboard commands. Use `f report` to find a document, `pv report` to preview it, or `tr da Good morning` to translate in the same window. Press **Esc** to return from the translation or AI panel.
+Type `aliases` to see keyboard commands. Use `f report` to find a document, `pv report` to preview it, or `tr da Good morning` to translate in the same window. Press **Ctrl+J** for chat. **Esc** brings you back to search.
 
 ## The problem
 
@@ -28,7 +28,7 @@ flowchart TD
     B --> E["AI or web keyword"]
     C --> F["Choose a result to open"]
     D --> G["Preview and copy"]
-    E --> H["Confirm with Send or Open"]
+    E --> H["Send to chat or open a site"]
 ```
 
 Aster uses a floating Android activity. Android handles focus, dismissal and input. There is no always-on background process, screen reader or draw-over-other-apps permission.
@@ -41,15 +41,21 @@ Aster uses a floating Android activity. Android handles focus, dismissal and inp
 | Find a file | Browse to a folder | Find it by name on shared storage or in a selected folder |
 | Clean a URL | Edit the query string manually | Preview which URL will be copied |
 | Repeat a search | Open a site and find its search field | Type a saved keyword and query |
-| Ask a model | Open a chat client | Review a writing task, then read the answer in the palette |
+| Ask a model | Open a chat client | Send a question, refine the answer and copy a reply in the same window |
 
 ## Screens
+
+| Start with a question or draft | Follow up without repeating yourself |
+| --- | --- |
+| ![Aster chat composer](docs/images/chatHome.jpg) | ![Aster chat with a follow-up](docs/images/chat.jpg) |
+
+**Chat inside Aster.** These screenshots show the native Android interface with simulated responses from the emulator test. No personal account was used.
 
 ![Aster 1.4 showing a file preview to the right of the search results](docs/images/preview.jpg)
 
 **Preview files in place.** Select a document and press **Ctrl+Enter**. Keep the pane open and use **↑ ↓** to compare files. Press **Esc** to return to the search.
 
-These screenshots come from Aster 1.2–1.4 on an Android 15 tablet emulator. The example documents contain synthetic text. Window decorations and keyboards vary by device.
+These screenshots come from Aster 1.2–1.5 on an Android 15 tablet emulator. The example documents contain synthetic text. Window decorations and keyboards vary by device.
 
 | Quick actions | App search |
 | --- | --- |
@@ -92,7 +98,7 @@ Checks use the [GitHub Releases API](https://docs.github.com/en/rest/releases/re
 
 | Access | What it does | Required? |
 | --- | --- | --- |
-| Internet and network state | Fetches [ECB rates](https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml), checks GitHub for app updates or sends confirmed API prompts | Built in. Currency refresh defaults to on. App updates default to off |
+| Internet and network state | Fetches [ECB rates](https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml), checks GitHub for app updates or sends chat messages and recent context to the selected provider | Built in. Currency refresh defaults to on. App updates default to off |
 | [All files access](https://developer.android.com/training/data-storage/manage-all-files) | Android grants broad read and write access to shared storage. Aster only scans names and metadata and opens or shares files you select | Optional on Android 11+ |
 | [Launcher visibility](https://developer.android.com/guide/topics/manifest/queries-element) | Matches launchable apps in the current profile | Built in, no all-packages permission |
 | [Folder picker](https://developer.android.com/training/data-storage/shared/documents-files) | Retains read access to selected folder trees until you forget them | Optional |
@@ -116,12 +122,25 @@ There is no background clipboard monitor. Aster cannot import Samsung Keyboard�
 
 Open **Settings → AI & Translate → AI provider** and choose **ChatGPT, Claude, Gemini, DeepSeek or Mistral**.
 
-- **Continue with ChatGPT** uses [OpenAI’s open-source plan flow](https://developers.openai.com/siwc/token-sharing-open-source). Eligible users can approve plan access in the system browser without pasting an API key. Return to Aster and choose a model. Account access, availability and plan limits apply. Aster sends each reviewed request independently and cannot see your ChatGPT history.
+- **Continue with ChatGPT** uses [OpenAI’s open-source plan flow](https://developers.openai.com/siwc/token-sharing-open-source). Eligible users can approve plan access in the system browser without pasting an API key. Return to Aster and choose a model. Account access, availability and plan limits apply. ChatGPT plan replies appear as they arrive. Your separate ChatGPT history is unavailable to Aster.
 - **Use an API key** gives direct replies for the named providers. The app supplies the provider address and a suggested model. A personal key can incur separate charges. An ordinary Claude subscription does not provide API credentials.
-- **Use web panel in Aster** copies the reviewed prompt and displays the provider’s website inside the palette. Paste and send it there. Some sites limit embedded sessions or login. Aster does not read website replies or inherit your browser cookies.
+- **Use web panel in Aster** can copy your entered text and display the provider’s website inside the palette. Paste and send it there. Some sites limit embedded sessions or login. Aster does not read website replies or inherit your browser cookies.
 - **Custom connection** accepts an HTTPS Chat Completions endpoint. Changing providers replaces the active API key. Use **ChatGPT accounts** to sign out of a saved plan separately.
 
-Try `tasks Ana will confirm the budget on Thursday`. Read and edit your prompt, then press **Ctrl+Enter** to send. Aster keeps the response in memory during the session. Press **Esc** to return to the original search.
+### Your first conversation
+
+1. **Ask.** With a direct connection, type `ai How do I find my budget PDF?` in the palette and press Enter. This sends your question immediately. For an editable draft, choose **Edit in chat** or open chat first with **Ctrl+J**.
+2. **Follow up.** Type `Can I preview it here?` in the input below the reply. Press Enter to send. Shift+Enter inserts a line break. The clipboard button pastes text into the draft. Aster only reads the clipboard on request.
+3. **Use the answer.** Copy a reply without closing the chat. Esc returns to search. Press Ctrl+J to resume the conversation and draft while the palette is open. A pending reply can continue in the meantime.
+4. **Change topics.** Choose **New chat** or press Ctrl+N in chat and confirm. Use Stop to interrupt a reply. Stopping cannot recall a message already sent to a provider. Retry resends the failed question, and Edit puts it back into the composer.
+
+**What the model sees.** Each direct request includes the [Aster guide](app/src/main/java/io/github/intensivefootcream/aster/Conversation.java), your message and up to 12 recent completed exchanges. The new message and prior turns share a 60,000 UTF-16 code unit budget. The oldest complete pairs are omitted first. Longer chats can increase usage. Failed and stopped turns are excluded. The transcript stays in memory during this palette session. Closing the activity, starting a new chat or switching providers, accounts or models clears that local context. Providers have their own data policies.
+
+Open **Settings → AI & Translate → How Aster helps** to read the instructions. They explain Aster commands, ask for concise replies in your language and describe the limits of the assistant. The model cannot operate your device or inspect your screen, clipboard or files. It can suggest what to type next. Only send text you can share.
+
+Web mode runs the provider’s own website. Its session, input and history are separate from native chat. Aster does not inject instructions into that site.
+
+### Translation and connections
 
 **Google Translate** displays the official website inside Aster. Try `tr da Good morning` for Danish or `translate` followed by text for the default target. Google receives the selected text in a URL after confirmation. No key is required. Google may ask for cookie consent. When connected to a direct AI provider, a second result lets you ask that provider for plain text translation instead.
 
@@ -166,8 +185,10 @@ Results show an extension or MIME type and size, when supplied. Text previews sh
 | `upper text`, `lower TEXT` | Copy transformed text |
 | Paste a web URL or use `clean` | Strip known tracking keys, including UTM and click IDs. Some Google redirect links unwrap to their destination |
 | `g`, `gm`, `yt`, `wiki` followed by a space and a query | Google, Maps, YouTube or Wikipedia |
-| `ai` followed by a space and your prompt | Review in Aster, then send, use the web panel or share |
-| `summary`, `reply`, `tasks`, `rewrite`, `explain` plus text | Prepare an editable AI prompt |
+| Ctrl+J or `ai` then Enter | Open chat or resume your draft |
+| `ai` followed by a question | Press Enter to send to the connected provider. Choose Edit in chat for a draft |
+| In chat, Enter / Shift+Enter / Ctrl+N | Send / insert a line break / start a new conversation |
+| `summary`, `reply`, `tasks`, `rewrite`, `explain` plus text | Send a writing request into chat with a direct provider |
 | `tr en Godmorgen`, `tr tr Good morning` | Open Google Translate for English or Turkish |
 | `today + 2 weeks`, `2028-02-29 - 1 year` | Calculate a date and day of week |
 | `case project status update` | Choose title, camel, snake, kebab, upper or lower case |
@@ -217,7 +238,7 @@ Version 1.3 omitted the authorisation header when fetching models. Install 1.4 o
 
 <details><summary>AI returns an error</summary>
 
-Check your key, model availability and quota. For a ChatGPT plan, select an available model in ChatGPT accounts and verify usage limits. Try the in-app web panel if supported. For a custom connection verify the full endpoint path and server certificate. The endpoint must accept a messages array and return choices[0].message.content as text. Redirects, plain HTTP, streaming and responses over 1 MiB are unsupported.
+Check your key, model availability and quota. For a ChatGPT plan, select an available model in ChatGPT accounts and verify usage limits. Try the in-app web panel if supported. For a custom connection verify the full endpoint path and server certificate. The endpoint must accept a messages array and return choices[0].message.content as text. Custom connections do not accept redirects, plain HTTP, streaming or responses over 1 MiB.
 </details>
 
 ## Release verification
@@ -245,7 +266,8 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 | `RatesJob.java` | Scheduled and foreground ECB updates |
 | `Command.java`, `Controls.java`, `ScreenLock.java` | Alias parsing, media controls, app integrations and lock-only policy |
 | `Preview.java`, `PdfPage.java` | File metadata, bounded previews and isolated PDF rendering |
-| `ChatPlan.java`, `Inline.java` | Plan authorisation, model choice, direct responses and web panels |
+| `ChatPlan.java`, `Inline.java` | Plan authorisation, model choice, streamed replies and web panels |
+| `Chat.java`, `Conversation.java`, `Dialogue.java` | Composer, history, Aster instructions, request formats and cancellation |
 | `Providers.java`, `Extras.java`, `Utility.java` | Provider selection, AI actions, translation, text, dates and colours |
 | `Updates.java`, `UpdateResult.java` | Release checks, signature verification and Android installer callbacks |
 | `Tile.java` | Quick Settings launch |
@@ -255,9 +277,11 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 
 Android 10+ (API 29). Compiled and targeted against Android 15 (API 35).
 
-The 103 Java checks and five HTTPS request checks passed. The latter use a test connection to confirm that model lookup sends the saved bearer token and that unrelated requests carry no credentials. The [58 Android tablet checks](https://github.com/intensivefootcream/aster/actions/runs/52106045497) passed after installing the signed 1.4 APK over 1.3. The tests verified that Ctrl+Enter opened a right-hand pane in the same activity, the down arrow changed the preview and Esc returned to the file results. They also checked clipboard input for `clean`, `translate` and `tr da`. Google Translate displayed “Hej” for “Hello” inside Aster. The tests covered the AI prompt editor without signing in, a sample link sent to SongHop and the manual Stay Awake launch.
+The 117 Java checks and five HTTPS request checks passed. The [Android 15 tablet run](https://github.com/intensivefootcream/aster/actions/runs/52112699855) tested a signed upgrade from 1.4 to 1.5 and covered file previews, clipboard commands, Google Translate, web chat navigation, sending a sample link to SongHop and launching Stay Awake.
 
-The workflow tests the signed APK over the previous build when the distribution file changes. Other runs use the debug build. The signed release APK was compiled separately with Google Build Tools 35.0.0, checked with apksigner and inspected with aapt2.
+The separate [native chat test](app/src/androidTest/java/io/github/intensivefootcream/aster/ChatTest.java) runs on the debug app with a simulated provider. It checks both request formats, the Aster instructions, message order, keyboard input, preserving a draft across Esc and Ctrl+J, retry after failure, a late reply after Stop and clearing context when the model changes. No real AI provider or personal account is used by this test.
+
+The workflow tests the signed APK over the latest public release when the distribution file changes. Other runs use the debug build. The signed release APK was compiled separately with Google Build Tools 35.0.0, checked with apksigner and inspected with aapt2.
 
 The Galaxy Tab S11 Ultra, One UI 8, physical SD cards, external monitors, Samsung keyboard mappings, live AI requests, live ChatGPT authorisation, Google consent, PDF and video previews, device locking, unattended ECB scheduling, unattended installation and third-party document providers still need physical-device verification. Android controls window placement. Aster cannot globally replace Finder or search other apps’ private data.
 

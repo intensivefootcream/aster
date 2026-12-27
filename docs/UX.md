@@ -1,3 +1,49 @@
+# Aster 1.5 · Working without losing your place
+
+Aster should help someone finish a small task while their main work stays on screen. Most tasks end with one action. A calculation ends when you copy the answer. Finding a file often takes several comparisons. Writing can take many turns. Each needs a different ending.
+
+This review draws on the reported DeX friction, the Android code and the [Raycast AI Chat](https://manual.raycast.com/ai/ai-chat) and [Quick AI](https://manual.raycast.com/ai/quick-ai) interaction patterns. The comparisons below describe interface steps. They are not timing measurements or a user study.
+
+## Three ways to finish a task
+
+| Goal | Default interaction | What should stay available |
+| --- | --- | --- |
+| Get a value | Type a calculation, conversion or URL and copy the result | The original app, ready for paste |
+| Find the right thing | Search and use Ctrl+Enter to preview. Change selection with the arrows | Search text, selection and file metadata |
+| Develop an answer | Ask, refine, copy and continue in one conversation | Prior turns, an editable draft and a way back to search |
+
+A search should remain private while the user is still typing. Aster never asks a model to interpret a partial filename or a calculation. The action label must say what Enter will do. If a command reads the clipboard, first show what will leave the device. If the user has typed an explicit AI command, let Enter send it to the displayed provider.
+
+## Where the old chat lost the user
+
+In 1.4, asking a direct question required Enter on a prompt preview and a second action to submit the same text. The answer replaced the editor. A follow-up required a trip back to the palette and the user had to repeat the context. That final step was the largest defect. A better button label would still have left each answer isolated.
+
+In 1.5, typing `ai How do I find my budget PDF?` and pressing Enter sends it once to the configured direct provider. The input stays under the reply. Asking “Can I preview it here?” sends the previous question and answer as context. Copying an answer keeps the conversation open. The user can also open an empty chat first, paste a passage and edit it before sending.
+
+| Friction | Design choice in 1.5 | Validation |
+| --- | --- | --- |
+| Hard to discover chat without remembering a keyword | Show Chat in the wide footer. Support Ask AI, `ai` and Ctrl+J | Find chat with a mouse, then repeat with just the keyboard |
+| Waiting blocks other work | Keep a draft field under the pending reply. Esc returns to search. Ctrl+J resumes | Type a draft, check search, then resume without losing the draft |
+| A bad connection wastes the question | Keep the failed question inline with Retry, Edit and Settings | Fail a request, retry, and check that the failed exchange was excluded |
+| It is unclear what the assistant knows | Show the provider in the header and publish the Aster guide inside Settings | Ask how to preview a PDF and check for a local command. The model cannot open the file |
+| Changing accounts risks disclosing a previous conversation | Drop chat context when the provider, account, model or key changes | Change the model and verify that the next request has no earlier turns |
+
+## Boundaries that matter
+
+Only the current Aster session holds the conversation. Recent messages go to the active provider. New chat starts over after confirmation. A user can close the palette to end the session. Aster keeps no chat database. The provider may have its own retention policy. The direct ChatGPT path uses [streamed Responses](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference) with storage disabled. Conversation context follows the [manual history format](https://developers.openai.com/api/docs/guides/conversation-state). A website in the web panel handles its own session.
+
+## What to improve next
+
+1. **Finish a task from a result.** Let the user select text in a file preview, choose Ask about selection and see the exact excerpt in an editable draft. Keep the filename and full document private by default. Esc should return to that same file and position.
+2. **Make frequent actions easier to learn.** Show the assigned alias beside a result. Let users choose the first few actions explicitly. Avoid building a background usage profile just to rank commands.
+3. **Support longer conversations only if needed.** First test whether people lose work when they close the palette to use another app. If that happens, offer an explicit, time-limited encrypted resume option with a clear delete action.
+
+## A five-minute DeX check
+
+Open a document on the tablet with a physical keyboard attached. Try the PDF question and follow-up above, then draft a third question. Return to search with Esc, preview two files, close the preview and return to chat with Ctrl+J. Copy the answer into the original document. Finally, try the same chat with the on-screen keyboard in a narrow window. Record where focus moves, whether the composer stays above the keyboard and any time you have to repeat text. These are the physical-device checks that matter most.
+
+---
+
 # Aster 1.2 · DeX usability review
 
 The largest obstacle in 1.1 was losing your place during setup. Picking a setting dismissed the list. An Android screen could open with no explanation of the next tap and no indication that anything had changed. The new panel keeps the category visible, describes the consequence and shows what Android reports when you return.
