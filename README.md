@@ -3,12 +3,14 @@
 <p align="center">
   <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download-APK-BCACFF?style=for-the-badge&logo=android&logoColor=171525"></a>
   <a href="#compatibility"><img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-31304B?style=for-the-badge"></a>
-  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 102 KiB" src="https://img.shields.io/badge/Size-102%20KiB-31304B?style=for-the-badge"></a>
+  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 134 KiB" src="https://img.shields.io/badge/Size-134%20KiB-31304B?style=for-the-badge"></a>
   <a href="#permissions-and-privacy"><img alt="Local tools work offline" src="https://img.shields.io/badge/Local%20tools-Offline-71DBDF?style=for-the-badge"></a>
   <a href="https://github.com/intensivefootcream/aster/actions/workflows/android.yml"><img alt="Android build" src="https://github.com/intensivefootcream/aster/actions/workflows/android.yml/badge.svg"></a>
 </p>
 
 **Launch an app, find a document or copy a calculation without leaving your keyboard.**
+
+Type `aliases` to see keyboard commands. Use `f report` to find a document, `pv report` to preview it, or `tr da Good morning` to translate in the same window. Press **Esc** to return from the translation or AI panel.
 
 ## The problem
 
@@ -39,15 +41,17 @@ Aster uses a floating Android activity. Android handles focus, dismissal and inp
 | Find a file | Browse to a folder | Find it by name on shared storage or in a selected folder |
 | Clean a URL | Edit the query string manually | Preview which URL will be copied |
 | Repeat a search | Open a site and find its search field | Type a saved keyword and query |
-| Ask a model | Open a chat client | Review a writing task, then use a website, API or Android Share |
+| Ask a model | Open a chat client | Review a writing task, then read the answer in the palette |
 
 ## Screens
 
-These are cropped screenshots from the Android 15 tablet emulator. Window decorations and keyboards vary by device.
+These are cropped screenshots from Aster 1.2 and 1.3 on the Android 15 tablet emulator. Window decorations and keyboards vary by device.
 
 | Quick actions | App search |
 | --- | --- |
 | ![Aster command list](docs/images/home.jpg) | ![Applications tab](docs/images/apps.jpg) |
+| **Translate inside the palette** | **ChatGPT connection options** |
+| ![English to Danish in Aster](docs/images/inlineTranslate.jpg) | ![Plan, API or web panel](docs/images/connection.jpg) |
 | **Permissions at a glance** | **Live theme previews** |
 | ![Storage, assistant and update status](docs/images/permissions.jpg) | ![Appearance previews](docs/images/themes.jpg) |
 | **AI and translation** | **Shared storage setup** |
@@ -90,8 +94,11 @@ Checks use the [GitHub Releases API](https://docs.github.com/en/rest/releases/re
 | [Folder picker](https://developer.android.com/training/data-storage/shared/documents-files) | Retains read access to selected folder trees until you forget them | Optional |
 | Request install packages | Pass a verified Aster update to Android’s package installer | Optional special access |
 | Update packages without user action | Ask Android 12+ to update Aster automatically when Auto-install is enabled | Declared at install. Android may require confirmation |
+| [Media volume](https://developer.android.com/reference/android/media/AudioManager) | Changes the media stream only on request | Modify audio settings is granted at installation |
+| [Device administrator](https://developer.android.com/reference/android/app/admin/DevicePolicyManager#lockNow()) | Requests only the force-lock policy. May require a PIN, pattern or password to unlock | Optional. Disable in Settings → Permissions before uninstalling |
+| [SongHop](https://github.com/intensivefootcream/songhop) and [Stay Awake](https://github.com/intensivefootcream/stay-awake) | Recognises both named packages. Send a selected music link or open the Stay Awake controls | Optional. Install separately |
 | Digital assistant, Quick Settings | Additional launch routes | Optional |
-| Clipboard | Reads text when you select Use current clipboard. Writes or clears it only on command | Optional. No background reads |
+| Clipboard | Reads text on Use current clipboard or the song command. Writes or clears it only on command | Optional. No background reads |
 
 The filename index stays in memory. Aster reuses it for up to five minutes between visits and checks for access changes on return. Use **File search → Rescan files** for immediate changes. Aster skips Android/data and Android/obb on shared volumes. A cloud document provider may contact its own servers. Aster does not upload documents, contacts, clipboard history or app lists. It has no analytics, accounts, shared credentials or developer server. Saved snippets, pinned IDs, quicklinks and rates live in private app preferences with backup disabled. Snippets are plain text. Keep passwords elsewhere.
 
@@ -103,15 +110,39 @@ There is no background clipboard monitor. Aster cannot import Samsung Keyboard�
 
 Open **Settings → AI & Translate → AI provider** and choose **ChatGPT, Claude, Gemini, DeepSeek or Mistral**.
 
-- **Copy & open** works without an API key. Aster copies the reviewed prompt and opens the provider. Paste and send it there. The clipboard and the provider’s own sign-in and usage limits apply.
-- **Use API key** returns answers in the palette. Paste your own key. The provider address and a suggested model are included. API billing can be separate from a chat subscription. Aster encrypts the key using Android Keystore and binds it to the provider address.
-- **Custom connection** accepts an HTTPS Chat Completions endpoint for advanced use. Changing providers replaces the saved connection. Disconnect removes it.
+- **Continue with ChatGPT** uses [OpenAI’s open-source plan flow](https://developers.openai.com/siwc/token-sharing-open-source). Eligible users can approve plan access in the system browser without pasting an API key. Return to Aster and choose a model. Account access, availability and plan limits apply. Aster sends each reviewed request independently and cannot see your ChatGPT history.
+- **Use an API key** gives direct replies for the named providers. The app supplies the provider address and a suggested model. A personal key can incur separate charges. An ordinary Claude subscription does not provide API credentials.
+- **Use web panel in Aster** copies the reviewed prompt and displays the provider’s website inside the palette. Paste and send it there. Some sites limit embedded sessions or login. Aster does not read website replies or inherit your browser cookies.
+- **Custom connection** accepts an HTTPS Chat Completions endpoint. Changing providers replaces the active API key. Use **ChatGPT accounts** to sign out of a saved plan separately.
 
-Try `tasks Ana will confirm the budget on Thursday`. Read and edit the full prompt before sending. API use sends only that prompt. Aster keeps the response in memory during the session. Shared text, selected text and clips also have writing actions. Never submit material you cannot disclose.
+Try `tasks Ana will confirm the budget on Thursday`. Read and edit your prompt, then press **Ctrl+Enter** to send. Aster keeps the response in memory during the session. Press **Esc** to return to the original search.
 
-**Google Translate** opens a translation URL after you select the result. Enter `tr da Good morning` to translate into Danish. Use `translate` followed by text to always use the configured target. Google receives the text and the URL may remain in browser history. No API key is required.
+**Google Translate** displays the official website inside Aster. Try `tr da Good morning` for Danish or `translate` followed by text for the default target. Google receives the selected text in a URL after confirmation. No key is required. Google may ask for cookie consent. When connected to a direct AI provider, a second result lets you ask that provider for plain text translation instead.
+
+**Privacy.** The app stores API keys and ChatGPT tokens encrypted with Android Keystore. ChatGPT uses a temporary listener on the local device, OAuth with PKCE and a per-installation identifier. Sign out under ChatGPT accounts to clear renewable credentials. Account labels and registration identifiers remain for future sign-in. [Manage ChatGPT usage](https://chatgpt.com/settings/usage) to review limits. Website cookies and local storage are separate. Clear them in **AI & Translate → Clear web sessions**. Only share text you can disclose to your provider.
 
 ## Usage
+
+| Command | Result |
+| --- | --- |
+| `aliases` | Explore built-in command shortcuts |
+| `f budget`, `files ext:pdf plan` | Search files directly from All. Try `find` or `file` too |
+| `pv invoice`, Ctrl+Space | Preview a file, or preview the current selection |
+| `a maps`, `app settings` | Search installed apps only |
+| `vol 40`, `v +10`, `volume down` | Adjust media to the nearest supported level |
+| `mute`, `unmute` | Mute or restore media without changing ringer volume |
+| `lock` | Enable lock-only access once, then run again to lock |
+| `song`, `sh` | Read a copied music link on Enter and pass only the recognised URL to SongHop |
+| `song` followed by a URL | Send a pasted link without reading the clipboard |
+| `awake`, `sa` | Open Stay Awake 1.2 for its manual switch |
+
+**Your own aliases.** Select an app or tool in All, press Ctrl+K and choose Set alias. Assign `docs` to Search files and type `docs contract` directly. Prefix commands such as Count text also accept a custom alias with arguments. Review saved keywords under Settings → Shortcuts.
+
+**File previews.** Results show an extension or MIME type and size, when supplied. Text previews show up to 12 KiB, images and videos use thumbnails, PDFs use an isolated first-page renderer. Other formats can be opened in an external viewer. Some providers cannot supply a thumbnail or seekable file.
+
+**Stay Awake.** The released 1.2 app does not expose a public toggle. Use `awake`, press Enter and tap the switch in Stay Awake. The [compatible 1.3 source](https://github.com/intensivefootcream/stay-awake/commit/7d49265c1dee12b5fc51b68bcf42ba4ff1de5a18) accepts `awake 30`, `awake toggle`, `awake off` and `awake status` from the official Aster signer. Installing an update over 1.2 requires the original Stay Awake signing key. No replacement app is required for the manual route.
+
+### More commands
 
 | Type or press | Result |
 | --- | --- |
@@ -125,7 +156,7 @@ Try `tasks Ana will confirm the budget on Thursday`. Read and edit the full prom
 | `upper text`, `lower TEXT` | Copy transformed text |
 | Paste a web URL or use `clean` | Strip known tracking keys, including UTM and click IDs. Some Google redirect links unwrap to their destination |
 | `g`, `gm`, `yt`, `wiki` followed by a space and a query | Google, Maps, YouTube or Wikipedia |
-| `ai` followed by a space and your prompt | Edit and review, then send, copy and open, or share |
+| `ai` followed by a space and your prompt | Review in Aster, then send, use the web panel or share |
 | `summary`, `reply`, `tasks`, `rewrite`, `explain` plus text | Prepare an editable AI prompt |
 | `tr en Godmorgen`, `tr tr Good morning` | Open Google Translate for English or Turkish |
 | `today + 2 weeks`, `2028-02-29 - 1 year` | Calculate a date and day of week |
@@ -166,7 +197,7 @@ No. Check the hostname and path, especially when unwrapping a redirect. Known si
 
 <details><summary>AI returns an error</summary>
 
-Check your key, model availability and quota. Try Copy & open to use a website. For a custom connection verify the full endpoint path and server certificate. The endpoint must accept a messages array and return choices[0].message.content as text. Redirects, plain HTTP, streaming and responses over 1 MiB are unsupported.
+Check your key, model availability and quota. For a ChatGPT plan, select an available model in ChatGPT accounts and verify usage limits. Try the in-app web panel if supported. For a custom connection verify the full endpoint path and server certificate. The endpoint must accept a messages array and return choices[0].message.content as text. Redirects, plain HTTP, streaming and responses over 1 MiB are unsupported.
 </details>
 
 ## Release verification
@@ -192,6 +223,9 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 | `Files.java`, `OpenFile.java` | Mounted volumes, selected folders, in-memory filename index and individual read grants |
 | `Preferences.java` | Settings, access checks, visual guides and theme previews |
 | `RatesJob.java` | Scheduled and foreground ECB updates |
+| `Command.java`, `Controls.java`, `ScreenLock.java` | Alias parsing, media controls, app integrations and lock-only policy |
+| `Preview.java`, `PdfPage.java` | File metadata, bounded previews and isolated PDF rendering |
+| `ChatPlan.java`, `Inline.java` | Plan authorisation, model choice, direct responses and web panels |
 | `Providers.java`, `Extras.java`, `Utility.java` | Provider selection, AI actions, translation, text, dates and colours |
 | `Updates.java`, `UpdateResult.java` | Release checks, signature verification and Android installer callbacks |
 | `Tile.java` | Quick Settings launch |
@@ -201,9 +235,9 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 
 Android 10+ (API 29). Compiled and targeted against Android 15 (API 35).
 
-The 81 standalone Java checks passed. The Android 15 tablet emulator exercised the home view, calculator, ECB conversion, text counting, sharing a link into Aster, reviewing the cleaned link, keyboard navigation into Apps and Files, and saving and finding an encrypted clipboard entry after a forced restart. The emulator also exercised switching themes without closing Settings, the provider chooser and cancel flow, translation preview, case conversion, permission status and finding a test file in Downloads with all files access. The workflow tests the signed APK over the previous release when the distribution file changes. Other runs use the debug build. The signed release APK was compiled separately with Google Build Tools 35.0.0, checked with apksigner and inspected with aapt2.
+The 98 standalone Java checks and [49 Android 15 emulator checks](https://github.com/intensivefootcream/aster/actions/runs/52078527708) passed. The signed 1.2 → 1.3 upgrade opened Stay Awake 1.2, delivered a synthetic clipboard link to SongHop 1.2, showed a text file preview and displayed “Hej” for “Hello” inside Aster. The AI prompt editor and return to search were checked without signing in. The Android 15 tablet emulator exercised the home view, calculator, ECB conversion, text counting, sharing a link into Aster, reviewing the cleaned link, keyboard navigation into Apps and Files, and saving and finding an encrypted clipboard entry after a forced restart. The emulator also exercised switching themes without closing Settings, the provider chooser and cancel flow, translation preview, case conversion, permission status and finding a test file in Downloads with all files access. The workflow tests the signed APK over the previous release when the distribution file changes. Other runs use the debug build. The signed release APK was compiled separately with Google Build Tools 35.0.0, checked with apksigner and inspected with aapt2.
 
-The Galaxy Tab S11 Ultra, One UI 8, physical SD cards, external monitors, Samsung keyboard mappings, live AI requests, external translation results, unattended ECB scheduling, unattended installation and third-party document providers still need physical-device verification. Android controls window placement. Aster cannot globally replace Finder or search other apps’ private data.
+The Galaxy Tab S11 Ultra, One UI 8, physical SD cards, external monitors, Samsung keyboard mappings, live AI requests, live ChatGPT authorisation, Google consent, PDF and video previews, device locking, unattended ECB scheduling, unattended installation and third-party document providers still need physical-device verification. Android controls window placement. Aster cannot globally replace Finder or search other apps’ private data.
 
 ## Licence
 
