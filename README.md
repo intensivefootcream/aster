@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download-APK-BCACFF?style=for-the-badge&logo=android&logoColor=171525"></a>
   <a href="#compatibility"><img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-31304B?style=for-the-badge"></a>
-  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 170 KiB" src="https://img.shields.io/badge/Size-170%20KiB-31304B?style=for-the-badge"></a>
+  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 190 KiB" src="https://img.shields.io/badge/Size-190%20KiB-31304B?style=for-the-badge"></a>
   <a href="#permissions-and-privacy"><img alt="Local tools work offline" src="https://img.shields.io/badge/Local%20tools-Offline-71DBDF?style=for-the-badge"></a>
   <a href="https://github.com/intensivefootcream/aster/actions/workflows/android.yml"><img alt="Android build" src="https://github.com/intensivefootcream/aster/actions/workflows/android.yml/badge.svg"></a>
 </p>
@@ -46,11 +46,17 @@ Aster uses a floating Android activity. Android handles focus, dismissal and inp
 
 ## Screens
 
+| Weather and upcoming tasks | Choose when to get a reminder |
+| --- | --- |
+| ![Rain and cycling wind above open tasks](docs/images/today.jpg) | ![Remind me presets for a local task](docs/images/timeChoices.jpg) |
+
+**Your day at a glance.** The forecast and tasks shown here are synthetic examples rendered in Aster on the Android emulator.
+
 | Find a note by a word in its body | Create a task with a due date |
 | --- | --- |
 | ![Aster finds Design review when searching for prototype](docs/images/searchbody.jpg) | ![Preparing a workshop in the task editor](docs/images/newtask.jpg) |
 
-**Notes and tasks.** Search from the main bar and press Enter to edit a result. [Connect other apps or import a note](docs/Connections.md).
+**Notes and tasks.** Search from the main bar. Tap a task title to edit it or check the box to complete it. [Connect other apps or import a note](docs/Connections.md).
 
 | Start with a question or draft | Follow up without repeating yourself |
 | --- | --- |
@@ -62,7 +68,7 @@ Aster uses a floating Android activity. Android handles focus, dismissal and inp
 
 **Preview files in place.** Select a document and press **Ctrl+Enter**. Keep the pane open and use **↑ ↓** to compare files. Press **Esc** to return to the search.
 
-These screenshots come from Aster 1.2–1.6 on an Android 15 tablet emulator. The example documents contain synthetic text. Window decorations and keyboards vary by device.
+These screenshots come from Aster 1.2–1.7 on an Android 15 tablet emulator. The example documents contain synthetic text. Window decorations and keyboards vary by device.
 
 | Quick actions | App search |
 | --- | --- |
@@ -106,6 +112,10 @@ Checks use the [GitHub Releases API](https://docs.github.com/en/rest/releases/re
 | Access | What it does | Required? |
 | --- | --- | --- |
 | Internet and network state | Fetches [ECB rates](https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml), checks GitHub for app updates or sends chat messages and recent context to the selected provider | Built in. Currency refresh defaults to on. App updates default to off |
+| Approximate location | Determines the forecast area while Aster is open. No precise or background location permission | Optional. Use a fixed city instead |
+| [Notifications](https://developer.android.com/develop/ui/views/notifications/notification-permission) | Local task alerts can show the title and time. The notification is marked private on the lock screen | Optional. Android 13+ asks before allowing delivery |
+| [Alarms & reminders](https://developer.android.com/develop/background-work/services/alarms) | Schedules the next reminder. Android can delay approximate alarms | Optional special access on Android 12+ for exact timing |
+| Boot completed | Restores pending local reminders after restart | Built in |
 | [All files access](https://developer.android.com/training/data-storage/manage-all-files) | Android grants broad read and write access to shared storage. Aster only scans names and metadata and opens or shares files you select | Optional on Android 11+ |
 | [Launcher visibility](https://developer.android.com/guide/topics/manifest/queries-element) | Matches launchable apps in the current profile | Built in, no all-packages permission |
 | [Folder picker](https://developer.android.com/training/data-storage/shared/documents-files) | Retains read access to selected folder trees until you forget them | Optional |
@@ -126,9 +136,26 @@ The filename index stays in memory. Aster reuses it for up to five minutes betwe
 
 There is no background clipboard monitor. Aster cannot import Samsung Keyboard’s previous entries. [Android restricts clipboard access](https://developer.android.com/privacy-and-security/risks/secure-clipboard-handling) outside the foreground.
 
+## Home and weather
+
+1. Tap **Set up local weather** or type `wx` and press Enter. Choose **Forecast provider** in Weather settings.
+2. Choose **Current location → Use** to allow approximate location while Aster is open. Alternatively, choose **Fixed city**, enter a city and country or a latitude and longitude, and select the match. Android’s geocoder may use the network to look up a city.
+3. Set **Cycling wind limit** to your preference. The default flags wind of at least 25 km/h or gusts of at least 37.5 km/h where available. This is a personal threshold. It cannot account for route direction, shelter or local riding conditions.
+4. The home card shows the current forecast hour and groups the rest of the day into likely wet or windy periods. Aster highlights hours with at least 0.1 mm precipitation or a probability of at least 50% when supplied. Tap the card for hourly temperatures, precipitation and wind. Times follow the device time zone. "Now" covers the current forecast hour. These are forecasts, not observations.
+
+Aster adapts [MET Norway Locationforecast](https://api.met.no/weatherapi/locationforecast/2.0/documentation), the forecast source used by Yr, or [Open-Meteo](https://open-meteo.com/en/docs) data under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [Open-Meteo free endpoint](https://open-meteo.com/en/terms) is for non-commercial use. Aster is independent of the providers.
+
+The selected provider receives your IP address and coordinates rounded to two decimal places. Aster stores the last area and forecast encrypted on the device. It checks for weather only while open, reusing cached data for at least 30 minutes at the same location and respecting later expiry times. **Weather → Hide** clears the saved area and forecast. On very short windows the card yields space to search. Type `wx` to open it.
+
 ## Notes and tasks
 
-Type `n Design review` to start a local note or `t Send the proposal` to create a task. Press Enter to edit, then Save or Ctrl+S. Type `notes` or `tasks` to browse. Normal search includes matching titles and body text after two characters. Select an item to edit it. Tasks have a date and a completion checkbox. Dates do not set alarms.
+Type `n Design review` to start a local note or `t Send the proposal` to create a task. Press Enter to edit, then Save or Ctrl+S. Type `notes` or `tasks` to browse. Normal search includes matching titles and body text after two characters. The task title keeps focus when you open a new task. Press Enter there to save. Enter in a note title moves to the body. Ctrl+S or Ctrl+Enter saves either editor.
+
+**Complete a task.** Up to three open tasks appear first on home, prioritised by reminder time or due date. Use ↑ and ↓ to select one. Enter or the checkbox toggles completion, including for a loaded remote task. Tap the title or press Ctrl+Enter to edit. To undo, type `tasks`, select the completed item and press Enter. Reopening does not reinstate a cancelled reminder. Hide this list in **Notes & tasks → Tasks on home**.
+
+**Set a reminder.** Edit a local task, select **Remind me** and choose 10 minutes, 30 minutes, one hour, a morning or evening time, or a custom date and time. A due date alone sends no notification. The alert is a one-time event stored as a fixed instant. Complete or delete the task to cancel it. Aster opens the task when you tap its notification. Remote reminders stay with the original provider.
+
+**Delivery.** Check **Settings → Permissions → Weather and reminders**. Allow notifications and, if precise timing matters, **Alarms & reminders**. Approximate alarms may arrive late. After force-stopping Aster or changing alarm access, reopen Aster so it can schedule the next pending reminder. Android and device power management still affect delivery.
 
 | Command | What it does |
 | --- | --- |
@@ -211,6 +238,9 @@ Results show an extension or MIME type and size, when supplied. Text previews sh
 | `upper text`, `lower TEXT` | Copy transformed text |
 | Paste a web URL or use `clean` | Strip known tracking keys, including UTM and click IDs. Some Google redirect links unwrap to their destination |
 | `g`, `gm`, `yt`, `wiki` followed by a space and a query | Google, Maps, YouTube or Wikipedia |
+| `wx`, `weather`, `forecast` | View the hourly forecast or set up weather |
+| Enter on a task / Ctrl+Enter on a task | Complete or reopen / edit |
+| Ctrl+S or Ctrl+Enter in the editor | Save the current task or note |
 | Ctrl+J or `ai` then Space | Open chat or resume your draft |
 | Paste a complete `ai question` into search | Enter sends a direct request. Edit in chat opens a draft |
 | In chat, Enter / Shift+Enter / Ctrl+N | Send / insert a line break / start a new conversation |
@@ -286,6 +316,8 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 | --- | --- |
 | `Palette.java` | Window, matching, command routing and keyboard actions |
 | `Engine.java` | Expression parser, units, text, clock, URL handling |
+| `Weather.java`, `Forecast.java` | Foreground location, forecast providers, hourly intervals and cycling wind |
+| `Reminders.java` | Schedule local reminders, restore after restart and post notifications |
 | `Book.java`, `Organizer.java`, `CloudTasks.java` | Encrypted local storage, editors, AI actions, sharing and task providers |
 | `Connections.java` | ECB XML, HTTPS requests and Android Keystore |
 | `Files.java`, `OpenFile.java` | Mounted volumes, selected folders, in-memory filename index and individual read grants |
@@ -304,13 +336,15 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 
 Android 10+ (API 29). Compiled and targeted against Android 15 (API 35).
 
-The 120 Java checks and five HTTPS request checks passed. The [Android 15 tablet run](https://github.com/intensivefootcream/aster/actions/runs/52115480808) tested a signed upgrade from 1.5 to 1.6 and covered note creation, search after restart, task editing and completion, file previews, clipboard commands, Google Translate, web chat navigation, sending a sample link to SongHop and launching Stay Awake.
+The 129 Java checks and five HTTPS request checks passed. The [Android 15 tablet run](https://github.com/intensivefootcream/aster/actions/runs/52119801267) tested a signed upgrade from 1.6 to 1.7 and covered note creation, search after restart, task title focus, both save shortcuts, Enter to complete and reopen, reminder presets, weather settings, file previews, clipboard commands, Google Translate, web chat navigation, sending a sample link to SongHop and launching Stay Awake.
 
-The separate [native chat test](app/src/androidTest/java/io/github/intensivefootcream/aster/ChatTest.java) runs on the debug app with a simulated provider. It checks both request formats, the Aster instructions, message order, keyboard input, preserving a draft across Esc and Ctrl+J, retry after failure, a late reply after Stop and clearing context when the model changes. It also tests AI aliases, encrypted note storage, stale-write rejection and sample Google and Microsoft task payloads. No real AI provider or personal account is used by this test.
+The separate [native chat test](app/src/androidTest/java/io/github/intensivefootcream/aster/ChatTest.java) runs on the debug app with a simulated provider. It checks both request formats, the Aster instructions, message order, keyboard input, preserving a draft across Esc and Ctrl+J, retry after failure, a late reply after Stop and clearing context when the model changes. It also tests AI aliases, encrypted note storage, stale-write rejection and sample Google and Microsoft task payloads, forecast parsing for both providers and cancellation of a task reminder upon completion. No real AI provider or personal account is used by this test.
 
 The workflow tests the signed APK over the latest public release when the distribution file changes. Other runs use the debug build. The signed release APK was compiled separately with Google Build Tools 35.0.0, checked with apksigner and inspected with aapt2.
 
-The Galaxy Tab S11 Ultra, One UI 8, physical SD cards, external monitors, Samsung keyboard mappings, live Google Tasks and Microsoft To Do connections, sharing with real notes apps, live AI requests, live ChatGPT authorisation, Google consent, PDF and video previews, device locking, unattended ECB scheduling, unattended installation and third-party document providers still need physical-device verification. Android controls window placement. Aster cannot globally replace Finder or search other apps’ private data.
+A [separate Android 15 emulator test](https://github.com/intensivefootcream/aster/actions/runs/52120085004) verified that the debug app scheduled and posted a timed notification through Android’s AlarmManager, then cleared it on completion. It also checked both live providers using a fixed point in Oslo. MET Norway returned 52 hourly entries and Open-Meteo returned 71, including the current interval. The test emulator had notification and exact alarm access enabled.
+
+Live location fixes, notification delivery under battery restrictions, the Galaxy Tab S11 Ultra, One UI 8, physical SD cards, external monitors, Samsung keyboard mappings, live Google Tasks and Microsoft To Do connections, sharing with real notes apps, live AI requests, live ChatGPT authorisation, Google consent, PDF and video previews, device locking, unattended ECB scheduling, unattended installation and third-party document providers still need physical-device verification. Android controls window placement. Aster cannot globally replace Finder or search other apps’ private data.
 
 ## Licence
 

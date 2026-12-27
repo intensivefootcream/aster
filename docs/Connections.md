@@ -6,7 +6,7 @@ For the fastest setup, type `n Shopping` or `t Buy apples`, press Enter and choo
 
 | Source | What you can do in Aster | What stays in the source app |
 | --- | --- | --- |
-| Aster | Search titles and bodies, create, edit, date, complete, reopen, share and delete | Local only. No reminders or automatic backup |
+| Aster | Search titles and bodies, create, edit, set dates and reminders, complete, reopen, share and delete | Local only. No automatic backup |
 | Google Tasks | Choose a list, load, search, add, update, complete and reopen | Account permissions, recurrence, subtasks and notification settings |
 | Microsoft To Do | Choose a list and work with task titles, plain text, dates and completion | Shared list permissions, rich formatting and notifications |
 | Samsung Reminder | Use items available in a linked Microsoft To Do list, or share a copy when supported | Samsung-only reminders, locations and device features |
