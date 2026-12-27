@@ -1,6 +1,10 @@
 package io.github.intensivefootcream.aster;
 
 import android.app.*;
+import android.provider.CalendarContract;
+import android.provider.CalendarContract.Calendars;
+import android.provider.CalendarContract.Events;
+import java.time.ZoneId;
 import android.content.*;
 import android.graphics.Bitmap;
 import android.os.*;
@@ -115,6 +119,73 @@ public class ChatTest extends Instrumentation {
             w.reset();w.place=w.point="";a.prefs.edit().remove("wxFixed").remove("wxProvider").apply();
         });
     }
+    // Synthetic local calendars, exclusively on the disposable Android emulator.
+    long addCalendar(String display,int color){
+        String account="aster-test@local.invalid";
+        android.net.Uri uri=Calendars.CONTENT_URI.buildUpon().appendQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER,"true")
+            .appendQueryParameter(Calendars.ACCOUNT_NAME,account).appendQueryParameter(Calendars.ACCOUNT_TYPE,CalendarContract.ACCOUNT_TYPE_LOCAL).build();
+        ContentValues v=new ContentValues();
+        v.put(Calendars.ACCOUNT_NAME,account);v.put(Calendars.ACCOUNT_TYPE,CalendarContract.ACCOUNT_TYPE_LOCAL);
+        v.put(Calendars.OWNER_ACCOUNT,account);v.put(Calendars.NAME,display);v.put(Calendars.CALENDAR_DISPLAY_NAME,display);
+        v.put(Calendars.CALENDAR_ACCESS_LEVEL,Calendars.CAL_ACCESS_OWNER);v.put(Calendars.VISIBLE,1);v.put(Calendars.SYNC_EVENTS,1);
+        v.put(Calendars.CALENDAR_TIME_ZONE,ZoneId.systemDefault().getId());v.put(Calendars.CALENDAR_COLOR,color);
+        v.put(Calendars.ALLOWED_REMINDERS,"0,1");
+        return ContentUris.parseId(a.getContentResolver().insert(uri,v));
+    }
+    void fixture(long source,String title,String location,long start,int duration)throws Exception{
+        ContentValues v=new ContentValues();v.put(Events.CALENDAR_ID,source);v.put(Events.TITLE,title);
+        v.put(Events.DTSTART,start);v.put(Events.DTEND,start+60000L*duration);
+        v.put(Events.EVENT_TIMEZONE,ZoneId.systemDefault().getId());
+        v.put(Events.EVENT_LOCATION,location);v.put(Events.DESCRIPTION,"PRIVATE DETAILS");
+        EventForm.insert(a.getContentResolver(),v,10);
+    }
+    void agenda()throws Exception{
+        long work=addCalendar("Work",0xffa999ff),studio=addCalendar("Studio",0xff5ce4c7);
+        long date=System.currentTimeMillis()/900000*900000+1800000;
+        fixture(work,"Design review","Studio 4",date,45);
+        fixture(studio,"Coffee with Alex","Harbour Café",date+5400000,30);
+        ui(()->a.agenda.connect());
+        until(()->a.agenda.loaded,"load calendars");
+        ui(()->{
+            check(a.agenda.slots.size()==2&&a.agenda.editable().size()==2,"read two calendars · "+a.agenda.state()+" "+a.agenda.slots.size());
+            check(a.agenda.brief.context(true,true,java.util.Collections.emptyList()).indexOf("PRIVATE DETAILS")<0,"hide private fields");
+            check(!a.agenda.brief.context(false,false,java.util.Collections.emptyList()).contains("Alex"),"summary deselection");
+            a.set("harbour");check(a.rows.stream().anyMatch(x->x.name.equals("Coffee with Alex")),"search by place");a.set("");
+        });
+        photo("agendaHome");
+        ui(()->{key(KeyEvent.KEYCODE_G,KeyEvent.META_CTRL_ON);check("agenda".equals(a.raw()),"Ctrl G");});
+        photo("week");
+        ui(()->{
+            a.prefs.edit().putStringSet("calIds",java.util.Collections.singleton(""+work)).apply();a.agenda.load();
+        });
+        until(()->a.agenda.slots.size()==1,"calendar filter");
+        AtomicReference<EventForm> editor=new AtomicReference<>();
+        ui(()->{
+            check(a.agenda.slots.get(0).title.equals("Design review"),"calendar selection");
+            a.set("event Team workshop");EventForm f=new EventForm(a.agenda,"Team workshop");editor.set(f);
+            f.place.setText("Room 2");f.detail.setText("Review the prototype and agree on next steps.");f.alert=15;f.render();
+        });
+        photo("eventForm");
+        ui(()->editor.get().save());
+        until(()->a.agenda.slots.stream().anyMatch(x->x.title.equals("Team workshop")),"event persisted and reloaded");
+        long id=a.agenda.slots.stream().filter(x->x.title.equals("Team workshop")).findFirst().get().id;
+        try(android.database.Cursor c=a.getContentResolver().query(CalendarContract.Reminders.CONTENT_URI,new String[]{"minutes"},"event_id = ?",new String[]{""+id},null)){
+            check(c.moveToFirst()&&c.getInt(0)==15,"event reminder");
+        }
+        check(new EventForm.Draft("{title:'Meeting',start:'2027-01-02T09:00',end:'2027-01-02T10:00',alertMinutes:15}").alert==15,"draft parsed");
+        boolean rejected=false;try{new EventForm.Draft("{title:'Work',start:'2027-01-02T11:00',end:'2027-01-02T10:00'}");}
+        catch(Exception expected){rejected=true;}check(rejected,"invalid times rejected");
+        AtomicBoolean replied=new AtomicBoolean();
+        ui(()->{
+            a.chat.transport=d->{check(d.input.length==1&&!d.input[0].contains("PRIVATE DETAILS"),"isolated brief data");
+                check(d.payload(true).getString("instructions").equals("Test brief"),"brief instructions");
+                return "Two hours available. Start with the workshop.";};
+            a.agenda.brief.request("Test brief",a.agenda.brief.context(true,true,java.util.Collections.emptyList()),reply->replied.set(reply.startsWith("Two hours")));
+        });
+        until(()->replied.get(),"isolated AI completion");
+        ui(()->{a.agenda.disconnect();a.set("");});
+        report("Verified two Android calendars, filtering, search, editor, insert, reminder, AI isolation and draft validation");
+    }
     void verify()throws Exception{
         Context ctx=getTargetContext();
         a=(Palette)startActivitySync(new Intent(ctx,Palette.class).setAction(Intent.ACTION_ASSIST).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -202,6 +273,7 @@ public class ChatTest extends Instrumentation {
             }catch(Exception e){throw new AssertionError(e);}
         });
         photo("today");
+        agenda();
         ui(()->{
             try{
                 a.activate();

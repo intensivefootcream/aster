@@ -324,6 +324,7 @@ final class Organizer {
     void chatMenu(){
         LinkedHashMap<String,Runnable> m=new LinkedHashMap<>();
         m.put("Paste clipboard",()->a.chat.insert(a.clipText()));
+        m.put("Add calendar event to chat",()->a.agenda.pick(""));
         m.put("Find notes or tasks",()->pick("",0,"Add to draft",i->attach(i,"")));
         m.put("Turn a note into tasks",this::extract);
         a.menu("Add to chat",m);
@@ -332,6 +333,7 @@ final class Organizer {
         pick("",1,"Choose a note",i->attach(i,"Extract the actions as a plain list, one task per line. Include owners or dates only when stated."));
     }
     boolean findInChat(String line){
+        if(line.toLowerCase(Locale.ROOT).matches("find events( .*)?")){a.chat.input.setText("");a.agenda.pick(line.substring(11).trim());return true;}
         for(String verb:new String[]{"find notes","find tasks","search notes","search tasks"}){
             String key=line.toLowerCase(Locale.ROOT);
             if(key.equals(verb)||key.startsWith(verb+" ")){
@@ -343,6 +345,7 @@ final class Organizer {
     }
     void saveReply(String s){
         LinkedHashMap<String,Runnable> m=new LinkedHashMap<>();
+        m.put("New calendar event",()->{if(a.agenda.enabled())a.agenda.create(s);else a.toast("Connect Calendar in Settings first");});
         m.put("New note",()->edit(null,Item.fresh(false,s)));
         m.put("New task",()->edit(null,Item.fresh(true,s)));
         m.put("Choose tasks from reply",()->batch(s));

@@ -161,7 +161,7 @@ final class Chat {
         head.addView(a.label(Providers.label(a),14,a.accent,true),a.lp(0,38,1));
         if(!live){
             TextView save=page.button("Save",()->a.organizer.saveReply(s));
-            save.setContentDescription("Save reply as note or tasks");head.addView(save,a.lp(68,39,0));a.gap(head,6);
+            save.setContentDescription("Save reply as event, note or tasks");head.addView(save,a.lp(68,39,0));a.gap(head,6);
             TextView copy=page.button("Copy",()->{
                 a.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Aster",s));
                 if(android.os.Build.VERSION.SDK_INT<33)a.toast("Copied");

@@ -117,6 +117,23 @@ public class Check {
         same("Rain · partial forecast",new Forecast(Collections.emptyList(),at,zone,25).rain());
         same(23L,new Forecast(data,Instant.parse("2026-03-28T23:00:00Z"),zone,25).end/3600-Instant.parse("2026-03-28T23:00:00Z").getEpochSecond()/3600);
         same(25L,new Forecast(data,Instant.parse("2026-10-24T22:00:00Z"),zone,25).end/3600-Instant.parse("2026-10-24T22:00:00Z").getEpochSecond()/3600);
+        TimeZone.setDefault(TimeZone.getTimeZone("America/Los_Angeles"));
+        long noon=Instant.parse("2026-03-08T19:00:00Z").toEpochMilli();
+        LocalDate march=LocalDate.of(2026,3,8);
+        Day.Slot full=new Day.Slot(1,1,Instant.parse("2026-03-08T00:00:00Z").toEpochMilli(),
+            Instant.parse("2026-03-09T00:00:00Z").toEpochMilli(),"Holiday","","Work",true,true,0);
+        same(march,full.first());same(march,full.last());same(true,full.open(noon,march));
+        Day.Slot call=new Day.Slot(2,1,noon,noon+3600000,"Review","","Work",false,true,0);
+        Day.Slot sync=new Day.Slot(3,1,noon+1800000,noon+5400000,"Sync","","Work",false,true,0);
+        same("12:00–13:00",call.range());
+        same("In 30 min",sync.badge(noon));
+        same(false,Day.overlap(call,noon+3600000,noon+3700000));
+        same(true,Day.overlap(call,sync.start,sync.end));
+        same(false,Day.overlap(full,sync.start,sync.end));
+        same(call,Day.next(Arrays.asList(full,sync,call),noon,march).get(0));
+        same(1,Day.next(Arrays.asList(full,sync,call),noon+5400000,march).size());
+        same("2 timed commitments left today. Events overlap at 12:30.",Day.local(Arrays.asList(call,sync),noon,march,2,0,true));
+        same("One timed commitment left today. 1 task is overdue.",Day.local(Arrays.asList(call),noon,march,0,1,true));
         System.out.println(checks+" checks passed");
     }
 }

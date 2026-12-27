@@ -8,11 +8,15 @@ import java.io.InterruptedIOException;
 /** One immutable outgoing transcript per send. Cancellation also guards queued UI work. */
 final class Dialogue {
     final String[] input;
-    final String model,account,url,key;
+    final String model,account,url,key,guide;
     final Consumer<String> progress;
     volatile HttpsURLConnection connection;
     volatile boolean stopped;
     Dialogue(android.content.SharedPreferences prefs,String[] input,Consumer<String> progress){
+        this(prefs,input,progress,Conversation.GUIDE);
+    }
+    Dialogue(android.content.SharedPreferences prefs,String[] input,Consumer<String> progress,String instructions){
+        guide=instructions;
         this.input=input;this.progress=progress;
         model=prefs.getString("model","");account=prefs.getString("plan","");
         url=prefs.getString("url","");key=prefs.getString("key","");
@@ -20,8 +24,8 @@ final class Dialogue {
     JSONObject payload(boolean plan)throws JSONException{
         JSONArray list=new JSONArray();
         JSONObject body=new JSONObject().put("model",model);
-        if(plan)body.put("instructions",Conversation.GUIDE).put("stream",true).put("store",false);
-        else list.put(message("system",Conversation.GUIDE));
+        if(plan)body.put("instructions",guide).put("stream",true).put("store",false);
+        else list.put(message("system",guide));
         for(int i=0;i<input.length;i++)list.put(message(i%2==0?"user":"assistant",input[i]));
         return body.put(plan?"input":"messages",list);
     }

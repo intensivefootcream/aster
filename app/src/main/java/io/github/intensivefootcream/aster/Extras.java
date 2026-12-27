@@ -19,7 +19,7 @@ final class Extras {
         "List action items from the supplied text, one per line with no headings. Include owners and deadlines only if stated.",
         "Explain the supplied text in plain language. Define technical terms and include one short example."};
     static boolean reserved(String s){
-        return Organizer.words.contains(s)||Command.names.containsKey(s)||Arrays.asList(keys).contains(s)||Arrays.asList("clip","clipboard","ai","clean","count","time","fx","unit","lower","upper","tr","translate","case","encode","decode","today","tomorrow","yesterday").contains(s);
+        return Agenda.words.contains(s)||Organizer.words.contains(s)||Command.names.containsKey(s)||Arrays.asList(keys).contains(s)||Arrays.asList("clip","clipboard","ai","clean","count","time","fx","unit","lower","upper","tr","translate","case","encode","decode","today","tomorrow","yesterday").contains(s);
     }
     static String language(String code){int i=Arrays.asList(codes).indexOf(code);return i<0?code:labels[i];}
     static void languages(Palette a){

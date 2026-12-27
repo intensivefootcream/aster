@@ -344,3 +344,6 @@ assert_screen upcoming 'Call Alex'
 start_palette
 assert_screen planned 'Call Alex'
 adb shell dumpsys alarm | grep 'aster/.Reminders' > screens/alarm.txt || true
+
+# Only the signed production build is a trusted caller.
+if [ "$1" = distribution/Aster.apk ];then sh tests/stay-awake.sh;fi

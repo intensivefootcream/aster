@@ -23,10 +23,10 @@ final class Preferences extends Dialog {
     LinearLayout root,body,nav;
     ScrollView scroll;
     HorizontalScrollView strip;
-    final String[] pages={"Appearance","File search","Launch & keys","Currency","AI & Translate","Shortcuts","Updates","Discover","Permissions","Notes & tasks","Weather"};
-    final int[] icons={star,folder,bolt,money,ai,link,sliders,box,pin,text,weather};
-    final int[] colours={0,2,4,1,3,5,0,1,2,2,5};
-    final String[] captions={"Preview a theme and apply it instantly.","Choose where Aster looks for filenames.","Choose how to open Aster on your device.","Use dated reference rates, even when offline.","Control where your text goes.","Customise your search bar without leaving Settings.","Choose how to receive new versions.","Try a command directly in the search bar.","Aster checks these settings again when you return from Android.","Local items are encrypted on this device. Choose what to share.","Show today’s rain and cycling wind when you open Aster."};
+    final String[] pages={"Appearance","File search","Launch & keys","Currency","AI & Translate","Shortcuts","Updates","Discover","Permissions","Notes & tasks","Weather","Calendar"};
+    final int[] icons={star,folder,bolt,money,ai,link,sliders,box,pin,text,weather,calendar};
+    final int[] colours={0,2,4,1,3,5,0,1,2,2,5,0};
+    final String[] captions={"Preview a theme and apply it instantly.","Choose where Aster looks for filenames.","Choose how to open Aster on your device.","Use dated reference rates, even when offline.","Control where your text goes.","Customise your search bar without leaving Settings.","Choose how to receive new versions.","Try a command directly in the search bar.","Aster checks these settings again when you return from Android.","Local items are encrypted on this device. Choose what to share.","Show today’s rain and cycling wind when you open Aster.","See your next event and plan the rest of the day."};
     Preferences(Palette a,int page){
         super(a,android.R.style.Theme_Material_Dialog_NoActionBar);
         this.a=a;this.p=a.prefs;this.page=page;
@@ -95,17 +95,17 @@ final class Preferences extends Dialog {
         LinearLayout main=a.bar(compact);root.addView(main,a.lp(MATCH_PARENT,0,1));
         nav=a.bar(!compact);nav.setGravity(Gravity.TOP);pad(nav,compact?9:13,compact?6:15);
         for(int i=0;i<pages.length;i++){
-            int pos=new int[]{0,8,10,9,1,2,3,4,5,6,7}[i];boolean current=page==pos;
+            int pos=new int[]{0,8,11,10,9,1,2,3,4,5,6,7}[i];boolean current=page==pos;
             LinearLayout row=a.bar(false);pad(row,12,0);
             if(current)row.setBackground(a.bg(a.selected,12,a.tint(a.accent,55)));
             insert(row,a.glyph(icons[pos],current?a.accent:a.muted,1),20,20);space(row,10);
             row.addView(title(pages[pos],14,current?a.fg:a.muted),a.lp(compact?WRAP_CONTENT:0,44,compact?0:1));
-            if(!compact){TextView n=a.label(pos==10?"":""+(pos==0?1:pos==8?2:pos==9?0:pos+2),11,a.muted,false);row.addView(n);}
+            if(!compact){TextView n=a.label(pos>=10?"":""+(pos==0?1:pos==8?2:pos==9?0:pos+2),11,a.muted,false);row.addView(n);}
             select(row,pages[pos],()->go(pos));row.setSelected(current);insert(nav,row,compact?WRAP_CONTENT:MATCH_PARENT,47);space(nav,compact?3:5);
         }
         if(compact){
             strip=new HorizontalScrollView(a);strip.setHorizontalScrollBarEnabled(false);strip.addView(nav);
-            insert(main,strip,MATCH_PARENT,60);strip.post(()->{int item=page==8?1:page==10?2:page==9?3:page==0?0:page+3; if(item*2<nav.getChildCount())strip.scrollTo(Math.max(0,nav.getChildAt(item*2).getLeft()-d(22)),0);});
+            insert(main,strip,MATCH_PARENT,60);strip.post(()->{int item=page==8?1:page==11?2:page==10?3:page==9?4:page==0?0:page+4; if(item*2<nav.getChildCount())strip.scrollTo(Math.max(0,nav.getChildAt(item*2).getLeft()-d(22)),0);});
         }else{
             LinearLayout rail=a.bar(true);rail.setBackgroundColor(a.tint(a.fg,5));
             ScrollView left=new ScrollView(a);left.addView(nav);left.setVerticalScrollBarEnabled(false);rail.addView(left,a.lp(MATCH_PARENT,0,1));
@@ -119,7 +119,7 @@ final class Preferences extends Dialog {
         fill(body,title(pages[page],23,a.fg));space(body,5);fill(body,copyText(captions[page],14));space(body,17);
         switch(page){
             case 0:themes();break;case 1:files();break;case 2:launch();break;case 3:currency();break;
-            case 4:ai();break;case 5:shortcuts();break;case 6:updates();break;case 7:discover();break;case 8:permissions();break;case 9:organizer();break;case 10:forecast();break;
+            case 4:ai();break;case 5:shortcuts();break;case 6:updates();break;case 7:discover();break;case 8:permissions();break;case 9:organizer();break;case 10:forecast();break;case 11:calendarSettings();break;
         }
         space(body,12);setContentView(root);getWindow().setLayout(d(width),d(height));
         ScrollView target=scroll;target.post(()->target.scrollTo(0,offset));
@@ -239,6 +239,7 @@ final class Preferences extends Dialog {
         item(sliders,install?1:0,"Install updates",install?"Allowed by Android. Only verified Aster releases qualify.":"Optional. Manual downloads still work without it.",install?"Granted":"Manage",a.updates::permission);
         boolean canLock=ScreenLock.active(a);
         item(lock,canLock?1:4,"Lock screen",canLock?"Lock only. Disable before uninstalling Aster.":"Optional device admin access for the lock command. Unlocking may require a PIN.",canLock?"Disable":"Enable",()->ScreenLock.manage(a));
+        item(calendar,2,"Calendar",a.agenda.read()?(a.agenda.write()?"Read and write allowed":"Read allowed"):"Off · Connect device calendars","Manage",()->go(11));
         section("Weather and reminders");
         item(weather,5,"Approximate location",a.weatherPanel.allowed()?"Allowed while using Aster":"Optional · You can set a fixed city instead.","Weather",()->go(10));
         alerts();
@@ -288,6 +289,27 @@ final class Preferences extends Dialog {
             android.webkit.WebStorage.getInstance().deleteAllData();a.toast("Web sessions cleared");
         }));
         note("Only send text you can share with your provider. Google Translate runs in this window. Google receives the selected text. Web panels have their own cookies and may restrict sign-in.");
+    }
+    void calendarSettings(){
+        Agenda g=a.agenda;
+        item(calendar,0,"Device calendars",g.enabled()?g.state():"Read the next seven days from calendars visible in your Android profile. This includes synced personal and shared calendars.",g.enabled()?"Choose":"Connect",g.enabled()?g::choose:g::connect);
+        if(g.enabled()){
+            item(plus,1,"New event","Choose a calendar, set a reminder or fill a draft with AI.","Create",()->{dismiss();g.create("");});
+            item(clock,2,"Seven-day agenda","Ctrl+G or agenda · Type a title or place to search.","Open",()->{dismiss();g.open();});
+            boolean home=p.getBoolean("agendaHome",true);
+            item(calendar,5,"Upcoming events on home","Hide event titles from the default screen when presenting.",home?"Hide":"Show",()->{
+                p.edit().putBoolean("agendaHome",!home).apply();if(home)g.brief.clear();a.resize();refresh();
+            });
+        }
+        section("Daily brief");
+        boolean show=p.getBoolean("briefShow",true);
+        item(ai,0,"Two sentences on home","Local by default. Check for overlaps, free time and due tasks. Hidden on short windows.",show?"Hide":"Show",()->{
+            p.edit().putBoolean("briefShow",!show).apply();if(show)g.brief.clear();g.refresh();});
+        item(ai,3,"Personalise with AI","Select event titles, tasks and individual notes. Inspect the text before sending. The result is encrypted on this device.","Review",()->{dismiss();g.brief.review();});
+        section("Privacy");
+        note("Aster requests write access only when saving a new event. The selected calendar can sync to its account. Aster never invites guests, changes existing events or sends your calendar to AI automatically.");
+        if(g.enabled())item(cross,3,"Disconnect calendar","Clear Aster’s calendar selections and brief. Existing events stay intact.","Disconnect",g::disconnect);
+        item(sliders,2,"Android permissions","Manage calendar access for Aster.","Manage",g::access);
     }
     void forecast(){
         Weather w=a.weatherPanel;

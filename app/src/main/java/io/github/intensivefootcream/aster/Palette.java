@@ -23,7 +23,7 @@ import static io.github.intensivefootcream.aster.R.drawable.*;
 public class Palette extends Activity {
     SharedPreferences prefs;
     Updates updates;
-    Weather weatherPanel; LinearLayout sky; Controls controls; Organizer organizer; boolean filling;
+    Agenda agenda; LinearLayout horizon; Weather weatherPanel; LinearLayout sky; Controls controls; Organizer organizer; boolean filling;
     FrameLayout host; Inline inline; Preview preview; int windowWidth;
     LinearLayout panel,tabs,foot;
     EditText query;
@@ -94,7 +94,7 @@ public class Palette extends Activity {
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         prefs=getSharedPreferences("aster",MODE_PRIVATE);
-        updates=new Updates(this);controls=new Controls(this);weatherPanel=new Weather(this);organizer=new Organizer(this);
+        updates=new Updates(this);controls=new Controls(this);weatherPanel=new Weather(this);organizer=new Organizer(this);agenda=new Agenda(this);
         pinned.addAll(prefs.getStringSet("pinned",Collections.emptySet()));
         colors();
         init(b);
@@ -110,7 +110,7 @@ public class Palette extends Activity {
     final SharedPreferences.OnSharedPreferenceChangeListener observer=(store,key)->{
         if("url".equals(key)||"key".equals(key)||"plan".equals(key)||"model".equals(key)||"webProvider".equals(key)){
             if(chat.page!=null)chat.page.close();
-            chat.reset();
+            chat.reset();agenda.brief.cancel();agenda.brief.clear();
         }else if("tile".equals(key)){if(inSettings()&&this.preferences.page==8)redraw();}
         else if("rates".equals(key)||"ecbChecked".equals(key)){
             try{
@@ -150,6 +150,7 @@ public class Palette extends Activity {
         panel.addView(top,lp(MATCH_PARENT,74,0));
         tabs=bar(false);tabs.setPadding(dp(14),0,dp(14),0);panel.addView(tabs,lp(MATCH_PARENT,48,0));
         gap(panel,5);rule();
+        horizon=bar(true);panel.addView(horizon,lp(MATCH_PARENT,WRAP_CONTENT,0));
         sky=bar(true);sky.setPadding(dp(13),dp(7),dp(13),0);panel.addView(sky,lp(MATCH_PARENT,WRAP_CONTENT,0));
         title=label("",12,muted,true);title.setLetterSpacing(.08f);title.setPadding(dp(21),0,dp(14),0);
         panel.addView(title,lp(MATCH_PARENT,37,0));
@@ -209,7 +210,7 @@ public class Palette extends Activity {
         windowWidth=dp(w);
         int width=Math.min(606,w-(w<460?16:44));
         narrow=width<480;
-        int height=Math.max(210,Math.min(574,h-56));
+        int height=Math.max(210,Math.min(agenda.home()?716:574,h-56));
         if(h<340)height=Math.max(200,h-20);
         title.setVisibility(h<340?View.GONE:View.VISIBLE);
         tabs.setVisibility(h<280?View.GONE:View.VISIBLE);
@@ -246,10 +247,13 @@ public class Palette extends Activity {
             tabs.addView(t,lp(narrow?0:i==0?56:70,34,narrow?1:0));gap(tabs,4);
         }
         if(!narrow) {
-            TextView t=label("Tab to switch",12,muted,false);t.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+            TextView t=label("Calendar    Ctrl G",13,accent,true);t.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+            click(t,"Open calendar",agenda::open);
             tabs.addView(t,lp(0,44,1));gap(tabs,7);
+        }else{
+            ImageView cal=glyph(calendar,accent,10);click(cal,"Calendar",agenda::open);tabs.addView(cal,lp(40,42,0));
         }
-        query.setHint(new String[]{narrow?"Search or calculate…":"Search apps, files, notes and tasks…","Search apps…","Search by filename…","Find a tool…"}[filter]);
+        query.setHint(new String[]{narrow?"Search or calculate…":"Search apps, files, events and more…","Search apps…","Search by filename…","Find a tool…"}[filter]);
     }
     void choose(int f){if(preview!=null)preview.close();filter=f;focus=0;drawTabs();update();list.setSelection(0);query.requestFocus();}
     boolean aiSpace(String word){
@@ -286,7 +290,7 @@ public class Palette extends Activity {
         String s=t==null?"":t.toString();set(s.isEmpty()||Engine.web(s.trim())?s.trim():"count "+s);
     }
     @Override protected void onNewIntent(Intent i){super.onNewIntent(i);if(inline!=null)inline.close();if(inSettings())preferences.dismiss();setIntent(i);incoming(i);}
-    @Override public void onDestroy(){if(preview!=null)preview.detach();if(inline!=null)inline.close();organizer.cloud.generation++;chat.reset();prefs.unregisterOnSharedPreferenceChangeListener(observer);if(inSettings())preferences.dismiss();pool.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
+    @Override public void onDestroy(){agenda.stop();agenda.brief.cancel();if(preview!=null)preview.detach();if(inline!=null)inline.close();organizer.cloud.generation++;chat.reset();prefs.unregisterOnSharedPreferenceChangeListener(observer);if(inSettings())preferences.dismiss();pool.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
     @Override public void onBackPressed(){if(preview!=null)preview.close();else if(inline!=null)inline.close();else super.onBackPressed();}
     @Override public boolean dispatchKeyEvent(KeyEvent e){
         if(e.getAction()!=KeyEvent.ACTION_DOWN)return super.dispatchKeyEvent(e);
@@ -304,6 +308,7 @@ public class Palette extends Activity {
         if(e.isCtrlPressed()) {
             if(k>=KeyEvent.KEYCODE_1 && k<=KeyEvent.KEYCODE_4){choose(k-KeyEvent.KEYCODE_1);return true;}
             switch(k){
+                case KeyEvent.KEYCODE_G: if(e.getRepeatCount()==0)agenda.open();return true;
                 case KeyEvent.KEYCODE_J: if(e.getRepeatCount()==0)chat.open("",false);return true;
                 case KeyEvent.KEYCODE_V: if(e.isShiftPressed()){set("clip");return true;} break;
                 case KeyEvent.KEYCODE_L: query.requestFocus();query.selectAll();return true;
@@ -531,7 +536,10 @@ public class Palette extends Activity {
         if(request==82){if(result==RESULT_OK&&data!=null)organizer.importText(data.getData());return;}
         if(request==73){
             if(result==RESULT_OK&&data!=null){toast("Stay Awake  ·  "+data.getStringExtra("message"));finish();}
-            else toast("Stay Awake did not accept the request");
+            else{
+                String detail=data==null?null:data.getStringExtra("message");
+                toast(detail==null||detail.trim().isEmpty()?"Stay Awake did not accept the request":detail);
+            }
             return;
         }
         if(request==68){
@@ -578,9 +586,10 @@ public class Palette extends Activity {
         if(inSettings())b.putInt("prefsPage",preferences.page);
         super.onSaveInstanceState(b);
     }
-    @Override protected void onPause(){weatherPanel.pause();super.onPause();}
+    @Override protected void onPause(){agenda.stop();weatherPanel.pause();super.onPause();}
     @Override public void onRequestPermissionsResult(int code,String[] names,int[] results){
         super.onRequestPermissionsResult(code,names,results);
+        if(code==85||code==86){agenda.permission(code);return;}
         if(code==83||code==84){
             if(code==83&&!weatherPanel.allowed())toast("Location off · Choose a fixed city instead");
             if(code==84&&!Reminders.enabled(this))toast("Reminders need notification access");
@@ -591,6 +600,7 @@ public class Palette extends Activity {
         super.onResume();
         if(organizer!=null){organizer.book.read();Reminders.sync(this,organizer.book);}
         if(weatherPanel!=null)weatherPanel.resume();
+        agenda.resume();
         if(prefs==null)return;
         if(!lastScope.equals(Files.scope(this)) || (index!=null&&SystemClock.elapsedRealtime()-index.finished>=300000L))scan();
         if(RatesJob.due(prefs))refresh(false);
@@ -734,7 +744,7 @@ public class Palette extends Activity {
         commands.add(new Row("Clipboard","Use current text or search saved clips  ·  Ctrl Shift V","Open",copy,1,()->set("clip")).id("clipboard"));
         tool("Convert units","10 km to miles   ·   72 f to c",money,0,"unit ");
         tool("World clock","time Istanbul   ·   time New York",clock,1,"time ");
-        organizer.commands();Extras.commands(this);controls.menu();
+        organizer.commands();agenda.commands();Extras.commands(this);controls.menu();
         tool("Uppercase","Transform text",text,2,"upper ");
         tool("Lowercase","Transform text",text,3,"lower ");
         tool("Search the web","g for Google   ·   yt for YouTube   ·   gm for Maps",globe,5,"g ");
@@ -845,7 +855,7 @@ public class Palette extends Activity {
             return true;
         }
         if(s.equalsIgnoreCase("ai")){aiRows("");return true;}
-        if(!links.containsKey(Command.key(input))&&!prefs.contains("snip:"+Command.key(input))&&organizer.handle(input))return true;
+        if(!links.containsKey(Command.key(input))&&!prefs.contains("snip:"+Command.key(input))&&(agenda.handle(input)||organizer.handle(input)))return true;
         if(Extras.handle(this,input,cmd,rest))return true;
         if(links.containsKey(cmd)){
             String pattern=links.get(cmd);
@@ -924,7 +934,7 @@ public class Palette extends Activity {
                 if(r.id.equals("tool:Ask AI") && q.equals("ai"))r.rank=0;
             }
             hits.removeIf(r->r.rank==99);
-            if(scope==0&&q.length()>=2)organizer.matches(hits,q,0,0);
+            if(scope==0&&q.length()>=2){organizer.matches(hits,q,0,0);if(agenda.enabled())agenda.hits(hits,q,8);}
             if(scope==2||scope==0&&q.length()>=2){
                 fileRows(hits,q,scope==2,cmd.equals("preview"));
             }
@@ -954,6 +964,7 @@ public class Palette extends Activity {
             }
             if(rows.isEmpty())rows.add(new Row("No matches","Clear to see everything","Clear",search,2,()->set("")));
         }
+        agenda.render(horizon);
         weatherPanel.render(sky);
         title.setText(header.toUpperCase(Locale.ROOT));
         int height=226;
@@ -1042,7 +1053,7 @@ public class Palette extends Activity {
         });
     }
     void help(){
-        show("Keyboard and commands","↑ ↓   Select a result\nEnter   Run or copy\nTab   Switch category\nCtrl 1–4   Jump to category\nCtrl L   Select input\nCtrl Shift V   Clipboard\nCtrl P   Pin or unpin\nCtrl K   Actions (or long press)\nai + Space   Start chat\nCtrl+J   Open or resume AI chat\nn title   New note   ·   t title   New task\nCtrl+S or Ctrl+Enter   Save\nTask row   Enter to complete   ·   Ctrl+Enter to edit\nwx   Weather and cycling wind\nnotes / tasks   Search your items\nCtrl+Enter   Preview selected file\nf name   Files   ·   pv name   Preview\nvol 40   ·   song   ·   awake   ·   lock\naliases   List typed commands\nCtrl ,   Settings\nEsc   Dismiss\n\n12 x (9 + 1)    ·    240 + 15%\nsqrt(81)    ·    sin(pi/2) in radians\n10 km to miles    ·    100 EUR to DKK\ntime Istanbul    ·    count hello\nclean https://example.com/?utm_source=chat\nupper text    ·    lower text\nai your prompt\ng, gm, yt or wiki followed by a search\n\ntr da Good morning   ·   extract paste notes here\ncase weekly update   ·   today + 3 weeks\n\nUse Permissions to check storage and assistant access. ECB rates refresh automatically by default. Enter sends an ai question to your connected provider.");
+        show("Keyboard and commands","↑ ↓   Select a result\nEnter   Run or copy\nTab   Switch category\nCtrl 1–4   Jump to category\nCtrl L   Select input\nCtrl Shift V   Clipboard\nCtrl P   Pin or unpin\nCtrl K   Actions (or long press)\nai + Space   Start chat\nCtrl+J   Open or resume AI chat\nn title   New note   ·   t title   New task\nCtrl+S or Ctrl+Enter   Save\nTask row   Enter to complete   ·   Ctrl+Enter to edit\nwx   Weather and cycling wind\nCtrl+G   Calendar   ·   event title   New event\nbrief   Review the day and choose AI context\nnotes / tasks   Search your items\nCtrl+Enter   Preview selected file\nf name   Files   ·   pv name   Preview\nvol 40   ·   song   ·   awake   ·   lock\naliases   List typed commands\nCtrl ,   Settings\nEsc   Dismiss\n\n12 x (9 + 1)    ·    240 + 15%\nsqrt(81)    ·    sin(pi/2) in radians\n10 km to miles    ·    100 EUR to DKK\ntime Istanbul    ·    count hello\nclean https://example.com/?utm_source=chat\nupper text    ·    lower text\nai your prompt\ng, gm, yt or wiki followed by a search\n\ntr da Good morning   ·   extract paste notes here\ncase weekly update   ·   today + 3 weeks\n\nUse Permissions to check storage and assistant access. ECB rates refresh automatically by default. Enter sends an ai question to your connected provider.");
     }
     LinearLayout form(String tip){
         LinearLayout l=bar(true);l.setPadding(dp(22),dp(12),dp(22),dp(6));

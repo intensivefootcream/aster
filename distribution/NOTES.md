@@ -1,15 +1,15 @@
-### Aster 1.7 · Today, at a glance
+### Aster 1.8 · Your next event
 
-Install **Aster.apk** over 1.6 or choose **Settings → Updates → Check now**.
+Install **Aster.apk** over 1.7 or use **Settings → Updates → Check now**.
 
-- See up to three upcoming tasks first on home. Enter or a checkbox completes a task. Tap its title or use Ctrl+Enter to edit. Enter on a completed task reopens it.
-- New tasks focus the title. Enter saves from the task title. Ctrl+S or Ctrl+Enter saves notes and tasks from the editor.
-- For local tasks, choose **Remind me** for presets or a custom time. Enable notifications. Android can delay approximate reminders unless Alarms & reminders access is allowed. A date by itself does not notify.
-- Choose **Set up local weather** or type **wx**. Pick MET Norway (Yr forecast data) or Open-Meteo. Use approximate foreground location or a fixed city. The provider receives rounded coordinates and your IP address. Hide weather to clear its location and forecast.
-- See estimated precipitation windows and cycling wind on home. Adjust the alert threshold in Settings → Weather. Tap the forecast for hourly detail. Times follow the device. Forecasts are estimates and gusts may be unavailable.
+- Use **Ctrl+G** or tap **Calendar** to connect visible calendars on this device. Choose which ones appear. The home card shows upcoming events above weather and tasks. Type **agenda** for seven days or search by title or place.
+- Use **event Team workshop** or tap **+**. Pick a writable calendar, time, duration, location, agenda and alert. Ctrl+S saves. Only new events are created. Calendar accounts may sync them.
+- Try **event Design review tomorrow at 14:00 for 45 minutes** → **Fill with AI**. Review the text sent to your direct provider and check every suggested field before saving. In chat, **Save → New calendar event** starts from a reply.
+- Tap the two-sentence daily brief or type **brief**. The first summary runs on device. Personalise it by choosing event titles and times, open task titles and selected note excerpts. Review before sending. AI never silently receives a calendar or creates events.
+- Stay Awake 1.3 errors now include the explanation from Stay Awake when available. The control protocol and 1.2 fallback are unchanged.
 
-Aster summarises data from [MET Norway](https://www.met.no/en) or [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Use Open-Meteo’s free endpoint for non-commercial purposes. Provider response formats were tested with fixtures. Physical Samsung devices, delivery under power saving and live location still need testing.
+Device calendar sync varies by account. The assistant uses your configured provider. No shared key, always-on service or new developer server.
 
 **APK SHA-256**
 
-`d943d419fbad4f842ec3bcb510dd639a82e50f4e23eb4058986bc988d1ca6a7e`
+`9d4bb818aeaeeded3b18da431f8571328cc8c5441fd951c32f786b7d4907fc3c`
