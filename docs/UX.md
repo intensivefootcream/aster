@@ -1,3 +1,25 @@
+# Aster 1.8 · A glance at the day
+
+A useful home screen answers two questions before you type. What starts next? Is there anything I need to act on before then?
+
+[See the agenda](images/agendaHome.jpg) · [See the event editor](images/eventForm.jpg)
+
+## How much belongs on home?
+
+A full week would push tasks and search results below the keyboard. On a wide screen the first event gets its time, place and a countdown when it is close. A second row sets the pace for what follows. Calendar colours help distinguish schedules, while text carries the information without relying on colour. The day opens the week. The plus button starts a draft. In a narrow window, the second event drops away. A short window also drops the brief. The first typed character returns the space to search.
+
+The two sentences earn their space when they reveal something that the first two appointments cannot. Aster counts the busy timed events still ahead or in progress, then looks for an overlap, an overdue task, a task due today or a useful gap. A calendar gap is only a gap in the selected schedules. It makes no promise that someone is free to meet.
+
+## When AI helps
+
+Calendar arithmetic runs locally. Asking a provider on every launch would add latency and send the same private material repeatedly. A selected note can add something the calendar lacks, such as a decision needed in a review. Tap **Brief**, include that note and check the text before generating. The result can stay on home for the day while the underlying information stays current. Aster falls back to the local summary when a meeting begins or ends.
+
+The same principle applies to event creation. Aster can draft an agenda from a rough description. The person saving the event chooses the destination calendar and sees the fields before writing. A conflict is a warning because overlapping entries can be intentional. An end before the start blocks saving.
+
+## What to check with real use
+
+Try the [device checks](Device-checks.md) on a busy day and a quiet one. Can you spot the next appointment and complete the first task without opening a second window? Does the brief change a decision? If it repeats obvious information, hide **Two sentences on home** in Calendar settings. Before presenting, hide **Upcoming events on home** as well. Typing a search can still reveal selected event titles.
+
 # Aster 1.5 · Working without losing your place
 
 Aster should help someone finish a small task while their main work stays on screen. Most tasks end with one action. A calculation ends when you copy the answer. Finding a file often takes several comparisons. Writing can take many turns. Each needs a different ending.

@@ -3,12 +3,12 @@
 <p align="center">
   <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download-APK-BCACFF?style=for-the-badge&logo=android&logoColor=171525"></a>
   <a href="#compatibility"><img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-31304B?style=for-the-badge"></a>
-  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 190 KiB" src="https://img.shields.io/badge/Size-190%20KiB-31304B?style=for-the-badge"></a>
+  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 214 KiB" src="https://img.shields.io/badge/Size-214%20KiB-31304B?style=for-the-badge"></a>
   <a href="#permissions-and-privacy"><img alt="Local tools work offline" src="https://img.shields.io/badge/Local%20tools-Offline-71DBDF?style=for-the-badge"></a>
   <a href="https://github.com/intensivefootcream/aster/actions/workflows/android.yml"><img alt="Android build" src="https://github.com/intensivefootcream/aster/actions/workflows/android.yml/badge.svg"></a>
 </p>
 
-**One Android search bar for your apps, files, notes, tasks and AI conversations.**
+**One Android search bar for your apps, files, calendar, notes, tasks and AI conversations.**
 
 Use Aster on a phone, tablet or desktop display. Tap a command or type `aliases` to see keyboard shortcuts. Use `f report` to find a document, `pv report` to preview it, or `tr da Good morning` to translate in the same window. Type `ai` and press **Space** for chat. **Esc** brings you back to search.
 
@@ -46,6 +46,12 @@ Aster uses a floating Android activity. Android handles focus, dismissal and inp
 
 ## Screens
 
+| Your next events and daily brief | Review a new event |
+| --- | --- |
+| ![Agenda, daily brief, weather and tasks in Aster](docs/images/agendaHome.jpg) | ![Aster’s calendar event editor](docs/images/eventForm.jpg) |
+
+**See what’s next.** Tap a meeting to prepare for it, check the gap between appointments or create an event with the plus button. Start typing to switch to search. The screenshots use disposable calendars, example tasks and a simulated forecast.
+
 | Weather and upcoming tasks | Choose when to get a reminder |
 | --- | --- |
 | ![Rain and cycling wind above open tasks](docs/images/today.jpg) | ![Remind me presets for a local task](docs/images/timeChoices.jpg) |
@@ -68,7 +74,7 @@ Aster uses a floating Android activity. Android handles focus, dismissal and inp
 
 **Preview files in place.** Select a document and press **Ctrl+Enter**. Keep the pane open and use **↑ ↓** to compare files. Press **Esc** to return to the search.
 
-These screenshots come from Aster 1.2–1.7 on an Android 15 tablet emulator. The example documents contain synthetic text. Window decorations and keyboards vary by device.
+These screenshots come from Aster 1.2–1.8 on an Android 15 tablet emulator. The example documents contain synthetic text. Window decorations and keyboards vary by device.
 
 | Quick actions | App search |
 | --- | --- |
@@ -112,6 +118,8 @@ Checks use the [GitHub Releases API](https://docs.github.com/en/rest/releases/re
 | Access | What it does | Required? |
 | --- | --- | --- |
 | Internet and network state | Fetches [ECB rates](https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml), checks GitHub for app updates or sends chat messages and recent context to the selected provider | Built in. Currency refresh defaults to on. App updates default to off |
+| [Calendar read access](https://developer.android.com/identity/providers/calendar-provider) | Loads visible calendar names and selected occurrences in this Android profile. Android grants access at the calendar provider level. Aster filters what it shows | Optional. Requested when you connect |
+| Calendar write access | Insert the reviewed event and optional alert in the selected calendar. Android’s permission is broader than Aster’s add-only interface | Optional. Requested on the first save if needed |
 | Approximate location | Determines the forecast area while Aster is open. No precise or background location permission | Optional. Use a fixed city instead |
 | [Notifications](https://developer.android.com/develop/ui/views/notifications/notification-permission) | Local task alerts can show the title and time. The notification is marked private on the lock screen | Optional. Android 13+ asks before allowing delivery |
 | [Alarms & reminders](https://developer.android.com/develop/background-work/services/alarms) | Schedules the next reminder. Android can delay approximate alarms | Optional special access on Android 12+ for exact timing |
@@ -123,7 +131,7 @@ Checks use the [GitHub Releases API](https://docs.github.com/en/rest/releases/re
 | Update packages without user action | Ask Android 12+ to update Aster automatically when Auto-install is enabled | Declared at install. Android may require confirmation |
 | [Media volume](https://developer.android.com/reference/android/media/AudioManager) | Changes the media stream only on request | Modify audio settings is granted at installation |
 | [Device administrator](https://developer.android.com/reference/android/app/admin/DevicePolicyManager#lockNow()) | Requests only the force-lock policy. May require a PIN, pattern or password to unlock | Optional. Disable in Settings → Permissions before uninstalling |
-| [SongHop](https://github.com/intensivefootcream/songhop) and [Stay Awake](https://github.com/intensivefootcream/stay-awake) | Recognises both named packages. Send a selected music link or open the Stay Awake controls | Optional. Install separately |
+| [SongHop](https://github.com/intensivefootcream/songhop) and [Stay Awake](https://github.com/intensivefootcream/stay-awake) | Recognises both named packages. Send a selected music link or control a Stay Awake session | Optional. Install separately |
 | Digital assistant, Quick Settings | Additional launch routes | Optional |
 | Text sharing and task accounts | Finds installed text-sharing destinations. The optional Google account picker requests Tasks access for the selected account. Microsoft uses delegated Tasks.ReadWrite | No broad contacts or account-list permission |
 | Clipboard | Reads text on Use current clipboard or when you run Clean link, Translate or SongHop without an argument. Writes or clears it only on command | Optional. No background reads |
@@ -135,6 +143,17 @@ The filename index stays in memory. Aster reuses it for up to five minutes betwe
 **Use a fresh copy.** Copy a message that contains a URL, open Aster and type `clean`. Press Enter to review the first web link without trackers, then Enter to copy it. For translation, copy a passage of up to 5,000 characters and run `translate` for the default language or `tr da` for Danish. The first Enter reads the text. Review or edit it before pressing Enter again to send it to Google. You can also tap **Clean link** or **Google Translate** to load the clipboard.
 
 There is no background clipboard monitor. Aster cannot import Samsung Keyboard’s previous entries. [Android restricts clipboard access](https://developer.android.com/privacy-and-security/risks/secure-clipboard-handling) outside the foreground.
+
+## Calendar and daily brief
+
+1. Press **Ctrl+G**, tap **Calendar** or go to **Settings → Calendar → Device calendars**. Choose **Connect**. Aster initially uses the readable calendars visible in this Android profile. Use **Choose** to check only those you want. If a calendar is missing, verify Android calendar sync, account visibility and work-profile policy.
+2. On wide screens the card shows up to two upcoming occurrences. Tap the date for the seven-day agenda or an event for details. Type `agenda review` to filter by title, location or calendar. Normal search includes upcoming events. The calendar provider expands recurring entries. Declined and cancelled events are excluded.
+3. Type `event Design review` or tap **+**. Pick a writable calendar, a date and a start time. Tap the end time for durations or a custom end. Set the location, description and optional calendar alert. All-day entries span one calendar date. Save with **Ctrl+S** or **Save event**. Aster flags overlaps with busy timed events in the loaded seven days. Your calendar app handles alerts. Use that app for recurrence, attendee invitations, changes or deletion.
+4. For a draft, try `event Design review tomorrow at 14:00 for 45 minutes` → **Fill with AI**. Review the text and send it to the direct AI provider you configured. Check suggested dates, title, times, location, agenda and alert. The model cannot select a calendar or save an event. In chat, **Save → New calendar event** starts from a reply. To prepare for an event use **+ → Add calendar event to chat** and review the draft before sending it.
+
+**Daily brief.** With calendars connected, two sentences count the remaining busy timed events and highlight an overlap, a due task or a gap. All-day events appear in the agenda and are excluded from this count. This runs on the device. Tap the brief or type `brief` to personalise it with AI. The editor previews the outgoing text. Choose whether to include today’s event titles and times (up to 24), open task titles and dates (up to 12) and up to three notes (700 characters each). No AI request runs when you merely open Aster. A direct AI connection is required. The request is separate from your chat history.
+
+The generated brief is encrypted on the device. Aster falls back to local text when its inputs change, including the day, task edits or an event crossing its start or end time. Use **Remove AI brief** to clear it. **Settings → Calendar** lets you hide the agenda or brief, or disconnect. Aster does not upload the event index. The calendar account you choose may sync saved events to a server and other calendar users may be able to read them.
 
 ## Home and weather
 
@@ -214,7 +233,7 @@ Web mode runs the provider’s own website. Its session, input and history are s
 | `lock` | Enable lock-only access once, then run again to lock |
 | `song`, `sh` | Read a copied music link on Enter and pass only the recognised URL to SongHop |
 | `song` followed by a URL | Send a pasted link without reading the clipboard |
-| `awake`, `sa` | Open Stay Awake 1.2 for its manual switch |
+| `awake`, `sa` | Show controls for Stay Awake 1.3 or open 1.2 for its manual switch |
 
 **Your own aliases.** Select an app or tool in All, press Ctrl+K and choose Set alias. Assign `docs` to Search files and type `docs contract` directly. Prefix commands such as Count text also accept a custom alias with arguments. A custom alias for Ask AI also opens chat with Space. Review saved keywords under Settings → Shortcuts.
 
@@ -222,7 +241,7 @@ Web mode runs the provider’s own website. Its session, input and history are s
 
 Results show an extension or MIME type and size, when supplied. Text previews show up to 12 KiB, images and videos use thumbnails, PDFs use an isolated first-page renderer. Other formats can be opened in an external viewer. Some providers cannot supply a thumbnail or seekable file.
 
-**Stay Awake.** The released 1.2 app does not expose a public toggle. Type `awake`, press Enter and tap the switch in Stay Awake. The [compatible 1.3 source](https://github.com/intensivefootcream/stay-awake/commit/7d49265c1dee12b5fc51b68bcf42ba4ff1de5a18) accepts `awake 30`, `awake toggle`, `awake off` and `awake status` from the official Aster signer. Installing an update over 1.2 requires the original Stay Awake signing key. No replacement app is required for the manual route.
+**Stay Awake.** Install the [signed 1.3 pre-release](https://github.com/intensivefootcream/stay-awake/releases/tag/v1.3) over 1.2 and check its permissions. Try `awake 30`, `awake 2h`, `awake toggle`, `awake off` or `awake status`. Stay Awake checks the caller and signing certificate. Aster displays a returned failure reason when available. With 1.2 installed, `awake` still opens the manual switch. [See the device test plan](docs/Device-checks.md).
 
 ### More commands
 
@@ -238,6 +257,9 @@ Results show an extension or MIME type and size, when supplied. Text previews sh
 | `upper text`, `lower TEXT` | Copy transformed text |
 | Paste a web URL or use `clean` | Strip known tracking keys, including UTM and click IDs. Some Google redirect links unwrap to their destination |
 | `g`, `gm`, `yt`, `wiki` followed by a space and a query | Google, Maps, YouTube or Wikipedia |
+| Ctrl+G, `cal`, `agenda`, `events` | Browse the week or filter upcoming events |
+| `event` followed by a description | Prepare an event, optionally using AI |
+| `brief` | Review today and choose context to send |
 | `wx`, `weather`, `forecast` | View the hourly forecast or set up weather |
 | Enter on a task / Ctrl+Enter on a task | Complete or reopen / edit |
 | Ctrl+S or Ctrl+Enter in the editor | Save the current task or note |
@@ -316,6 +338,7 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 | --- | --- |
 | `Palette.java` | Window, matching, command routing and keyboard actions |
 | `Engine.java` | Expression parser, units, text, clock, URL handling |
+| `Agenda.java`, `Day.java`, `EventForm.java`, `Brief.java` | Calendar provider, occurrence timing, event editor and daily brief |
 | `Weather.java`, `Forecast.java` | Foreground location, forecast providers, hourly intervals and cycling wind |
 | `Reminders.java` | Schedule local reminders, restore after restart and post notifications |
 | `Book.java`, `Organizer.java`, `CloudTasks.java` | Encrypted local storage, editors, AI actions, sharing and task providers |
@@ -336,7 +359,11 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 
 Android 10+ (API 29). Compiled and targeted against Android 15 (API 35).
 
-The 129 Java checks and five HTTPS request checks passed. The [Android 15 tablet run](https://github.com/intensivefootcream/aster/actions/runs/52119801267) tested a signed upgrade from 1.6 to 1.7 and covered note creation, search after restart, task title focus, both save shortcuts, Enter to complete and reopen, reminder presets, weather settings, file previews, clipboard commands, Google Translate, web chat navigation, sending a sample link to SongHop and launching Stay Awake.
+The 141 Java checks and five HTTPS request checks passed. The [Android 15 tablet run](https://github.com/intensivefootcream/aster/actions/runs/52155693379) tested a signed upgrade from 1.7 to 1.8 and covered note creation, search after restart, task title focus, both save shortcuts, Enter to complete and reopen, reminder presets, weather settings, file previews, clipboard commands, Google Translate, web chat navigation, sending a sample link to SongHop and launching Stay Awake.
+
+The debug test used two disposable Android calendars. It checked the agenda, filtering, search, a saved event with a 15-minute reminder, isolation of the daily brief and validation of AI draft dates. The AI transport was simulated.
+
+The same run verified the package, version and signing certificates of Stay Awake 1.2 and 1.3, then installed 1.3 over 1.2. The signed Aster 1.8 APK exercised on, off, toggle, status, a 30-minute session shortened to one minute, expiry and a fresh status request after reboot. The service stayed off after an untrusted ADB request and after reboot. [Physical device checklist](docs/Device-checks.md).
 
 The separate [native chat test](app/src/androidTest/java/io/github/intensivefootcream/aster/ChatTest.java) runs on the debug app with a simulated provider. It checks both request formats, the Aster instructions, message order, keyboard input, preserving a draft across Esc and Ctrl+J, retry after failure, a late reply after Stop and clearing context when the model changes. It also tests AI aliases, encrypted note storage, stale-write rejection and sample Google and Microsoft task payloads, forecast parsing for both providers and cancellation of a task reminder upon completion. No real AI provider or personal account is used by this test.
 
@@ -344,7 +371,7 @@ The workflow tests the signed APK over the latest public release when the distri
 
 A [separate Android 15 emulator test](https://github.com/intensivefootcream/aster/actions/runs/52120085004) verified that the debug app scheduled and posted a timed notification through Android’s AlarmManager, then cleared it on completion. It also checked both live providers using a fixed point in Oslo. MET Norway returned 52 hourly entries and Open-Meteo returned 71, including the current interval. The test emulator had notification and exact alarm access enabled.
 
-Live location fixes, notification delivery under battery restrictions, the Galaxy Tab S11 Ultra, One UI 8, physical SD cards, external monitors, Samsung keyboard mappings, live Google Tasks and Microsoft To Do connections, sharing with real notes apps, live AI requests, live ChatGPT authorisation, Google consent, PDF and video previews, device locking, unattended ECB scheduling, unattended installation and third-party document providers still need physical-device verification. Android controls window placement. Aster cannot globally replace Finder or search other apps’ private data.
+Real calendar sync, live AI drafting and summaries, physical screen wake behaviour, live location fixes, notification delivery under battery restrictions, the Galaxy Tab S11 Ultra, One UI 8, physical SD cards, external monitors, Samsung keyboard mappings, live Google Tasks and Microsoft To Do connections, sharing with real notes apps, live AI requests, live ChatGPT authorisation, Google consent, PDF and video previews, device locking, unattended ECB scheduling, unattended installation and third-party document providers still need physical-device verification. Android controls window placement. Aster cannot globally replace Finder or search other apps’ private data.
 
 ## Licence
 
