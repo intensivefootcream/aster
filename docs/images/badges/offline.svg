@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="189" height="28" viewBox="0 0 189 28" role="img" aria-labelledby="title">
+  <title id="title">LOCAL TOOLS OFFLINE</title>
+  <rect width="189" height="28" fill="#555"/>
+  <rect x="108" width="81" height="28" fill="#71DBDF"/>
+  <g text-anchor="middle" font-family="Verdana, DejaVu Sans, sans-serif" font-size="11" letter-spacing="1.3">
+    <text x="54.5" y="18" fill="#fff">LOCAL TOOLS</text>
+    <text x="149" y="18" font-weight="bold" fill="#171525">OFFLINE</text>
+  </g>
+</svg>

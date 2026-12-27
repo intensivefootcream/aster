@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="130" height="28" viewBox="0 0 130 28" role="img" aria-labelledby="title">
+  <title id="title">ANDROID 10+</title>
+  <rect width="130" height="28" fill="#555"/>
+  <rect x="80" width="50" height="28" fill="#31304B"/>
+  <g text-anchor="middle" font-family="Verdana, DejaVu Sans, sans-serif" font-size="11" letter-spacing="1.3">
+    <text x="40.5" y="18" fill="#fff">ANDROID</text>
+    <text x="105.5" y="18" font-weight="bold" fill="#FFFFFF">10+</text>
+  </g>
+</svg>

@@ -1,10 +1,10 @@
 <p align="center"><img width="100%" src="docs/images/banner.png" alt="Aster. One search bar for Android."></p>
 
 <p align="center">
-  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download-APK-BCACFF?style=for-the-badge&logo=android&logoColor=171525"></a>
-  <a href="#compatibility"><img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-31304B?style=for-the-badge"></a>
-  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 222 KiB" src="https://img.shields.io/badge/Size-222%20KiB-31304B?style=for-the-badge"></a>
-  <a href="#permissions-and-privacy"><img alt="Local tools work offline" src="https://img.shields.io/badge/Local%20tools-Offline-71DBDF?style=for-the-badge"></a>
+  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="Download APK" src="docs/images/badges/download.svg"></a>
+  <a href="#compatibility"><img alt="Android 10+" src="docs/images/badges/android.svg"></a>
+  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 222 KiB" src="docs/images/badges/size.svg"></a>
+  <a href="#permissions-and-privacy"><img alt="Local tools work offline" src="docs/images/badges/offline.svg"></a>
   <a href="https://github.com/intensivefootcream/aster/actions/workflows/android.yml"><img alt="Android build" src="https://github.com/intensivefootcream/aster/actions/workflows/android.yml/badge.svg"></a>
 </p>
 
