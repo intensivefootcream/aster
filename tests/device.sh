@@ -229,7 +229,7 @@ adb shell input text 'awake'
 if adb shell pm path app.stayawake | grep -q '^package:'; then
     assert_screen awake 'Open Stay Awake'
     tap 'Update Stay Awake'
-    assert_screen upgradeGuide 'Download APK'
+    assert_screen upgradeGuide 'DOWNLOAD APK'
     adb shell input keyevent 4
 else
     assert_screen awake 'Get Stay Awake'
@@ -263,7 +263,7 @@ if adb shell pm path app.stayawake | grep -q '^package:'; then
     adb shell dumpsys activity activities | grep -m1 'app.stayawake/.MainActivity'
     echo 'Verified Stay Awake launch'
 else
-    assert_screen missingawake 'Download APK'
+    assert_screen missingawake 'DOWNLOAD APK'
 fi
 adb shell am force-stop app.stayawake
 adb shell am force-stop "$pkg"

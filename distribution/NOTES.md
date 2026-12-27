@@ -12,4 +12,4 @@ No new permissions or services.
 
 **APK SHA-256**
 
-`db5ef29152e5e00c0722cd0480f95772d354ee5d9aac9d9ff1dcadf791085c44`
+`97e34574868a33d1d1a25fe8788f5b21c579c351038ff3ea19e91c11065c749c`
