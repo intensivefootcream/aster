@@ -11,4 +11,4 @@ Native conversation requires a connected ChatGPT plan or compatible personal API
 
 **APK SHA-256**
 
-`6d09dc4f452210f23c2f3f200dc882186cce5e53f9edb430644f04986aff48cd`
+`155cef7e69567a3a5f0d884a2a3eabbac07d6230cd379893eade7682b5f850b5`

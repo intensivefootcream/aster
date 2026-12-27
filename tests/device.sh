@@ -9,10 +9,20 @@ start_palette() {
     sleep 1
 }
 assert_screen() {
-    sleep 1
-    adb shell uiautomator dump /sdcard/aster.xml >/dev/null
-    adb exec-out cat /sdcard/aster.xml > screens/current.xml
+    # WebView transitions can temporarily have no accessibility root. Never reuse
+    # the last screen's XML and never accept a screenshot without a matching node.
+    attempt=0
+    while [ "$attempt" -lt 4 ];do
+        sleep 1
+        attempt=$((attempt+1))
+        : > screens/current.xml
+        adb shell rm -f /sdcard/aster.xml
+        adb shell uiautomator dump /sdcard/aster.xml >/dev/null || continue
+        adb exec-out cat /sdcard/aster.xml > screens/current.xml
+        if grep -Fq "$2" screens/current.xml;then break;fi
+    done
     if ! grep -Fq "$2" screens/current.xml; then
+        adb exec-out screencap -p > "screens/failed-$1.png"
         adb logcat -d -b crash | tail -50
         grep -o 'text="[^"]*"' screens/current.xml | head -40
         exit 1
@@ -250,11 +260,13 @@ assert_screen chooser 'Claude'
 tap Claude
 assert_screen mode 'Use web panel in Aster'
 tap 'Use web panel in Aster'
-sleep 1
+assert_screen webAction 'open web chat'
 adb shell input keyevent 66
+sleep 5
+adb shell dumpsys activity activities | grep 'topResumedActivity=.*aster/.Palette'
 assert_screen inlineAI 'Retry'
 adb shell input keyevent 111
-assert_screen returnAI 'Copy &amp; open web chat'
+assert_screen returnAI 'open web chat'
 
 # Seed clipboard through normal Copy actions. Aster never polls the clipboard.
 start_palette
