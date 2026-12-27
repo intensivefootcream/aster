@@ -10,7 +10,6 @@ start_palette() {
 }
 assert_screen() {
     sleep 1
-    adb exec-out screencap -p > "screens/$1.png"
     adb shell uiautomator dump /sdcard/aster.xml >/dev/null
     adb exec-out cat /sdcard/aster.xml > screens/current.xml
     if ! grep -Fq "$2" screens/current.xml; then
@@ -18,15 +17,17 @@ assert_screen() {
         grep -o 'text="[^"]*"' screens/current.xml | head -40
         exit 1
     fi
+    adb exec-out screencap -p > "screens/$1.png"
     echo "Verified $1"
 }
 start_palette
+sleep 3
 assert_screen home 'Convert currency'
 adb shell input text '100%sEUR%sto%sDKK'
 assert_screen currency '747.48 DKK'
 start_palette
 adb shell input text '12x4'
-assert_screen calculator '48'
+assert_screen calculator 'text="48"'
 adb shell input keyevent 66
 start_palette
 adb shell input text 'count%sHello%sworld'

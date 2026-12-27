@@ -28,7 +28,7 @@ public class Palette extends Activity {
     ImageView clear;
     ListView list;
     Results adapter;
-    int maxHeight,panelWidth;
+    int maxHeight,panelWidth,availableHeight;
     int fg,muted,edge,selected,accent,base,shade,focus,filter;
     boolean dark,narrow,scanning,refreshing,sending;
     String answer="",question="",note="";
@@ -112,6 +112,7 @@ public class Palette extends Activity {
         query.setBackground(null);query.setTextColor(fg);query.setHintTextColor(muted);query.setTextSize(20);
         query.setSingleLine(true);query.setPadding(0,0,0,0);
         query.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS|InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        query.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));
         query.setImeOptions(EditorInfo.IME_ACTION_GO|EditorInfo.IME_FLAG_NO_EXTRACT_UI|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         query.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         query.setFilters(new InputFilter[]{new InputFilter.LengthFilter(60000)});
@@ -136,8 +137,33 @@ public class Palette extends Activity {
             public void onTextChanged(CharSequence s,int a,int b,int c){}
             public void afterTextChanged(Editable s){focus=0;update();list.setSelection(0);}
         });
+        // Preserve the full list when a physical keyboard is present. A tap can still open the IME.
+        keyboardMode();
+        query.setOnClickListener(v->{
+            if(!query.getShowSoftInputOnFocus()){
+                query.setShowSoftInputOnFocus(true);
+                getSystemService(InputMethodManager.class).showSoftInput(query,InputMethodManager.SHOW_IMPLICIT);
+            }
+        });
         query.requestFocus();
-        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+        panel.getViewTreeObserver().addOnGlobalLayoutListener(()->{
+            Rect frame=new Rect();
+            panel.getWindowVisibleDisplayFrame(frame);
+            int next=frame.height();
+            if(next>0 && Math.abs(next-availableHeight)>dp(3)){
+                availableHeight=next;
+                panel.post(this::resize);
+            }
+        });
+    }
+    void keyboardMode(){
+        Configuration c=getResources().getConfiguration();
+        boolean hardware=c.keyboard==Configuration.KEYBOARD_QWERTY &&
+            c.hardKeyboardHidden!=Configuration.HARDKEYBOARDHIDDEN_YES;
+        query.setShowSoftInputOnFocus(!hardware);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|
+            (hardware?WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN:
+                      WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE));
     }
     void resize(){
         Configuration c=getResources().getConfiguration();
@@ -146,10 +172,13 @@ public class Palette extends Activity {
             Rect r=getWindowManager().getCurrentWindowMetrics().getBounds();
             float d=getResources().getDisplayMetrics().density;w=Math.round(r.width()/d);h=Math.round(r.height()/d);
         }
+        if(availableHeight>0) h=Math.min(h,Math.round(availableHeight/getResources().getDisplayMetrics().density));
         int width=Math.min(606,w-(w<460?16:44));
         narrow=width<480;
         int height=Math.max(210,Math.min(574,h-56));
-        if(c.keyboard==Configuration.KEYBOARD_NOKEYS && h<780)height=Math.min(height,Math.max(260,(int)(h*.61)));
+        if(h<340)height=Math.max(200,h-20);
+        title.setVisibility(h<340?View.GONE:View.VISIBLE);
+        tabs.setVisibility(h<280?View.GONE:View.VISIBLE);
         panelWidth=dp(Math.max(210,width));maxHeight=height;
         WindowManager.LayoutParams attr=getWindow().getAttributes();
         attr.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;
@@ -167,7 +196,7 @@ public class Palette extends Activity {
         go.addView(glyph(arrow,runLabel.getCurrentTextColor(),0),lp(17,17,0));click(go,"Run selected action",this::activate);
         foot.addView(go,lp(WRAP_CONTENT,38,0));drawTabs();update();
     }
-    @Override public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);panel.post(this::resize);}
+    @Override public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);availableHeight=0;keyboardMode();panel.post(this::resize);}
     void drawTabs(){
         tabs.removeAllViews();
         for(int i=0;i<4;i++){
