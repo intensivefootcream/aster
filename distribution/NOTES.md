@@ -12,4 +12,4 @@ Device calendar sync varies by account. The assistant uses your configured provi
 
 **APK SHA-256**
 
-`9d4bb818aeaeeded3b18da431f8571328cc8c5441fd951c32f786b7d4907fc3c`
+`d948c1d3217c59b222cae0f3e356d6aa1be2e3c39a6bf17bae98af9c039c30ff`

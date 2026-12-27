@@ -38,20 +38,44 @@ expect(){
     echo "Expected $1 but got $result"
     exit 1
 }
+diagnose(){
+    adb exec-out screencap -p > screens/failed-control.png
+    adb shell dumpsys window | grep -m2 'mCurrentFocus' || true
+    adb logcat -d -b crash | tail -35
+    adb logcat -d -s ActivityTaskManager | grep -E 'AsterControl|Palette' | tail -12
+    exit 1
+}
 command_from_aster(){
     adb shell am start -W -n "$pkg/.Palette" -a android.intent.action.ASSIST >/dev/null
+    # Boot completion does not mean the editor is ready to receive key events.
+    if [ "$1" = status ];then
+        n=0
+        until adb shell dumpsys window | grep 'mCurrentFocus' | grep -Fq "$pkg";do
+            n=$((n+1)); [ "$n" -lt 15 ] || diagnose; sleep 1
+        done
+    fi
     sleep 1
     adb shell input text "awake%s$1"
+    if [ "$1" = status ];then
+        n=0
+        until adb shell uiautomator dump /sdcard/state.xml >/dev/null && adb exec-out cat /sdcard/state.xml | grep -Fq 'Check Stay Awake status';do
+            n=$((n+1)); [ "$n" -lt 4 ] || diagnose; sleep 1
+        done
+    fi
     sleep 1
     adb shell input keyevent 66
     sleep 2
     expect "$2"
-    adb shell dumpsys activity activities | grep -m1 'topResumedActivity' > "$work/focus" || true
-    if grep -Fq "$pkg/.Palette" "$work/focus";then echo "Control did not return success"; exit 1;fi
+    n=0
+    while :;do
+        adb shell dumpsys activity activities | grep -m1 'topResumedActivity' > "$work/focus" || true
+        if [ -s "$work/focus" ] && ! grep -Eq 'intensivefootcream.aster/|app.stayawake/' "$work/focus";then break;fi
+        n=$((n+1)); [ "$n" -lt 10 ] || diagnose; sleep 1
+    done
     echo "Verified Aster command $1, service $2"
 }
 # Shell is intentionally not an approved caller.
-adb shell am start -W -n app.stayawake/.AsterControl --es command on --ei minutes 30
+adb shell am start -W -n app.intensivefootcream.aster/|app.stayawake/ --es command on --ei minutes 30
 sleep 2
 expect off
 echo 'Verified untrusted shell request leaves Stay Awake off'
@@ -69,8 +93,14 @@ command_from_aster 30 on
 adb reboot
 timeout 200 adb wait-for-device
 timeout 200 sh -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 2;done'
-adb shell input keyevent 82
-sleep 4
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
+timeout 90 sh -c 'until adb shell dumpsys user | grep -q RUNNING_UNLOCKED; do sleep 2;done'
+adb shell input keyevent KEYCODE_HOME
+sleep 10
 expect off
+echo 'Verified no running session after reboot'
+# Cold-start the palette with the launcher underneath it.
+adb shell am force-stop "$pkg"
 command_from_aster status off
 echo 'Verified reboot leaves Stay Awake off'
