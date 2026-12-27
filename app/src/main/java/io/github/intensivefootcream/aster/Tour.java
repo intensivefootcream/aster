@@ -14,11 +14,13 @@ final class Tour {
     final AlertDialog dialog;
     int page;
     static boolean first(Palette a){
-        if(!Intent.ACTION_MAIN.equals(a.getIntent().getAction())||a.prefs.getBoolean("tourSeen",false))return false;
-        try{
-            android.content.pm.PackageInfo info=a.getPackageManager().getPackageInfo(a.getPackageName(),0);
-            return info.firstInstallTime==info.lastUpdateTime;
-        }catch(Exception e){return false;}
+        // Initialise before setup writes defaults. A first share or assistant
+        // invocation leaves the guide pending for the first ordinary launch.
+        if(!a.prefs.contains("tourSeen")){
+            boolean existing=!a.prefs.getAll().isEmpty();
+            a.prefs.edit().putBoolean("tourSeen",existing).apply();
+        }
+        return Intent.ACTION_MAIN.equals(a.getIntent().getAction())&&!a.prefs.getBoolean("tourSeen",false);
     }
     Tour(Palette a){
         this.a=a;

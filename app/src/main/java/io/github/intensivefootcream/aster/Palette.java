@@ -101,9 +101,7 @@ public class Palette extends Activity {
         pinned.addAll(prefs.getStringSet("pinned",Collections.emptySet()));
         colors();
         init(b);
-        if(welcome)panel.post(()->{
-            if(!isFinishing()&&!isDestroyed()&&Intent.ACTION_MAIN.equals(getIntent().getAction())&&raw().isEmpty()&&!inSettings()&&inline==null)new Tour(this);
-        });
+        if(welcome)new Tour(this);
     }
     void colors(){
         int mode=prefs.getInt("mode",1);
@@ -295,7 +293,7 @@ public class Palette extends Activity {
         if(Intent.ACTION_PROCESS_TEXT.equals(action))t=it.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT);
         String s=t==null?"":t.toString();set(s.isEmpty()||Engine.web(s.trim())?s.trim():"count "+s);
     }
-    @Override protected void onNewIntent(Intent i){super.onNewIntent(i);if(inline!=null)inline.close();if(inSettings())preferences.dismiss();setIntent(i);incoming(i);}
+    @Override protected void onNewIntent(Intent i){super.onNewIntent(i);if(inline!=null)inline.close();if(inSettings())preferences.dismiss();setIntent(i);incoming(i);if(Tour.first(this))new Tour(this);}
     @Override public void onDestroy(){agenda.stop();agenda.brief.cancel();if(preview!=null)preview.detach();if(inline!=null)inline.close();organizer.cloud.generation++;chat.reset();prefs.unregisterOnSharedPreferenceChangeListener(observer);if(inSettings())preferences.dismiss();pool.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
     @Override public void onBackPressed(){if(preview!=null)preview.close();else if(inline!=null)inline.close();else super.onBackPressed();}
     @Override public boolean dispatchKeyEvent(KeyEvent e){
