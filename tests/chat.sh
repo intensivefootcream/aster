@@ -5,6 +5,9 @@ mkdir -p screens
 pkg=io.github.intensivefootcream.aster
 adb install app/build/outputs/apk/debug/app-debug.apk
 adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+# Disposable Android 15 emulator only. Both grants vanish on uninstall below.
+adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
+adb shell appops set "$pkg" SCHEDULE_EXACT_ALARM allow
 adb shell am instrument -w "$pkg.test/$pkg.ChatTest" | tee chat-test.log
 for image in chatHome chat noteEdit today;do
     adb exec-out run-as "$pkg" cat "files/$image.png" > "screens/$image.png"

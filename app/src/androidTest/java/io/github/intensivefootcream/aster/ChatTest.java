@@ -74,6 +74,47 @@ public class ChatTest extends Instrumentation {
         chat.input.setText(text);chat.input.setSelection(text.length());chat.input.requestFocus();
         key(KeyEvent.KEYCODE_ENTER,0);
     }
+    void report(String value){
+        Bundle data=new Bundle();data.putString("ASTER_CHECK",value);sendStatus(1,data);
+    }
+    void delivery()throws Exception{
+        NotificationManager nm=a.getSystemService(NotificationManager.class);
+        AtomicReference<Book.Item> pending=new AtomicReference<>();
+        ui(()->{
+            Book.Item due=Book.Item.fresh(true,"Test reminder").remind(System.currentTimeMillis()+6500);
+            check(a.organizer.commit(null,java.util.Collections.singletonList(due)),"Schedule a reminder");
+            pending.set(a.organizer.book.items.get(0));
+        });
+        String id=pending.get().id;
+        boolean delivered=false;
+        for(int i=0;i<80&&!delivered;i++){
+            SystemClock.sleep(250);
+            for(android.service.notification.StatusBarNotification n:nm.getActiveNotifications())
+                if(id.equals(n.getTag())&&"Test reminder".equals(n.getNotification().extras.getString(Notification.EXTRA_TITLE)))delivered=true;
+        }
+        check(delivered,"AlarmManager did not post the notification");
+        report("Delivered a timed notification via AlarmManager");
+        ui(()->a.organizer.toggle(pending.get()));
+        SystemClock.sleep(600);
+        for(android.service.notification.StatusBarNotification n:nm.getActiveNotifications())check(!id.equals(n.getTag()),"Clear on completion");
+        report("Cleared notification on completion");
+    }
+    // Real provider availability is informational. Synthetic parser checks above are mandatory.
+    void checkLiveWeather(int provider){
+        Weather w=a.weatherPanel;
+        ui(()->{
+            w.reset();a.prefs.edit().putInt("wxProvider",provider).putBoolean("wxFixed",true).apply();
+            w.fetch("59.91,10.75","Oslo");
+        });
+        AtomicBoolean settled=new AtomicBoolean();
+        for(int n=0;n<115&&!settled.get();n++){
+            SystemClock.sleep(200);ui(()->settled.set(!w.busy));
+        }
+        ui(()->{
+            report(w.credit()+" live sample · "+w.hours.size()+" hours · current interval "+(w.forecast().first()!=null)+" · "+w.status);
+            w.reset();w.place=w.point="";a.prefs.edit().remove("wxFixed").remove("wxProvider").apply();
+        });
+    }
     void verify()throws Exception{
         Context ctx=getTargetContext();
         a=(Palette)startActivitySync(new Intent(ctx,Palette.class).setAction(Intent.ACTION_ASSIST).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -169,6 +210,8 @@ public class ChatTest extends Instrumentation {
             }catch(Exception e){throw new AssertionError(e);}
         });
         photo("noteEdit");
+        delivery();
+        checkLiveWeather(0);checkLiveWeather(1);
         ui(()->{
             a.finish();
         });
