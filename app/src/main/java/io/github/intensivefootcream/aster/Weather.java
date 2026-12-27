@@ -189,7 +189,7 @@ final class Weather {
                 String url=provider==0?"https://api.met.no/weatherapi/locationforecast/2.0/complete?lat="+xy[0]+"&lon="+xy[1]:
                     "https://api.open-meteo.com/v1/forecast?latitude="+xy[0]+"&longitude="+xy[1]+"&forecast_days=3&timeformat=unixtime&wind_speed_unit=kmh&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,precipitation,precipitation_probability,weather_code";
                 HttpURLConnection con=(HttpURLConnection)new URL(url).openConnection();
-                con.setRequestProperty("User-Agent","AsterAndroid/1.7 https://github.com/intensivefootcream/aster");
+                con.setRequestProperty("User-Agent","AsterAndroid/1.10 https://github.com/intensivefootcream/aster");
                 con.setConnectTimeout(9000);con.setReadTimeout(12000);con.setInstanceFollowRedirects(false);
                 try{
                     if(con.getResponseCode()!=200)throw new java.io.IOException();
@@ -247,23 +247,75 @@ final class Weather {
             m.put(n+" km/h   ·   gusts "+(n*1.5)+" km/h",()->{p.edit().putInt("wxLimit",n).apply();refresh();});
         a.menu("Flag strong cycling wind from",m);
     }
-    void show(){
-        Forecast report=forecast();Hour h=report.first();
-        if(h==null||!visible()){a.settings(10);return;}
-        StringBuilder text=new StringBuilder(place+"   ·   "+credit()+"   ·   "+report.time(fetched/1000)+"\n");
-        if(!status.isEmpty())text.append(status+"\n");
-        text.append(report.rain()+"\n"+report.bike()+"\n\nTime   ·   Temp   ·   Precipitation   ·   Wind / gust\n");
-        for(Hour x:report.hours)text.append("\n"+report.time(x.time)+"   "+Math.round(x.temp)+"°   "+x.mm+" mm"+
-            (x.chance>=0?" ("+Math.round(x.chance)+"%)":"")+"   "+x.speed()+"\n");
-        text.append("\nTimes follow your device. Aster flags ≥0.1 mm or ≥50% precipitation and wind ≥"+limit()+
-            " km/h or gusts ≥"+(limit()*1.5)+" km/h where available. Wind exposure varies by route. Summarised from "+credit()+" · CC BY 4.0.");
-        a.dialog("Today’s forecast").setMessage(text).setPositiveButton("Done",null).setNegativeButton("Weather settings",(d,i)->a.settings(10)).show();
+    boolean motion(){return p.getBoolean("wxMotion",true);}
+    String location(){return place.isEmpty()?"Local forecast":place;}
+    String origin(Forecast f){
+        return ((!status.isEmpty()&&!busy||System.currentTimeMillis()-fetched>7200000)?"Cached · ":"")+credit()+"  ·  "+f.time(fetched/1000);
     }
+    TextView wrap(String s,int size,int color){
+        TextView t=a.label(s,size,color,false);t.setSingleLine(false);t.setEllipsize(null);return t;
+    }
+    LinearLayout overview(Forecast report,boolean narrow){
+        Hour h=report.first();
+        LinearLayout row=a.bar(false);
+        row.addView(new SkyIcon(a,h.sky,motion()),a.lp(44,44,0));a.gap(row,7);
+        row.addView(a.label(Math.round(h.temp)+"°",23,a.fg,true));a.gap(row,10);
+        LinearLayout info=a.bar(true);
+        info.addView(a.label(location()+(h.sky.isEmpty()?"":"  ·  "+h.sky),14,a.fg,true));
+        a.gap(info,3);info.addView(a.label(origin(report),11.5f,a.muted,false));
+        row.addView(info,a.lp(0,WRAP_CONTENT,1));
+        if(!narrow){
+            a.gap(row,10);
+            LinearLayout lines=a.bar(true);
+            lines.addView(a.label(report.rain(),13,a.fg,true));a.gap(lines,3);
+            boolean windy=report.bike().contains("strong wind");
+            TextView wind=a.label(windy?report.bike():("Bike   ·   "+h.speed()),12.5f,windy?a.color(4):a.color(1),true);
+            if(!windy&&report.partial())wind.setText("Wind   ·   "+h.speed()+"   ·   Partial");
+            lines.addView(wind);
+            if(windy)lines.addView(a.label(h.speed()+" now",11.5f,a.muted,false));
+            row.addView(lines,a.lp(0,WRAP_CONTENT,1.15f));
+        }
+        return row;
+    }
+    android.app.AlertDialog details(){
+        Forecast report=forecast();Hour h=report.first();
+        if(h==null||!visible()){a.settings(10);return null;}
+        LinearLayout l=a.bar(true);l.setPadding(a.dp(20),a.dp(10),a.dp(20),a.dp(18));
+        l.addView(overview(report,true));a.gap(l,13);
+        l.addView(wrap(report.rain(),15,a.fg));a.gap(l,6);
+        l.addView(wrap(report.bike(),14,report.bike().contains("strong wind")?a.color(4):a.color(1)));
+        a.gap(l,5);l.addView(wrap("Wind now   "+h.speed()+(h.gust>=0?"  ·  sustained / gust":"  ·  sustained"),13,a.muted));
+        if(!status.isEmpty())l.addView(wrap(status,13,a.muted));
+        a.gap(l,18);
+        l.addView(a.label("Precipitation   ·   Next 12 hours",14,a.fg,true));
+        a.gap(l,8);
+        TextView reading=wrap("",14,a.fg);reading.setMinLines(2);reading.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        RainChart chart=new RainChart(a,report,report.timeline(hours),reading);
+        l.addView(chart,a.lp(MATCH_PARENT,92,0));a.gap(l,9);l.addView(reading);
+        l.addView(wrap("Tap a bar or use ← →. Bars show mm per hour. A dot marks a chance of 50% or more. × means no data.",12,a.muted));
+        a.gap(l,12);
+        android.app.AlertDialog d=a.organizer.card("Today’s forecast",l);
+        LinearLayout actions=a.bar(false);
+        actions.addView(a.organizer.button("Settings",false,()->{d.dismiss();a.settings(10);}),a.lp(0,46,1));a.gap(actions,7);
+        actions.addView(a.organizer.button("Done",true,d::dismiss),a.lp(0,46,1));l.addView(actions);
+        a.gap(l,18);
+        l.addView(a.label("Hourly forecast   ·   Today",14,a.fg,true));a.gap(l,5);
+        for(Hour x:report.hours){
+            TextView hour=wrap(report.time(x.time)+"   "+Math.round(x.temp)+"°   "+x.mm+" mm"+
+                (x.chance>=0?"  ("+Math.round(x.chance)+"%)":"")+"   ·   "+x.speed(),13,x.wet()?a.color(5):a.fg);
+            hour.setPadding(0,a.dp(7),0,a.dp(7));l.addView(hour);
+        }
+        a.gap(l,10);
+        l.addView(wrap("Device time · °C. Rain is flagged from 0.1 mm or 50% chance. Your wind limit is "+limit()+
+            " km/h or gusts of "+(limit()*1.5)+" km/h if available. Conditions vary by route. Forecast from "+credit()+" · CC BY 4.0.",12,a.muted));
+        return d;
+    }
+    void show(){details();}
     void render(LinearLayout view){
         view.removeAllViews();
         if(!visible()||a.filter!=0||!a.raw().isEmpty()||a.maxHeight<320){view.setVisibility(View.GONE);return;}
         view.setVisibility(View.VISIBLE);
-        LinearLayout card=a.bar(false);
+        LinearLayout card=a.bar(true);
         card.setBackground(a.bg(a.tint(a.color(5),a.dark?18:13),14,a.tint(a.color(5),45)));
         card.setPadding(a.dp(12),a.dp(8),a.dp(12),a.dp(8));
         view.addView(card,a.lp(MATCH_PARENT,WRAP_CONTENT,0));
@@ -274,27 +326,34 @@ final class Weather {
             view.setVisibility(View.GONE);return;
         }
         if(h==null){
-            card.addView(a.glyph(weather,a.color(5),4),a.lp(34,34,0));a.gap(card,10);
+            LinearLayout row=a.bar(false);
+            row.addView(a.glyph(weather,a.color(5),4),a.lp(34,34,0));a.gap(row,10);
             label=status.isEmpty()?"Set up local weather":status;
             lines.addView(a.label(label,14,a.fg,true));
             lines.addView(a.label("Today’s rain and wind for cycling",12,a.muted,false));
+            row.addView(lines,a.lp(0,WRAP_CONTENT,1));row.addView(a.glyph(sliders,a.color(5),3),a.lp(22,22,0));card.addView(row);
         }else{
-            LinearLayout temp=a.bar(true);
-            temp.addView(a.label(Math.round(h.temp)+"°C",a.narrow?18:23,a.color(5),true));
-            temp.addView(a.label(h.sky,11,a.muted,false));
-            card.addView(temp,a.lp(a.narrow?62:87,WRAP_CONTENT,0));a.gap(card,6);
-            String location=place+"  ·  "+credit()+"  ·  "+report.time(fetched/1000);
-            if(!status.isEmpty()&&!busy||System.currentTimeMillis()-fetched>7200000)location="Cached · "+location;
-            String ride=report.bike()+(a.narrow?"":"   ·   "+h.speed());
-            label=location+" · "+report.rain()+" · "+ride;
-            lines.addView(a.label(location,11.5f,a.muted,false));
-            for(String value:new String[]{report.rain(),ride}){
-                a.gap(lines,2);
-                TextView v=a.label(value,13,value.contains("strong wind")?a.color(4):a.fg,true);
-                v.setSingleLine(false);v.setMaxLines(2);lines.addView(v);
+            boolean small=a.narrow||a.maxHeight<460;
+            card.addView(overview(report,small));
+            if(small){
+                a.gap(card,4);
+                TextView conditions=a.label(report.rain()+"   ·   "+report.bike(),12,a.fg,true);
+                conditions.setSingleLine(false);conditions.setMaxLines(2);card.addView(conditions);
             }
+            if(a.maxHeight>=460){
+                a.gap(card,6);
+                LinearLayout strip=a.bar(false);
+                if(!a.narrow){
+                    LinearLayout caption=a.bar(true);
+                    caption.addView(a.label("12 hours",12,a.color(5),true));a.gap(caption,3);
+                    caption.addView(a.label("mm / h",11,a.muted,false));
+                    strip.addView(caption,a.lp(64,WRAP_CONTENT,0));
+                }
+                strip.addView(new RainChart(a,report,report.timeline(hours),null),a.lp(0,50,1));
+                card.addView(strip);
+            }
+            label=location()+" "+Math.round(h.temp)+"°C "+h.sky+" · "+origin(report)+" · "+report.rain()+" · "+report.bike()+" · "+h.speed();
         }
-        card.addView(lines,a.lp(0,WRAP_CONTENT,1));card.addView(a.glyph(sliders,a.color(5),3),a.lp(22,22,0));
         a.click(card,label+" · Weather details and settings",this::show);
     }
 }

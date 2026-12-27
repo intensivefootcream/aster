@@ -18,7 +18,7 @@ final class Controls {
     }
     void menu(){
         a.tool("Media volume","vol 40  ·  vol +10  ·  mute",volume,2,"vol ");
-        a.tool("Stay Awake","awake on  ·  awake 30  ·  awake off",coffee,4,"awake ");
+        a.tool("Stay Awake","Keep the screen on   ·   Optional app   ·   awake 30",coffee,4,"awake ");
         a.tool("Send to SongHop","song + Enter for a copied link",song,3,"song ");
         a.tool("Lock screen","lock  ·  Requires Android approval",lock,5,"lock");
         a.commands.add(new Palette.Row("Command aliases","Type f, pv, vol, awake or song","Show",bolt,1,()->a.set("aliases")).id("aliases"));
@@ -98,11 +98,20 @@ final class Controls {
         }
         return null;
     }
+    boolean installed(){return a.getPackageManager().getLaunchIntentForPackage(AWAKE)!=null;}
+    void downloadAwake(){
+        String releases="https://github.com/intensivefootcream/stay-awake/releases/";
+        a.dialog("Stay Awake").setMessage("Keep the screen from dimming or sleeping while you read or present. This optional app works on its own. With version 1.3, type awake 30 in Aster for a 30-minute session.\n\nDownload the 1.3 pre-release from GitHub and open the APK to install it. Android will ask for confirmation.")
+            .setPositiveButton("Download APK",(d,i)->a.open(releases+"download/v1.3/StayAwake.apk"))
+            .setNeutralButton("Details",(d,i)->a.open(releases+"tag/v1.3")).setNegativeButton("Cancel",null).show();
+    }
     void awake(String arg){
         String pkg=controller();
         if(pkg==null){
-            add("Open Stay Awake","This version needs a manual tap to switch on or off","Open",coffee,4,()->openApp(AWAKE,"stay-awake"));
-            add("How it works","Your installed version keeps its toggle private","Guide",bolt,1,()->a.settings(2));return;
+            boolean present=installed();
+            if(present)add("Open Stay Awake","Tap its switch to keep the screen on","Open",coffee,4,()->openApp(AWAKE,"stay-awake"));
+            add(present?"Update Stay Awake":"Get Stay Awake","Keep your screen on for reading or presentations","Download",coffee,4,this::downloadAwake);
+            return;
         }
         int minutes=Command.minutes(arg);
         String name="Stay Awake";

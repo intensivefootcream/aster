@@ -200,6 +200,18 @@ public class ChatTest extends Instrumentation {
         Context ctx=getTargetContext();
         a=(Palette)startActivitySync(new Intent(ctx,Palette.class).setAction(Intent.ACTION_ASSIST).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         chat=a.chat;
+        AtomicReference<Tour> guide=new AtomicReference<>();
+        ui(()->{
+            check(!Tour.first(a),"Assistant stays clear");
+            Tour tour=new Tour(a);guide.set(tour);tour.page=1;tour.draw();tour.page=2;tour.draw();
+        });
+        photo("tourHome");
+        ui(()->{
+            guide.get().dialog.dismiss();a.set("awake");
+            check(a.rows.get(0).name.equals("Get Stay Awake"),"Missing companion offers download");
+        });
+        photo("getAwake");
+        ui(()->a.set(""));
         ui(()->{
             check(a.rows.stream().anyMatch(r->r.name.equals("Calculator")),"Default home");
             int full=a.getWindow().getAttributes().height;
@@ -292,7 +304,11 @@ public class ChatTest extends Instrumentation {
                 long base=System.currentTimeMillis()/3600000*3600;
                 Weather w=a.weatherPanel;
                 w.place="Copenhagen";w.fetched=System.currentTimeMillis();
-                for(int i=0;i<24;i++)w.hours.add(new Forecast.Hour(base+i*3600,11,18,i<2?39:28,i==0?.4:0,i==0?70:5,i==0?"Rain":"Cloudy"));
+                double[] sample={.4,.85,1.3,.6,.1,0,0,0,.2,.4,0,0};
+                for(int i=0;i<24;i++){
+                    double mm=i<sample.length?sample[i]:0;
+                    w.hours.add(new Forecast.Hour(base+i*3600,11,18,i<2?39:28,mm,mm>0?70:5,mm>0?"Rain":"Cloudy"));
+                }
                 long alarm=System.currentTimeMillis()+1800000;
                 Book.Item call=Book.Item.fresh(true,"Call Alex").remind(alarm);
                 b.change(null,java.util.Arrays.asList(Book.Item.fresh(true,"Review the workshop agenda"),call));
@@ -302,6 +318,21 @@ public class ChatTest extends Instrumentation {
             }catch(Exception e){throw new AssertionError(e);}
         });
         photo("today");
+        AtomicReference<AlertDialog> forecast=new AtomicReference<>();
+        ui(()->{
+            Weather w=a.weatherPanel;Forecast f=w.forecast();
+            TextView result=new TextView(a);
+            RainChart chart=new RainChart(a,f,f.timeline(w.hours),result);
+            chart.select(2);check(result.getText().toString().contains("1.3 mm"),"Read selected bar");
+            chart.onKeyDown(KeyEvent.KEYCODE_DPAD_RIGHT,null);
+            check(result.getText().toString().contains("0.6 mm"),"Keyboard chart navigation");
+            a.prefs.edit().putBoolean("wxMotion",false).apply();
+            check(!w.motion(),"Disable animations");a.prefs.edit().remove("wxMotion").apply();
+            forecast.set(w.details());
+        });
+        photo("forecastDetails");
+        ui(()->forecast.get().dismiss());
+        report("Verified companion discovery, tour replay, weather motion preference and hourly precipitation controls");
         agenda();
         ui(()->{
             try{

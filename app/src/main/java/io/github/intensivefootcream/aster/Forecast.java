@@ -39,6 +39,16 @@ final class Forecast {
         }
         return result;
     }
+    // Keep an actual time slot for unavailable hours. Never squeeze a gap out of the chart.
+    Hour[] timeline(List<Hour> data){
+        Hour[] slots=new Hour[12];
+        Hour start=first();
+        if(start!=null)for(Hour x:data){
+            long seconds=x.time-start.time;
+            if(seconds>=0&&seconds<slots.length*3600&&seconds%3600==0)slots[(int)(seconds/3600)]=x;
+        }
+        return slots;
+    }
     boolean partial(){
         long t=now;
         for(Hour h:hours){if(h.time>t)return true;t=h.time+3600;}

@@ -1,13 +1,15 @@
-### Aster 1.9 · Minimal mode
+### Aster 1.10 · Weather at a glance
 
-Install **Aster.apk** over 1.8 or use **Settings → Updates → Check now**.
+Install **Aster.apk** over your current version or go to **Settings → Updates → Check now**.
 
-- Go to **Settings → Appearance → Minimal mode** to hide automatic tool suggestions when search is empty. The usual layout stays on until you switch.
-- Your agenda, daily brief, weather, tasks and pins stay visible. Aster shrinks the window to fit. With nothing to show, only the search bar and categories remain.
-- Type a command or calculation as usual. **Tools** still lists all commands. Press **Ctrl+P** on a result to pin or unpin it.
+- Tap the weather card or type **wx** to explore the next 12 hours. Pick an hour to see precipitation, temperature and wind. Forecast bars show millimetres. Dots mark a 50% or higher chance of precipitation. Missing data has its own symbol.
+- Weather icons move briefly. Use **Settings → Weather → Animate weather** to turn motion off.
+- First time here? The skippable tour covers search, planning and personalising Home. Replay it in **Settings → Discover → Quick tour**.
+- Stay Awake keeps the screen on while you read or present. Type **awake** for commands or an optional download link to the compatible 1.3 pre-release.
+- For a quieter Home, turn on **Settings → Appearance → Minimal mode**. Pins, tasks, calendar and weather remain. Start typing or open Tools to find any command.
 
 No new permissions or services.
 
 **APK SHA-256**
 
-`2a4badb6a2bcda6c903c4d12a75ba4e478eade3dd8bcd7a8243d728ec171c797`
+`3e9ed74502e460b416402caffa7fa754d7263e927a099607b78d1aa3a4f2f04c`

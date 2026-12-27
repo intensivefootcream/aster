@@ -111,6 +111,14 @@ public class Check {
         List<Forecast.Hour> data=new ArrayList<>();
         for(int i=-1;i<=5;i++)data.add(new Forecast.Hour(hourStart+i*3600,9,i==3?25:10,i==2?38:-1,i==1||i==4?.1:0,i==0?50:5,"Cloudy"));
         Forecast f=new Forecast(data,at,zone,25);
+        same(true,Engine.newer("1.10","1.9"));
+        Forecast.Hour[] nextHours=f.timeline(data);
+        same(12,nextHours.length);
+        same(hourStart,nextHours[0].time);
+        same(hourStart+4*3600,nextHours[4].time);
+        same(true,nextHours[6]==null);
+        same(true,f.timeline(Arrays.asList(data.get(1),data.get(3)))[1]==null);
+        same(true,new Forecast(Collections.emptyList(),at,zone,25).timeline(data)[0]==null);
         same(4,f.hours.size());same(hourStart,f.first().time);same("Rain  now–22:00",f.rain());
         same("Bike · strong wind  22:00–00:00",f.bike());same("Bike · below wind limit",new Forecast(data,at,zone,30).bike());
         same("No rain expected today",new Forecast(data,at.plusSeconds(7200),zone,30).rain());

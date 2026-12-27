@@ -255,7 +255,11 @@ final class Preferences extends Dialog {
         guide("Choose Digital assistant app in Default apps.","On Samsung, tap Digital assistant app again. Select Aster and confirm.","Return here to check the status. Try the assistant key on your keyboard.");
         if(!held)item(bolt,4,"Request assistant role","Use Android’s role prompt if available on this device.","Request",a::requestAssistant);
         item(box,2,"Quick Settings tile","Another way to open Aster. You can also pin the app to your DeX taskbar.","Add",a::addTile);
-        item(coffee,4,"Stay Awake",a.controls.controller()==null?"Type awake and press Enter. Tap the switch in Stay Awake 1.2. Direct control requires a compatible, signed 1.3 build.":"Try awake 30, awake off or awake status.","Try",()->{dismiss();a.set("awake");});
+        boolean connected=a.controls.controller()!=null;
+        item(coffee,4,"Stay Awake","Optional app that keeps your screen on while you read, present or cook."+
+            (connected?" Try awake 30 for 30 minutes.":""),connected?"Try":a.controls.installed()?"Update":"Download",()->{
+                if(connected){dismiss();a.set("awake");}else a.controls.downloadAwake();
+            });
         item(sliders,0,"Keyboard guide","Tab to switch, Ctrl K for actions and Ctrl P to pin.","View",a::help);
         note("Samsung controls the global shortcuts available on your keyboard. Aster does not read the screen.");
     }
@@ -323,6 +327,9 @@ final class Preferences extends Dialog {
             w.refresh();
         });
         item(globe,2,"Forecast provider",Weather.names[w.source()],"Change",w::provider);
+        item(weather,5,"Animate weather","A few seconds of motion when the forecast appears.",w.motion()?"On":"Off",()->{
+            p.edit().putBoolean("wxMotion",!w.motion()).apply();a.update();refresh();
+        });
         item(bolt,4,"Cycling wind limit",w.limit()+" km/h sustained or "+(w.limit()*1.5)+" km/h gusts when available.","Change",w::threshold);
         section("Location");
         note("Your provider receives your IP address and coordinates rounded to two decimals. Aster checks location only while open. Hiding weather clears the saved area and forecast.");
@@ -380,6 +387,7 @@ final class Preferences extends Dialog {
         note("Off leaves checks manual. Check daily asks before downloading. Auto-install verifies the signature before asking Android to install the update.");
     }
     void discover(){
+        item(aster,0,"Quick tour","Search, plan your day and choose a home layout.","Start",()->{dismiss();new Tour(a);});
         example("f ext:pdf","Search for PDFs without changing tabs",folder,2);
         example("ai ","Open or resume a conversation  ·  Ctrl+J",ai,3);
         example("pv ","Preview a file inside Aster",file,1);

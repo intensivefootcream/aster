@@ -96,10 +96,14 @@ public class Palette extends Activity {
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         prefs=getSharedPreferences("aster",MODE_PRIVATE);
+        boolean welcome=b==null&&Tour.first(this);
         updates=new Updates(this);controls=new Controls(this);weatherPanel=new Weather(this);organizer=new Organizer(this);agenda=new Agenda(this);
         pinned.addAll(prefs.getStringSet("pinned",Collections.emptySet()));
         colors();
         init(b);
+        if(welcome)panel.post(()->{
+            if(!isFinishing()&&!isDestroyed()&&Intent.ACTION_MAIN.equals(getIntent().getAction())&&raw().isEmpty()&&!inSettings()&&inline==null)new Tour(this);
+        });
     }
     void colors(){
         int mode=prefs.getInt("mode",1);

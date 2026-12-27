@@ -226,7 +226,14 @@ adb shell input text 'lock'
 assert_screen lock 'Enable screen locking'
 start_palette
 adb shell input text 'awake'
-assert_screen awake 'Open Stay Awake'
+if adb shell pm path app.stayawake | grep -q '^package:'; then
+    assert_screen awake 'Open Stay Awake'
+    tap 'Update Stay Awake'
+    assert_screen upgradeGuide 'Download APK'
+    adb shell input keyevent 4
+else
+    assert_screen awake 'Get Stay Awake'
+fi
 start_palette
 adb shell input text 'song'
 assert_screen song 'Send copied link to SongHop'
@@ -256,7 +263,7 @@ if adb shell pm path app.stayawake | grep -q '^package:'; then
     adb shell dumpsys activity activities | grep -m1 'app.stayawake/.MainActivity'
     echo 'Verified Stay Awake launch'
 else
-    assert_screen missingawake 'App unavailable'
+    assert_screen missingawake 'Download APK'
 fi
 adb shell am force-stop app.stayawake
 adb shell am force-stop "$pkg"
