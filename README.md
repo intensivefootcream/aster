@@ -1,0 +1,168 @@
+<p align="center"><img width="100%" src="docs/images/banner.png" alt="Aster. One search bar for DeX."></p>
+
+<p align="center">
+  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download-APK-BCACFF?style=for-the-badge&logo=android&logoColor=171525"></a>
+  <a href="#compatibility"><img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-31304B?style=for-the-badge"></a>
+  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 66 KiB" src="https://img.shields.io/badge/Size-66%20KiB-31304B?style=for-the-badge"></a>
+  <a href="#permissions-and-privacy"><img alt="Local tools work offline" src="https://img.shields.io/badge/Local%20tools-Offline-71DBDF?style=for-the-badge"></a>
+  <a href="https://github.com/intensivefootcream/aster/actions/workflows/android.yml"><img alt="Android build" src="https://github.com/intensivefootcream/aster/actions/workflows/android.yml/badge.svg"></a>
+</p>
+
+**Launch an app, find a document or copy a calculation without leaving your keyboard.**
+
+## The problem
+
+You have a spreadsheet open in [Samsung DeX](https://www.samsung.com/us/support/answer/ANS10002880/). A colleague sends a euro price and a link full of tracking parameters. You want the price in kroner, a short URL and the PDF you saved yesterday. Opening a calculator, a browser and a file manager breaks your train of thought.
+
+## The fix
+
+Open Aster, type `100 EUR to DKK` and press **Enter**. Aster copies the result and closes. Paste it into the spreadsheet. For the link, share it to Aster and review the cleaned address before you copy it.
+
+```mermaid
+flowchart TD
+    A["Type or share text"] --> B{"What matches?"}
+    B --> C["Apps or filenames"]
+    B --> D["Maths, conversion or text"]
+    B --> E["AI or web keyword"]
+    C --> F["Choose a result to open"]
+    D --> G["Preview and copy"]
+    E --> H["Confirm with Send or Open"]
+```
+
+Aster uses a floating Android activity. Android handles focus, dismissal and input. There is no always-on background process, screen reader or draw-over-other-apps permission.
+
+## What makes it different
+
+| Task | Typical single-purpose workflow | Aster |
+| --- | --- | --- |
+| Calculate a price | Open a calculator, then copy | Type `12 x 49,95` and press Enter |
+| Find a file | Browse to a folder | Type a filename in an authorised folder |
+| Clean a URL | Edit the query string manually | Preview which URL will be copied |
+| Repeat a search | Open a site and find its search field | Type a saved keyword and query |
+| Ask a model | Open a chat client | Send one explicit prompt to your provider or use Android Share |
+
+## Screens
+
+These are cropped screenshots from the Android 15 tablet emulator. Window decorations and keyboards vary by device.
+
+| Quick actions | App search |
+| --- | --- |
+| ![Aster command list](docs/images/home.jpg) | ![Applications tab](docs/images/apps.jpg) |
+| **Currency conversion** | **Word and character counts** |
+| ![ECB currency results](docs/images/currency.jpg) | ![Counting text](docs/images/count.jpg) |
+
+## Installation
+
+1. Download **Aster.apk** from the [latest release](https://github.com/intensivefootcream/aster/releases/latest) on your Android device. The APK is signed for updates. Check its SHA-256 against the release notes.
+2. Open it in My Files. If prompted, allow that installer to install unknown apps only for this installation, then revoke the permission. [Samsung Auto Blocker](https://www.samsung.com/us/support/answer/ANS10003636/) and managed-device policies can restrict sideloading.
+3. Launch Aster and pin it to the DeX taskbar where supported. Open the sliders at the top right for **Add Quick Settings tile** (Android 13+) or add it manually in the tile editor.
+4. Optionally select **Set as digital assistant**. This changes your existing assistant. [Android supports an assistant role](https://developer.android.com/reference/android/app/role/RoleManager), but Samsung and your keyboard determine how it is activated. Aster never intercepts a system shortcut globally.
+5. Under **Files**, tap **Add a folder**. Choose a folder you want searched, such as Documents. Repeat for other folders. Use **Refresh rates** to update the bundled snapshot.
+
+## Permissions and privacy
+
+| Access | What it does | Required? |
+| --- | --- | --- |
+| Internet | Fetches the [ECB reference XML](https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml) or sends an AI prompt to the chosen HTTPS endpoint | Declared at install. Both requests are user initiated |
+| [Launcher visibility](https://developer.android.com/guide/topics/manifest/queries-element) | Matches launchable apps in the current profile | Built in, no all-packages permission |
+| [Folder picker](https://developer.android.com/training/data-storage/shared/documents-files) | Retains read access to selected folder trees until you forget them | Optional |
+| Digital assistant, Quick Settings | Additional launch routes | Optional |
+| Clipboard | Reads text when you select Use current clipboard. Writes or clears it only on command | Optional. No background reads |
+
+The filename index stays in memory. Aster scans folder metadata each time the activity starts. A cloud document provider may contact its own servers. Aster does not upload documents, contacts, clipboard history or app lists. It has no analytics, accounts, shared credentials or developer server. Saved snippets, pinned IDs, quicklinks and rates live in private app preferences with backup disabled. Snippets are plain text. Keep passwords elsewhere.
+
+**Clipboard** opens with Ctrl+Shift+V or `clip`. Select **Use current clipboard** to paste, count, clean a URL, prepare an AI prompt or save text. Aster refuses clips marked sensitive by the source app. Apps can omit that flag, so keep secrets out of saved clips. Only text you explicitly save goes into the searchable list. Aster encrypts that list with Android Keystore and retains the most recent 20 distinct clips, up to 8,000 UTF-16 code units each. Use `clip invoice` to search, Enter to copy, or Ctrl+K to inspect and delete a saved clip. Clearing the Android clipboard and clearing saved clips are separate actions.
+
+There is no background clipboard monitor. Aster cannot import Samsung Keyboard’s previous entries. [Android restricts clipboard access](https://developer.android.com/privacy-and-security/risks/secure-clipboard-handling) outside the foreground.
+
+**AI** is optional. In Settings, enter a full HTTPS Chat Completions URL without query parameters, the provider’s exact model ID and a bearer key if needed. The key is encrypted with Android Keystore and bound to that URL. Use only a provider you trust. Your provider sees the submitted prompt and may charge you. Only the current prompt is sent, with no conversation history. The reply remains in memory for the session. Disconnect removes the saved connection. To avoid a key, use **Share prompt** to hand your prompt to another app.
+
+## Usage
+
+| Type or press | Result |
+| --- | --- |
+| `12x4`, `12 × 4`, `(12 + 4) x 3` | Inline calculation |
+| `15% of 240`, `200 + 25%` | 36 and 250 |
+| `sqrt(81)`, `2^8`, `sin(pi/2)` | Scientific maths in radians. A comma or dot is a decimal separator |
+| `€100 to DKK`, `100 USD to TRY` | Dated ECB reference conversion. Use ISO codes for clarity. $ means USD |
+| `10km to miles`, `72 f to c`, `5 ft to cm` | Unit conversion. Gallons are US gallons and data units are decimal |
+| `time Istanbul`, `time New York` | Current time in an IANA zone city |
+| `count Hello world` | Words and Unicode code points with and without whitespace. Joined emoji may count as multiple characters |
+| `upper text`, `lower TEXT` | Copy transformed text |
+| Paste a web URL or use `clean` | Strip known tracking keys, including UTM and click IDs. Some Google redirect links unwrap to their destination |
+| `g`, `gm`, `yt`, `wiki` followed by a space and a query | Google, Maps, YouTube or Wikipedia |
+| `ai` followed by a space and your prompt | Send explicitly or share with another app |
+| **New quicklink** | Create a keyword for a site, e.g. `gh` with `https://github.com/search?q={q}` |
+| Ctrl+Shift+V or `clip` | Use current text or search manually saved clips |
+| **New snippet** | Assign a keyword to reusable copyable text |
+| Tab / Shift+Tab or Ctrl+1–4 | Cycle through or jump to All, Apps, Files and Tools |
+| ↑ / ↓, Enter, Esc | Select, run or dismiss |
+| Ctrl+K or long press | Actions, full result, share, pin or delete a saved item where applicable |
+| Ctrl+P, Ctrl+L, Ctrl+, | Pin, select input or open settings |
+
+The palette supports Midnight, AMOLED black, Light and system appearance. Search for an app by name or initials. The All tab includes filenames after two characters. The Files tab also lists them without a query.
+
+## Troubleshooting
+
+<details><summary>The keyboard shortcut opens Samsung Finder</summary>
+
+Aster handles shortcuts while focused. If your keyboard or One UI offers an app shortcut, assign Aster there. The assistant key may work after you change the default assistant. Otherwise use the taskbar or tile. Restore your previous assistant under Android’s default apps.
+</details>
+
+<details><summary>My file is missing</summary>
+
+Choose the containing folder, then use Rescan folders. Android 11+ restricts the storage root, the Downloads root and some private directories. Try a subfolder. Aster searches filenames, not document contents. Each scan stops at 15,000 entries including directories. A partial index can also mean a provider failed to respond. Use Forget all folders to release access.
+</details>
+
+<details><summary>The currency rate differs from my bank</summary>
+
+The [ECB](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) provides dated reference rates for a limited set of currencies. The panel displays the date used. Refresh manually. Offline results use the last saved snapshot and may be stale. Bank fees and trading spreads are excluded.
+</details>
+
+<details><summary>Is every cleaned URL safe?</summary>
+
+No. Check the hostname and path, especially when unwrapping a redirect. Known signature fields are preserved, but some sites depend on unusual parameters. Aster neither checks the destination for threats nor visits it when cleaning.
+</details>
+
+<details><summary>AI returns an error</summary>
+
+Verify the model ID, key, full endpoint path, quota and server certificate. The endpoint must accept a messages array and return choices[0].message.content as text. Redirects, plain HTTP, streaming and responses over 1 MiB are unsupported.
+</details>
+
+## Release verification
+
+The [signed APK](distribution/Aster.apk) and [checksum](distribution/SHA256SUMS) are also in the distribution directory. The publishing workflow checks the APK signature, package and version, creates the release, then downloads the attachment again and compares the bytes. The private key never goes to the runner.
+
+## Build from source
+
+Use JDK 17, Gradle 8.14.3, Android Gradle Plugin 8.7.3, Android SDK 35 and Build Tools 35.0.0. Android Studio can open this folder. With the SDK and Gradle on your path, run these from the root.
+
+```sh
+sh tests/run.sh
+gradle :app:assembleDebug
+```
+
+The development APK is in `app/build/outputs/apk/debug/`. For a private release use your own keystore with alias `aster`, set `ASTER_STORE` to its absolute path and `ASTER_PASSWORD` to the store and key password, then run `gradle :app:assembleRelease`. Without both variables the release variant is unsigned. Keep keys out of Git. A separately signed build cannot update the official installation.
+
+| Source | Responsibility |
+| --- | --- |
+| `Palette.java` | Window, matching, command routing and keyboard actions |
+| `Engine.java` | Expression parser, units, text, clock, URL handling |
+| `Connections.java` | ECB XML, HTTPS requests and Android Keystore |
+| `Files.java` | Read-only folder walk and filename index |
+| `Tile.java` | Quick Settings launch |
+| `tests/` | Standalone Java checks and emulator smoke tests |
+
+## Compatibility
+
+Android 10+ (API 29). Compiled and targeted against Android 15 (API 35).
+
+The 60 standalone Java checks passed. The Android 15 tablet emulator exercised the home view, calculator, ECB conversion, text counting, sharing a link into Aster, reviewing the cleaned link, keyboard navigation into Apps and Files, and saving and finding an encrypted clipboard entry after a forced restart. These checks use the debug build. The signed release APK was compiled separately with Google Build Tools 35.0.0, checked with apksigner and inspected with aapt2.
+
+The Galaxy Tab S11 Ultra, One UI 8, external monitors, Samsung keyboard mappings, live AI requests and third-party document providers still need physical-device verification. Android controls window placement. Aster cannot globally replace Finder or search other apps’ private data.
+
+## Licence
+
+[MIT](LICENSE) © intensivefootcream
+
+<img src="docs/images/aster-128.png" width="44" alt="Aster">
