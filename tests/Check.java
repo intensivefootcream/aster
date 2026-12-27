@@ -101,6 +101,9 @@ public class Check {
         same("[q, a, follow]",Arrays.toString(c.input("follow")));
         same(true,Conversation.GUIDE.contains("Aster"));
         same(true,Conversation.GUIDE.contains("no tools"));
+        same("[Call Alex, Book tickets, Prepare slides]",Arrays.toString(Command.taskLines("Actions:\n- [ ] Call Alex\n• Book tickets\n1. Prepare slides\n- Call Alex")));
+        same("[Email team]",Arrays.toString(Command.taskLines("# Today\r\n* Email team")));
+        same(0,Command.taskLines("   ").length);
         System.out.println(checks+" checks passed");
     }
 }

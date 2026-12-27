@@ -79,7 +79,7 @@ final class Connections {
         final int status;
         HttpFailure(int status){super("HTTP "+status);this.status=status;}
     }
-    static SecretKey secret() throws Exception {
+    static synchronized SecretKey secret() throws Exception {
         KeyStore ks=KeyStore.getInstance("AndroidKeyStore");
         ks.load(null);
         String alias="aster.ai";

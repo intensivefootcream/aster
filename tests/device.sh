@@ -254,19 +254,18 @@ assert_screen inlineTranslate 'Google Translate'
 adb shell input keyevent 111
 assert_screen backToSearch 'Translate into Danish'
 start_palette
-adb shell input text 'ai%sHello'
-adb shell input keyevent 66
+adb shell input text 'ai%s'
 assert_screen chooser 'Claude'
 tap Claude
 assert_screen mode 'Use web panel in Aster'
 tap 'Use web panel in Aster'
-assert_screen webAction 'open web chat'
+assert_screen webAction 'Open web chat'
 adb shell input keyevent 66
 sleep 5
 adb shell dumpsys activity activities | grep 'topResumedActivity=.*aster/.Palette'
 assert_screen inlineAI 'Retry'
 adb shell input keyevent 111
-assert_screen returnAI 'open web chat'
+assert_screen returnAI 'Open web chat'
 
 # Seed clipboard through normal Copy actions. Aster never polls the clipboard.
 start_palette
@@ -289,3 +288,26 @@ start_palette
 adb shell input text 'translate'
 adb shell input keyevent 66
 assert_screen translateclip 'translate hello'
+
+start_palette
+adb shell input text 'n%sDesign%sreview'
+adb shell input keyevent 66
+assert_screen newnote 'Design review'
+adb shell input text 'Share%sthe%sprototype%swith%sthe%steam'
+tap Save
+assert_screen notes 'Design review'
+adb shell am force-stop "$pkg"
+start_palette
+adb shell input text 'prototype'
+assert_screen searchbody 'Design review'
+start_palette
+adb shell input text 't%sPrepare%sthe%sworkshop'
+adb shell input keyevent 66
+assert_screen newtask 'Completed'
+tap Save
+assert_screen tasks 'Prepare the workshop'
+tap 'Prepare the workshop'
+assert_screen edittask 'Completed'
+tap Completed
+tap Save
+assert_screen taskdone 'Done  ·  Aster'

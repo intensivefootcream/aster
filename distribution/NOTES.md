@@ -1,14 +1,14 @@
-### Aster 1.5 · Chat inside the palette
+### Aster 1.6 · Notes, tasks and chat for Android
 
-Install **Aster.apk** over 1.4 or go to **Settings → Updates → Check now**.
+Install **Aster.apk** over 1.5 or use **Settings → Updates → Check now**.
 
-- Press **Ctrl+J** in Aster or type **ai** and press Enter to open your chat. Type **ai** followed by a question and press Enter to send it immediately with a direct connection.
-- Keep typing in the same conversation. **Enter** sends, **Shift+Enter** adds a line, **Esc** returns to search. **Ctrl+J** brings back the conversation and draft while the palette is open. **New chat** clears it.
-- Read ChatGPT plan replies as they arrive. Copy a reply without closing Aster, paste into a draft, stop, edit or retry. Direct writing actions now lead into chat.
-- The model receives an Aster guide and up to 12 recent exchanges within a 60,000-character message budget. Read the guide under **AI & Translate → How Aster helps**. Aster gives the model no device controls or automatic access to files, clipboard or screen.
+- Type **ai** then **Space** to open chat. Custom aliases for Ask AI work too. Space never sends a message.
+- Type **n Meeting notes** or **t Call Alex** and press Enter. Save with Ctrl+S or Save. Find local notes and tasks by title or content right in search. Use **notes** or **tasks** to browse. Dates do not set alarms.
+- In chat, use **+** to pick a note or task. Use **Save** under a reply to add or update an item. Select individual tasks from a reply before adding them. Typed **extract** replaces the old **tasks** writing shortcut.
+- Use **organizer** for available connections. Google Tasks and Microsoft To Do can connect to one list at a time with user-owned setup. Samsung Reminder can use a synced Microsoft list on supported devices. Samsung Notes and Keep sharing creates independent copies. Aster has no access to their private databases.
 
-Native conversation requires a connected ChatGPT plan or compatible personal API connection. Provider limits, data policies and charges can apply. Web mode opens the provider’s own chat and requires pasting. Live account access and physical Samsung DeX behaviour remain unverified.
+Read the [connection guide](https://github.com/intensivefootcream/aster/blob/main/docs/Connections.md). Local data stays encrypted on your device. Export important notes before uninstalling. Live account access, third-party sharing destinations and Samsung hardware have not been verified.
 
 **APK SHA-256**
 
-`155cef7e69567a3a5f0d884a2a3eabbac07d6230cd379893eade7682b5f850b5`
+`77a4a6d27cfd08fd7980270edff5a1e61fcd032f402cfd3d41947cd0e600f427`

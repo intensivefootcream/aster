@@ -46,7 +46,7 @@ public class ChatTest extends Instrumentation {
             JSONObject api=d.payload(false),plan=d.payload(true);
             JSONArray list=api.getJSONArray("messages"),in=plan.getJSONArray("input");
             check(!plan.getBoolean("store")&&plan.getBoolean("stream"),"Responses flags");
-            check(plan.getString("instructions").contains("Samsung DeX"),"Aster guide");
+            check(plan.getString("instructions").contains("Android command palette"),"Aster guide");
             check(list.getJSONObject(0).getString("role").equals("system")&&list.getJSONObject(0).getString("content").equals(Conversation.GUIDE),"system");
             for(int j=0;j<in.length();j++)check(in.getJSONObject(j).toString().equals(list.getJSONObject(j+1).toString()),"same turns");
             int n=count.incrementAndGet();
@@ -81,9 +81,21 @@ public class ChatTest extends Instrumentation {
         ui(()->{
             chat.transport=this::simulate;
             a.prefs.edit().putString("url","https://example.invalid/chat/completions").putString("model","Test conversation").apply();
-            a.set("ai");a.activate();
+            a.set("ai");key(KeyEvent.KEYCODE_SPACE,0);
+            check(chat.page!=null&&a.raw().isEmpty(),"Space opens chat");
+            key(KeyEvent.KEYCODE_ESCAPE,0);
+            a.prefs.edit().putString("alias:tool:Ask AI","ask").apply();
+            a.set("ask");a.query.append(" ");
+            check(chat.page!=null&&a.raw().isEmpty(),"IME and custom AI alias");
             check(chat.page!=null&&chat.input.hasFocus()&&count.get()==0,"Empty chat");
         });
+        Book.Item g=CloudTasks.parse(1,new JSONObject().put("id","abc").put("title","Call").put("due","2027-01-02T00:00:00Z").put("status","completed"));
+        check(g.done&&g.date.equals("2027-01-02"),"Google task");
+        JSONObject delta=CloudTasks.patch(g,g.values("Call","",g.date,false));
+        check(delta.length()==1&&delta.getString("status").equals("needsAction"),"Reopen without overwriting fields");
+        Book.Item ms=CloudTasks.parse(2,new JSONObject().put("id","d").put("title","Book").put("body",new JSONObject().put("content","notes")));
+        JSONObject update=CloudTasks.patch(ms,ms.values("Book","notes","2027-01-02",true));
+        check(update.getJSONObject("dueDateTime").getString("timeZone").equals("UTC")&&update.getString("status").equals("completed")&&!update.has("body"),"To Do patch");
         photo("chatHome");
         ui(()->{
             key(KeyEvent.KEYCODE_ESCAPE,0);
@@ -118,6 +130,23 @@ public class ChatTest extends Instrumentation {
             check(chat.active==null&&chat.history.turns.size()==3,"stop");
             a.prefs.edit().putString("model","Changed").apply();
             check(!chat.used()&&a.inline==null,"context isolation");
+            try{
+                Book b=a.organizer.book;
+                Book.Item t=Book.Item.fresh(false,"Weekly review\nOrder a sample");
+                b.change(null,java.util.Collections.singletonList(t));
+                check(!b.loaded.contains("Weekly review"),"Encrypted storage");
+                Book b2=new Book(a);
+                check(b2.items.get(0).matches("sample"),"Body search after reload");
+                b.change(b.items.get(0),java.util.Collections.singletonList(b.items.get(0).values("Plan","Changed","",false)));
+                check(new Book(a).items.get(0).body.equals("Changed"),"Save edits");
+                boolean stale=false;
+                try{b2.change(null,java.util.Collections.singletonList(t));}catch(Exception e){stale=true;}
+                check(stale,"Reject stale writes");
+                a.set("notes plan");a.activate();
+            }catch(Exception e){throw new AssertionError(e);}
+        });
+        photo("noteEdit");
+        ui(()->{
             a.finish();
         });
         check(problem==null,"payload");

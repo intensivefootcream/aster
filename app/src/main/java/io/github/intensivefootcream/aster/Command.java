@@ -57,4 +57,12 @@ final class Command {
         }
         return null;
     }
+    static String[] taskLines(String text){
+        LinkedHashSet<String> out=new LinkedHashSet<>();
+        for(String raw:text.split("\\r?\\n")){
+            String line=raw.trim().replaceFirst("^(?:[-*•] |[0-9]+[.)] +)?(?:\\[[ xX]\\] *)?","").trim();
+            if(!line.isEmpty()&&!line.startsWith("#")&&!line.endsWith(":"))out.add(line);
+        }
+        return out.toArray(new String[0]);
+    }
 }

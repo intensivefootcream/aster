@@ -6,7 +6,7 @@ pkg=io.github.intensivefootcream.aster
 adb install app/build/outputs/apk/debug/app-debug.apk
 adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell am instrument -w "$pkg.test/$pkg.ChatTest" | tee chat-test.log
-for image in chatHome chat;do
+for image in chatHome chat noteEdit;do
     adb exec-out run-as "$pkg" cat "files/$image.png" > "screens/$image.png"
     test -s "screens/$image.png"
 done

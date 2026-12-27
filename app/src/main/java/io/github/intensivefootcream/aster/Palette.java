@@ -23,7 +23,7 @@ import static io.github.intensivefootcream.aster.R.drawable.*;
 public class Palette extends Activity {
     SharedPreferences prefs;
     Updates updates;
-    Controls controls;
+    Controls controls; Organizer organizer; boolean filling;
     FrameLayout host; Inline inline; Preview preview; int windowWidth;
     LinearLayout panel,tabs,foot;
     EditText query;
@@ -51,7 +51,7 @@ public class Palette extends Activity {
         String name,sub,action,id="",value="",prefix="";
         int icon,hue,rank;
         Runnable run;
-        ResolveInfo info; Files.Doc doc; int swatch;
+        Book.Item entry; ResolveInfo info; Files.Doc doc; int swatch;
         boolean hero;
         Row(String n,String s,String a,int icon,int hue,Runnable r){
             name=n;sub=s;action=a;this.icon=icon;this.hue=hue;run=r;
@@ -94,7 +94,7 @@ public class Palette extends Activity {
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         prefs=getSharedPreferences("aster",MODE_PRIVATE);
-        updates=new Updates(this);controls=new Controls(this);
+        updates=new Updates(this);controls=new Controls(this);organizer=new Organizer(this);
         pinned.addAll(prefs.getStringSet("pinned",Collections.emptySet()));
         colors();
         init(b);
@@ -163,7 +163,11 @@ public class Palette extends Activity {
         query.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int a,int b,int c){}
             public void onTextChanged(CharSequence s,int a,int b,int c){}
-            public void afterTextChanged(Editable s){if(preview!=null)preview.close();focus=0;update();list.setSelection(0);}
+            public void afterTextChanged(Editable s){
+                if(!filling&&s.length()>1&&s.charAt(s.length()-1)==' '&&aiSpace(s.toString().substring(0,s.length()-1))){
+                    openAlias();return;
+                }
+                if(preview!=null)preview.close();focus=0;update();list.setSelection(0);}
         });
         // Preserve the full list when a physical keyboard is present. A tap can still open the IME.
         keyboardMode();
@@ -244,20 +248,39 @@ public class Palette extends Activity {
             TextView t=label("Tab to switch",12,muted,false);t.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
             tabs.addView(t,lp(0,44,1));gap(tabs,7);
         }
-        query.setHint(new String[]{narrow?"Search or calculate…":"Search apps, files or type a command…","Search apps…","Search by filename…","Find a tool…"}[filter]);
+        query.setHint(new String[]{narrow?"Search or calculate…":"Search apps, files, notes and tasks…","Search apps…","Search by filename…","Find a tool…"}[filter]);
     }
     void choose(int f){if(preview!=null)preview.close();filter=f;focus=0;drawTabs();update();list.setSelection(0);query.requestFocus();}
-    void set(String s){choose(0);query.setText(s);query.setSelection(query.length());query.requestFocus();}
+    boolean aiSpace(String word){
+        return (filter==0||filter==3)&&inline==null&&query.hasFocus()&&!word.isEmpty()&&
+            (word.equalsIgnoreCase("ai")||word.equalsIgnoreCase(prefs.getString("alias:tool:Ask AI","")));
+    }
+    void openAlias(){
+        set(chat.direct()?"":"ai");chat.open("",false);
+    }
+    void set(String s){
+        filling=true;
+        try{choose(0);query.setText(s);query.setSelection(query.length());query.requestFocus();}finally{filling=false;}
+    }
     String raw(){return query.getText().toString();}
     void incoming(Intent it){
         String action=it.getAction();
         CharSequence t=null;
-        if(Intent.ACTION_SEND.equals(action))t=it.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        if(Intent.ACTION_SEND.equals(action)){
+            t=it.getCharSequenceExtra(Intent.EXTRA_TEXT);
+            Object stream=it.getParcelableExtra(Intent.EXTRA_STREAM);
+            if(stream instanceof Uri&&"text/plain".equals(it.getType())){
+                Uri uri=(Uri)stream;
+                if("content".equals(uri.getScheme())&&checkUriPermission(uri,android.os.Process.myPid(),android.os.Process.myUid(),Intent.FLAG_GRANT_READ_URI_PERMISSION)==PackageManager.PERMISSION_GRANTED){
+                    organizer.importText(uri);return;
+                }
+            }
+        }
         if(Intent.ACTION_PROCESS_TEXT.equals(action))t=it.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT);
         String s=t==null?"":t.toString();set(s.isEmpty()||Engine.web(s.trim())?s.trim():"count "+s);
     }
     @Override protected void onNewIntent(Intent i){super.onNewIntent(i);if(inline!=null)inline.close();if(inSettings())preferences.dismiss();setIntent(i);incoming(i);}
-    @Override public void onDestroy(){if(preview!=null)preview.detach();if(inline!=null)inline.close();chat.reset();prefs.unregisterOnSharedPreferenceChangeListener(observer);if(inSettings())preferences.dismiss();pool.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
+    @Override public void onDestroy(){if(preview!=null)preview.detach();if(inline!=null)inline.close();organizer.cloud.generation++;chat.reset();prefs.unregisterOnSharedPreferenceChangeListener(observer);if(inSettings())preferences.dismiss();pool.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
     @Override public void onBackPressed(){if(preview!=null)preview.close();else if(inline!=null)inline.close();else super.onBackPressed();}
     @Override public boolean dispatchKeyEvent(KeyEvent e){
         if(e.getAction()!=KeyEvent.ACTION_DOWN)return super.dispatchKeyEvent(e);
@@ -268,6 +291,9 @@ public class Palette extends Activity {
             if(chat.input!=null&&chat.input.hasFocus()&&chat.handleEnter(k,e))return true;
             if(chat.page!=null&&e.isCtrlPressed()&&k==KeyEvent.KEYCODE_N){if(e.getRepeatCount()==0)chat.newChat();return true;}
             return super.dispatchKeyEvent(e);
+        }
+        if(k==KeyEvent.KEYCODE_SPACE&&e.hasNoModifiers()&&query.getSelectionStart()==query.length()&&aiSpace(raw())){
+            if(e.getRepeatCount()==0)openAlias();return true;
         }
         if(e.isCtrlPressed()) {
             if(k>=KeyEvent.KEYCODE_1 && k<=KeyEvent.KEYCODE_4){choose(k-KeyEvent.KEYCODE_1);return true;}
@@ -478,6 +504,8 @@ public class Palette extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==81){if(result==RESULT_OK)organizer.cloud.google(data);return;}
+        if(request==82){if(result==RESULT_OK&&data!=null)organizer.importText(data.getData());return;}
         if(request==73){
             if(result==RESULT_OK&&data!=null){toast("Stay Awake  ·  "+data.getStringExtra("message"));finish();}
             else toast("Stay Awake did not accept the request");
@@ -529,6 +557,7 @@ public class Palette extends Activity {
     }
     @Override protected void onResume(){
         super.onResume();
+        if(organizer!=null)organizer.book.read();
         if(prefs==null)return;
         if(!lastScope.equals(Files.scope(this)) || (index!=null&&SystemClock.elapsedRealtime()-index.finished>=300000L))scan();
         if(RatesJob.due(prefs))refresh(false);
@@ -589,6 +618,8 @@ public class Palette extends Activity {
             m.put("View text",()->show("Clipboard",v));
             m.put("Google Translate",()->set("translate "+v));
             m.put("AI actions",()->Extras.writing(this,v));
+            m.put("Save as note",()->organizer.edit(null,Book.Item.fresh(false,v)));
+            m.put("Create task",()->organizer.edit(null,Book.Item.fresh(true,v)));
             menu("Clipboard   /   "+Engine.count(v),m);
         }catch(RuntimeException e){toast("Cannot read the clipboard here");}
     }
@@ -670,7 +701,7 @@ public class Palette extends Activity {
         commands.add(new Row("Clipboard","Use current text or search saved clips  ·  Ctrl Shift V","Open",copy,1,()->set("clip")).id("clipboard"));
         tool("Convert units","10 km to miles   ·   72 f to c",money,0,"unit ");
         tool("World clock","time Istanbul   ·   time New York",clock,1,"time ");
-        Extras.commands(this);controls.menu();
+        organizer.commands();Extras.commands(this);controls.menu();
         tool("Uppercase","Transform text",text,2,"upper ");
         tool("Lowercase","Transform text",text,3,"lower ");
         tool("Search the web","g for Google   ·   yt for YouTube   ·   gm for Maps",globe,5,"g ");
@@ -763,6 +794,7 @@ public class Palette extends Activity {
         rows.add(new Row("Open in browser",Uri.parse(cleaned).getHost(),"Open",globe,2,()->open(cleaned)));
     }
     void textActions(String value){
+        organizer.link(value);
         rows.add(new Row("Google Translate","Review text and choose a language","Review",globe,2,()->set("translate "+value)));
         rows.add(new Row("AI actions","Summarise, rewrite, reply, extract tasks or explain","Choose",ai,3,()->Extras.writing(this,value)));
     }
@@ -780,6 +812,7 @@ public class Palette extends Activity {
             return true;
         }
         if(s.equalsIgnoreCase("ai")){aiRows("");return true;}
+        if(!links.containsKey(Command.key(input))&&!prefs.contains("snip:"+Command.key(input))&&organizer.handle(input))return true;
         if(Extras.handle(this,input,cmd,rest))return true;
         if(links.containsKey(cmd)){
             String pattern=links.get(cmd);
@@ -858,6 +891,7 @@ public class Palette extends Activity {
                 if(r.id.equals("tool:Ask AI") && q.equals("ai"))r.rank=0;
             }
             hits.removeIf(r->r.rank==99);
+            if(scope==0&&q.length()>=2)organizer.matches(hits,q,0,0);
             if(scope==2||scope==0&&q.length()>=2){
                 fileRows(hits,q,scope==2,cmd.equals("preview"));
             }
@@ -910,6 +944,14 @@ public class Palette extends Activity {
         if(r.id.equals("saved-clip")){clipMenu(r.value);return;}
         LinkedHashMap<String,Runnable> menu=new LinkedHashMap<>();
         menu.put(r.action+"    ↵",r.run);
+        if(r.entry!=null){
+            Book.Item t=r.entry;
+            if(t.task&&t.source==0)menu.put(t.done?"Reopen task":"Mark complete",()->organizer.commit(t,Collections.singletonList(t.values(t.title,t.body,t.date,!t.done))));
+            menu.put("Share a copy…",()->organizer.share(t.plain()));
+            menu.put("Ask AI about this",()->organizer.attach(t,""));
+            if(!t.task)menu.put("Turn note into tasks",()->organizer.attach(t,"List one task per line. Include only stated owners and dates."));
+            if(t.source==0)menu.put("Delete",()->confirm("Delete from Aster?",()->organizer.commit(t,Collections.emptyList())));
+        }
         if(!r.value.isEmpty()){menu.put("View full text",()->show("Result",r.value));menu.put("Share…",()->share(r.value));menu.put("Google Translate",()->set("translate "+r.value));menu.put("AI actions",()->Extras.writing(this,r.value));}
         if(r.doc!=null){
             menu.put("Preview    Ctrl+Enter",()->Preview.show(this,r.doc));
@@ -962,7 +1004,7 @@ public class Palette extends Activity {
         });
     }
     void help(){
-        show("Keyboard and commands","↑ ↓   Select a result\nEnter   Run or copy\nTab   Switch category\nCtrl 1–4   Jump to category\nCtrl L   Select input\nCtrl Shift V   Clipboard\nCtrl P   Pin or unpin\nCtrl K   Actions (or long press)\nCtrl+J   Open or resume AI chat\nCtrl+Enter   Preview selected file\nf name   Files   ·   pv name   Preview\nvol 40   ·   song   ·   awake   ·   lock\naliases   List typed commands\nCtrl ,   Settings\nEsc   Dismiss\n\n12 x (9 + 1)    ·    240 + 15%\nsqrt(81)    ·    sin(pi/2) in radians\n10 km to miles    ·    100 EUR to DKK\ntime Istanbul    ·    count hello\nclean https://example.com/?utm_source=chat\nupper text    ·    lower text\nai your prompt\ng, gm, yt or wiki followed by a search\n\ntr da Good morning   ·   tasks paste notes here\ncase weekly update   ·   today + 3 weeks\n\nUse Permissions to check storage and assistant access. ECB rates refresh automatically by default. Enter sends an ai question to your connected provider.");
+        show("Keyboard and commands","↑ ↓   Select a result\nEnter   Run or copy\nTab   Switch category\nCtrl 1–4   Jump to category\nCtrl L   Select input\nCtrl Shift V   Clipboard\nCtrl P   Pin or unpin\nCtrl K   Actions (or long press)\nai + Space   Start chat\nCtrl+J   Open or resume AI chat\nn title   New note   ·   t title   New task\nnotes / tasks   Search your items\nCtrl+Enter   Preview selected file\nf name   Files   ·   pv name   Preview\nvol 40   ·   song   ·   awake   ·   lock\naliases   List typed commands\nCtrl ,   Settings\nEsc   Dismiss\n\n12 x (9 + 1)    ·    240 + 15%\nsqrt(81)    ·    sin(pi/2) in radians\n10 km to miles    ·    100 EUR to DKK\ntime Istanbul    ·    count hello\nclean https://example.com/?utm_source=chat\nupper text    ·    lower text\nai your prompt\ng, gm, yt or wiki followed by a search\n\ntr da Good morning   ·   extract paste notes here\ncase weekly update   ·   today + 3 weeks\n\nUse Permissions to check storage and assistant access. ECB rates refresh automatically by default. Enter sends an ai question to your connected provider.");
     }
     LinearLayout form(String tip){
         LinearLayout l=bar(true);l.setPadding(dp(22),dp(12),dp(22),dp(6));

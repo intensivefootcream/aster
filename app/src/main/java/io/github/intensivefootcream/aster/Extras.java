@@ -10,16 +10,16 @@ import static io.github.intensivefootcream.aster.R.drawable.*;
 final class Extras {
     static final String[] codes={"en","da","tr","de","fr","es","it","nl","sv","no","fi","pl","pt","ar","ku","el","uk","ru","ja","ko","zh-CN","hi","ro","hu","cs","fa","id","vi","th","he"};
     static final String[] labels={"English","Danish","Turkish","German","French","Spanish","Italian","Dutch","Swedish","Norwegian","Finnish","Polish","Portuguese","Arabic","Kurdish (Kurmanji)","Greek","Ukrainian","Russian","Japanese","Korean","Chinese (Simplified)","Hindi","Romanian","Hungarian","Czech","Persian","Indonesian","Vietnamese","Thai","Hebrew"};
-    static final String[] keys={"summary","rewrite","reply","tasks","explain"};
+    static final String[] keys={"summary","rewrite","reply","extract","explain"};
     static final String[] titles={"Summarise","Improve writing","Draft a reply","Extract tasks","Explain simply"};
     static final String[] prompts={
         "Summarise the supplied text in up to five short bullets. Keep the main decision and any deadlines. Do not invent details.",
         "Rewrite the supplied text for clarity and brevity. Keep the language, meaning, names and numbers. Return just the revised text.",
         "Draft a concise professional reply to the message below in its original language. Do not invent commitments, availability or facts.",
-        "Extract action items, owners and deadlines from the supplied text. Mark missing information as unspecified. Separate decisions from open questions.",
+        "List action items from the supplied text, one per line with no headings. Include owners and deadlines only if stated.",
         "Explain the supplied text in plain language. Define technical terms and include one short example."};
     static boolean reserved(String s){
-        return Command.names.containsKey(s)||Arrays.asList(keys).contains(s)||Arrays.asList("clip","clipboard","ai","clean","count","time","fx","unit","lower","upper","tr","translate","case","encode","decode","today","tomorrow","yesterday").contains(s);
+        return Organizer.words.contains(s)||Command.names.containsKey(s)||Arrays.asList(keys).contains(s)||Arrays.asList("clip","clipboard","ai","clean","count","time","fx","unit","lower","upper","tr","translate","case","encode","decode","today","tomorrow","yesterday").contains(s);
     }
     static String language(String code){int i=Arrays.asList(codes).indexOf(code);return i<0?code:labels[i];}
     static void languages(Palette a){

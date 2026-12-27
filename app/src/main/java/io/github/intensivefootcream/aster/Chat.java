@@ -100,8 +100,8 @@ final class Chat {
         LinearLayout.LayoutParams cp=a.lp(MATCH_PARENT,WRAP_CONTENT,0);
         cp.setMargins(a.dp(14),a.dp(5),a.dp(14),0);
         box.addView(composer,cp);
-        ImageView paste=a.glyph(R.drawable.copy,a.accent,11);
-        a.click(paste,"Paste clipboard into chat",()->insert(a.clipText()));
+        ImageView paste=a.glyph(R.drawable.plus,a.accent,10);
+        a.click(paste,"Add a note, task or clipboard text",a.organizer::chatMenu);
         composer.addView(paste,a.lp(40,44,0));
         input=new EditText(a);
         input.setBackground(null);input.setTextSize(16);input.setTextColor(a.fg);input.setHintTextColor(a.muted);
@@ -142,7 +142,7 @@ final class Chat {
         LinearLayout l=a.bar(false);l.setBackground(a.bg(a.tint(a.fg,10),12,a.edge));l.setPadding(a.dp(11),0,a.dp(14),0);
         l.addView(a.glyph(icon,a.color(hue),3),a.lp(26,26,0));a.gap(l,10);
         l.addView(a.label(title,15,a.fg,true),a.lp(0,48,1));l.addView(a.label("›",20,a.muted,false));
-        a.click(l,title,()->insert(prompt));thread.addView(l,a.lp(MATCH_PARENT,48,0));a.gap(thread,6);
+        a.click(l,title,()->{if(icon==R.drawable.clock&&!a.organizer.book.items.isEmpty()&&a.organizer.book.items.stream().anyMatch(t->!t.task))a.organizer.extract();else insert(prompt);});thread.addView(l,a.lp(MATCH_PARENT,48,0));a.gap(thread,6);
     }
     void user(String s){
         for(int i=0;i<Extras.keys.length;i++){
@@ -160,6 +160,8 @@ final class Chat {
         head.addView(a.glyph(R.drawable.ai,a.accent,1),a.lp(20,20,0));a.gap(head,7);
         head.addView(a.label(Providers.label(a),14,a.accent,true),a.lp(0,38,1));
         if(!live){
+            TextView save=page.button("Save",()->a.organizer.saveReply(s));
+            save.setContentDescription("Save reply as note or tasks");head.addView(save,a.lp(68,39,0));a.gap(head,6);
             TextView copy=page.button("Copy",()->{
                 a.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Aster",s));
                 if(android.os.Build.VERSION.SDK_INT<33)a.toast("Copied");
@@ -214,6 +216,7 @@ final class Chat {
         String s=a.val(input);
         if(s.isEmpty()){focus();return;}
         if(s.length()>Conversation.LIMIT){a.toast("Use up to 60,000 characters");return;}
+        if(a.organizer.findInChat(s))return;
         input.setText("");draft="";start(s);focus();
     }
     void stop(){
