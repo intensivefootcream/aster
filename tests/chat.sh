@@ -30,6 +30,7 @@ check_welcome(){
 check_welcome 'Start typing'
 adb exec-out screencap -p > screens/welcome.png
 adb shell input keyevent 4
+check_welcome 'Calculator'
 adb shell am force-stop "$pkg"
 adb shell am start -W -n "$pkg/.Palette" -a android.intent.action.MAIN -c android.intent.category.LAUNCHER
 check_welcome 'Calculator'

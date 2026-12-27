@@ -17,22 +17,28 @@ final class Tour {
         // Initialise before setup writes defaults. A first share or assistant
         // invocation leaves the guide pending for the first ordinary launch.
         if(!a.prefs.contains("tourSeen")){
-            boolean existing=!a.prefs.getAll().isEmpty();
+            // Older versions initialise the rate date on their first run. A
+            // tile or other system component can write unrelated values sooner.
+            boolean existing=a.prefs.contains("ecbDate");
             a.prefs.edit().putBoolean("tourSeen",existing).apply();
         }
         return Intent.ACTION_MAIN.equals(a.getIntent().getAction())&&!a.prefs.getBoolean("tourSeen",false);
     }
     Tour(Palette a){
         this.a=a;
-        a.prefs.edit().putBoolean("tourSeen",true).apply();
+        a.tour=this;
         body=a.bar(true);body.setPadding(a.dp(21),a.dp(12),a.dp(21),a.dp(19));
         dialog=a.organizer.card("Welcome to Aster",body);
+        dialog.setOnDismissListener(d->{if(a.tour==this)a.tour=null;});
+        dialog.setOnCancelListener(d->seen());
         dialog.setOnKeyListener((d,key,e)->{
-            if(key==KeyEvent.KEYCODE_ESCAPE){if(e.getAction()==KeyEvent.ACTION_UP)dialog.dismiss();return true;}
+            if(key==KeyEvent.KEYCODE_ESCAPE){if(e.getAction()==KeyEvent.ACTION_UP)finish();return true;}
             return false;
         });
         draw();
     }
+    void seen(){a.prefs.edit().putBoolean("tourSeen",true).apply();}
+    void finish(){seen();dialog.dismiss();}
     void example(int icon,int hue,String query,String result){
         LinearLayout row=a.bar(false);
         row.setPadding(a.dp(12),a.dp(10),a.dp(12),a.dp(10));
@@ -81,10 +87,10 @@ final class Tour {
             buttons.addView(a.organizer.button("Back",false,()->{page--;draw();}),a.lp(0,46,1));a.gap(buttons,7);
         }
         if(page<2){
-            buttons.addView(a.organizer.button("Skip",false,dialog::dismiss),a.lp(0,46,1));a.gap(buttons,7);
+            buttons.addView(a.organizer.button("Skip",false,this::finish),a.lp(0,46,1));a.gap(buttons,7);
         }
         TextView next=a.organizer.button(page==2?"Start searching":"Next",true,()->{
-            if(page==2)dialog.dismiss();else{page++;draw();}
+            if(page==2)finish();else{page++;draw();}
         });
         buttons.addView(next,a.lp(0,46,page==2?1.8f:1.2f));
         body.addView(buttons);
