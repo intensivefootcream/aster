@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download-APK-BCACFF?style=for-the-badge&logo=android&logoColor=171525"></a>
   <a href="#compatibility"><img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-31304B?style=for-the-badge"></a>
-  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 134 KiB" src="https://img.shields.io/badge/Size-134%20KiB-31304B?style=for-the-badge"></a>
+  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 138 KiB" src="https://img.shields.io/badge/Size-138%20KiB-31304B?style=for-the-badge"></a>
   <a href="#permissions-and-privacy"><img alt="Local tools work offline" src="https://img.shields.io/badge/Local%20tools-Offline-71DBDF?style=for-the-badge"></a>
   <a href="https://github.com/intensivefootcream/aster/actions/workflows/android.yml"><img alt="Android build" src="https://github.com/intensivefootcream/aster/actions/workflows/android.yml/badge.svg"></a>
 </p>
@@ -45,7 +45,11 @@ Aster uses a floating Android activity. Android handles focus, dismissal and inp
 
 ## Screens
 
-These are cropped screenshots from Aster 1.2 and 1.3 on the Android 15 tablet emulator. Window decorations and keyboards vary by device.
+![Aster 1.4 showing a file preview to the right of the search results](docs/images/preview.jpg)
+
+**Preview files in place.** Select a document and press **Ctrl+Enter**. Keep the pane open and use **↑ ↓** to compare files. Press **Esc** to return to the search.
+
+These screenshots come from Aster 1.2–1.4 on an Android 15 tablet emulator. The example documents contain synthetic text. Window decorations and keyboards vary by device.
 
 | Quick actions | App search |
 | --- | --- |
@@ -98,11 +102,13 @@ Checks use the [GitHub Releases API](https://docs.github.com/en/rest/releases/re
 | [Device administrator](https://developer.android.com/reference/android/app/admin/DevicePolicyManager#lockNow()) | Requests only the force-lock policy. May require a PIN, pattern or password to unlock | Optional. Disable in Settings → Permissions before uninstalling |
 | [SongHop](https://github.com/intensivefootcream/songhop) and [Stay Awake](https://github.com/intensivefootcream/stay-awake) | Recognises both named packages. Send a selected music link or open the Stay Awake controls | Optional. Install separately |
 | Digital assistant, Quick Settings | Additional launch routes | Optional |
-| Clipboard | Reads text on Use current clipboard or the song command. Writes or clears it only on command | Optional. No background reads |
+| Clipboard | Reads text on Use current clipboard or when you run Clean link, Translate or SongHop without an argument. Writes or clears it only on command | Optional. No background reads |
 
 The filename index stays in memory. Aster reuses it for up to five minutes between visits and checks for access changes on return. Use **File search → Rescan files** for immediate changes. Aster skips Android/data and Android/obb on shared volumes. A cloud document provider may contact its own servers. Aster does not upload documents, contacts, clipboard history or app lists. It has no analytics, accounts, shared credentials or developer server. Saved snippets, pinned IDs, quicklinks and rates live in private app preferences with backup disabled. Snippets are plain text. Keep passwords elsewhere.
 
 **Clipboard** opens with Ctrl+Shift+V or `clip`. Select **Use current clipboard** to paste, count, clean a URL, prepare an AI prompt or save text. Aster refuses clips marked sensitive by the source app. Apps can omit that flag, so keep secrets out of saved clips. Only text you explicitly save goes into the searchable list. Aster encrypts that list with Android Keystore and retains the most recent 20 distinct clips, up to 8,000 UTF-16 code units each. Use `clip invoice` to search, Enter to copy, or Ctrl+K to inspect and delete a saved clip. Clearing the Android clipboard and clearing saved clips are separate actions.
+
+**Use a fresh copy.** Copy a message that contains a URL, open Aster and type `clean`. Press Enter to review the first web link without trackers, then Enter to copy it. For translation, copy a passage of up to 5,000 characters and run `translate` for the default language or `tr da` for Danish. The first Enter reads the text. Review or edit it before pressing Enter again to send it to Google. You can also tap **Clean link** or **Google Translate** to load the clipboard.
 
 There is no background clipboard monitor. Aster cannot import Samsung Keyboard’s previous entries. [Android restricts clipboard access](https://developer.android.com/privacy-and-security/risks/secure-clipboard-handling) outside the foreground.
 
@@ -127,7 +133,9 @@ Try `tasks Ana will confirm the budget on Thursday`. Read and edit your prompt, 
 | --- | --- |
 | `aliases` | Explore built-in command shortcuts |
 | `f budget`, `files ext:pdf plan` | Search files directly from All. Try `find` or `file` too |
-| `pv invoice`, Ctrl+Space | Preview a file, or preview the current selection |
+| `pv invoice`, Ctrl+Enter | Press Enter on a preview result or Ctrl+Enter on any selected file |
+| `clean`, `clean link` | Read a copied URL and review the cleaned address |
+| `translate`, `tr da` | Review clipboard text for translation into the default language or Danish |
 | `a maps`, `app settings` | Search installed apps only |
 | `vol 40`, `v +10`, `volume down` | Adjust media to the nearest supported level |
 | `mute`, `unmute` | Mute or restore media without changing ringer volume |
@@ -138,7 +146,9 @@ Try `tasks Ana will confirm the budget on Thursday`. Read and edit your prompt, 
 
 **Your own aliases.** Select an app or tool in All, press Ctrl+K and choose Set alias. Assign `docs` to Search files and type `docs contract` directly. Prefix commands such as Count text also accept a custom alias with arguments. Review saved keywords under Settings → Shortcuts.
 
-**File previews.** Results show an extension or MIME type and size, when supplied. Text previews show up to 12 KiB, images and videos use thumbnails, PDFs use an isolated first-page renderer. Other formats can be opened in an external viewer. Some providers cannot supply a thumbnail or seekable file.
+**File previews.** Click **Preview** or press **Ctrl+Enter**. In windows at least 770 dp wide, Aster expands to the right and shifts left only as needed to fit. In narrower windows, the preview takes the place of the results. Use **Page Up** and **Page Down** to scroll, **↑ ↓** to move between files and **Esc** to close the pane. **Open file** launches the system viewer.
+
+Results show an extension or MIME type and size, when supplied. Text previews show up to 12 KiB, images and videos use thumbnails, PDFs use an isolated first-page renderer. Other formats can be opened in an external viewer. Some providers cannot supply a thumbnail or seekable file.
 
 **Stay Awake.** The released 1.2 app does not expose a public toggle. Use `awake`, press Enter and tap the switch in Stay Awake. The [compatible 1.3 source](https://github.com/intensivefootcream/stay-awake/commit/7d49265c1dee12b5fc51b68bcf42ba4ff1de5a18) accepts `awake 30`, `awake toggle`, `awake off` and `awake status` from the official Aster signer. Installing an update over 1.2 requires the original Stay Awake signing key. No replacement app is required for the manual route.
 
@@ -180,6 +190,11 @@ The palette supports Midnight, AMOLED black, Light and system appearance. Search
 Aster handles shortcuts while focused. If your keyboard or One UI offers an app shortcut, assign Aster there. The assistant key may work after you change the default assistant. Otherwise use the taskbar or tile. Restore your previous assistant under Android’s default apps.
 </details>
 
+<details><summary>The preview is black on my external display</summary>
+
+Aster blocks screenshots and display on non-secure screens while a file preview is open. If you trust the display and are comfortable allowing captures, switch off **Settings → File search → Protect previews**. Turn it back on for sensitive documents.
+</details>
+
 <details><summary>My file is missing</summary>
 
 Android blocks the [folder picker](https://developer.android.com/training/data-storage/shared/documents-files) from selecting the internal storage root, Downloads root and some SD card roots. If you see “Can’t use this folder”, return to **Permissions → All files access** for broad search, or choose a permitted subfolder. Check **File search** for mounted volumes and use **Rescan files**. Aster searches filenames. The Files list shows the first 200 matches. Narrow your query for more specific results. A partial index means a provider, directory or memory limit interrupted the scan.
@@ -195,6 +210,11 @@ The [ECB](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_referen
 No. Check the hostname and path, especially when unwrapping a redirect. Known signature fields are preserved, but some sites depend on unusual parameters. Aster neither checks the destination for threats nor visits it when cleaning.
 </details>
 
+<details><summary>ChatGPT sign-in worked but the model picker failed</summary>
+
+Version 1.3 omitted the authorisation header when fetching models. Install 1.4 or newer over the existing app. Open **Settings → AI & Translate → ChatGPT accounts**, select the saved account and tap **Choose model & use this account**. If the session is rejected (401), use **Sign in again**. A 403 indicates an access restriction. For 429, wait and check your usage limits.
+</details>
+
 <details><summary>AI returns an error</summary>
 
 Check your key, model availability and quota. For a ChatGPT plan, select an available model in ChatGPT accounts and verify usage limits. Try the in-app web panel if supported. For a custom connection verify the full endpoint path and server certificate. The endpoint must accept a messages array and return choices[0].message.content as text. Redirects, plain HTTP, streaming and responses over 1 MiB are unsupported.
@@ -206,7 +226,7 @@ The [signed APK](distribution/Aster.apk) and [checksum](distribution/SHA256SUMS)
 
 ## Build from source
 
-Use JDK 17, Gradle 8.14.3, Android Gradle Plugin 8.7.3, Android SDK 35 and Build Tools 35.0.0. Android Studio can open this folder. With the SDK and Gradle on your path, run these from the root.
+Use JDK 17, Gradle 8.14.3, Android Gradle Plugin 8.7.3, Android SDK 35 and Build Tools 35.0.0. Android Studio can open this folder. With ANDROID_HOME set and Gradle on your path, run these from the root.
 
 ```sh
 sh tests/run.sh
@@ -235,7 +255,9 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 
 Android 10+ (API 29). Compiled and targeted against Android 15 (API 35).
 
-The 98 standalone Java checks and [49 Android 15 emulator checks](https://github.com/intensivefootcream/aster/actions/runs/52078527708) passed. The signed 1.2 → 1.3 upgrade opened Stay Awake 1.2, delivered a synthetic clipboard link to SongHop 1.2, showed a text file preview and displayed “Hej” for “Hello” inside Aster. The AI prompt editor and return to search were checked without signing in. The Android 15 tablet emulator exercised the home view, calculator, ECB conversion, text counting, sharing a link into Aster, reviewing the cleaned link, keyboard navigation into Apps and Files, and saving and finding an encrypted clipboard entry after a forced restart. The emulator also exercised switching themes without closing Settings, the provider chooser and cancel flow, translation preview, case conversion, permission status and finding a test file in Downloads with all files access. The workflow tests the signed APK over the previous release when the distribution file changes. Other runs use the debug build. The signed release APK was compiled separately with Google Build Tools 35.0.0, checked with apksigner and inspected with aapt2.
+The 103 Java checks and five HTTPS request checks passed. The latter use a test connection to confirm that model lookup sends the saved bearer token and that unrelated requests carry no credentials. The [58 Android tablet checks](https://github.com/intensivefootcream/aster/actions/runs/52106045497) passed after installing the signed 1.4 APK over 1.3. The tests verified that Ctrl+Enter opened a right-hand pane in the same activity, the down arrow changed the preview and Esc returned to the file results. They also checked clipboard input for `clean`, `translate` and `tr da`. Google Translate displayed “Hej” for “Hello” inside Aster. The tests covered the AI prompt editor without signing in, a sample link sent to SongHop and the manual Stay Awake launch.
+
+The workflow tests the signed APK over the previous build when the distribution file changes. Other runs use the debug build. The signed release APK was compiled separately with Google Build Tools 35.0.0, checked with apksigner and inspected with aapt2.
 
 The Galaxy Tab S11 Ultra, One UI 8, physical SD cards, external monitors, Samsung keyboard mappings, live AI requests, live ChatGPT authorisation, Google consent, PDF and video previews, device locking, unattended ECB scheduling, unattended installation and third-party document providers still need physical-device verification. Android controls window placement. Aster cannot globally replace Finder or search other apps’ private data.
 
