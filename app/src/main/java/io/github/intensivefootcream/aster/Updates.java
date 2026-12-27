@@ -55,7 +55,7 @@ final class Updates {
         }).setNegativeButton("Cancel",null).show();
     }
     void set(int choice){
-        prefs.edit().putInt("updateMode",choice).remove("checkedAt").apply();
+        prefs.edit().putInt("updateMode",choice).remove("checkedAt").apply();a.update();a.redraw();
         if(choice==2&&!a.getPackageManager().canRequestPackageInstalls()){
             a.dialog("Allow updates from Aster?").setMessage("Android requires permission to install packages from this source. You can also keep manual installation and download from GitHub.")
                 .setPositiveButton("Open settings",(d,i)->permission()).setNegativeButton("Later",null).show();

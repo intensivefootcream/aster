@@ -45,6 +45,22 @@ public class Check {
         same(false,Engine.newer("2.0-beta","1.1"));
         same(true,Engine.newer("2.0.1","2.0"));
         same(false,Engine.newer("10.1234567","1.1"));
+        java.time.LocalDate start=java.time.LocalDate.parse("2024-02-28");
+        same("2024-02-29",Utility.date("tomorrow",start));
+        same("2024-02-27",Utility.date("yesterday",start));
+        same("2024-03-13",Utility.date("today + 14 days",start));
+        same("2024-02-29",Utility.date("2024-01-31 + 1 month",start));
+        same("2024-02-14",Utility.date("today - 2 weeks",start));
+        same(null,Utility.date("2025-02-29",start));
+        same(null,Utility.date("today + 2 minutes",start));
+        same("2024-02-28 09:05 2024-02-29",Utility.expand("{date} {time} {tomorrow}",start.atTime(9,5,20)));
+        same("projectStatus",Utility.cases("project-status")[1]);
+        same("project_update",Utility.cases("projectUpdate")[2]);
+        same("smørrebrød-og-øl",Utility.cases("Smørrebrød Og Øl")[3]);
+        same("#FF8800",Utility.colours("#f80")[0]);
+        same("rgb(255, 0, 0)",Utility.colours("#ff0000")[1]);
+        same("hsl(120, 100%, 50%)",Utility.colours("#0f0")[2]);
+        same(null,Utility.colours("#ffff"));
         System.out.println(checks+" checks passed");
     }
 }

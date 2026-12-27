@@ -24,7 +24,8 @@ start_palette
 sleep 3
 assert_screen home 'Convert currency'
 adb shell input text '100%sEUR%sto%sDKK'
-assert_screen currency '747.48 DKK'
+assert_screen currency ' DKK'
+grep -Eq 'text="[0-9,.]+ DKK"' screens/current.xml
 start_palette
 adb shell input text '12x4'
 assert_screen calculator 'text="48"'
@@ -65,3 +66,56 @@ start_palette
 adb shell input text 'updates'
 adb shell input keyevent 66
 assert_screen updates 'Check now'
+tap() {
+    xy=$(python3 - "$1" <<'PY'
+import re,sys,xml.etree.ElementTree as ET
+items=list(ET.parse("screens/current.xml").iter("node"))
+k=sys.argv[1]
+node=next(n for attr in ["content-desc","text"] for n in items if n.get(attr)==k)
+l,t,r,b=map(int,re.findall(r'\d+',node.attrib['bounds']))
+print((l+r)//2,(t+b)//2)
+PY
+)
+    adb shell input tap $xy
+}
+tap Permissions
+assert_screen permissions 'Default digital assistant'
+grep -q 'All files access' screens/current.xml
+tap Appearance
+assert_screen themes 'AMOLED'
+tap Light
+assert_screen light 'A bright surface'
+tap Midnight
+assert_screen midnight 'Soft violet'
+tap 'AI & Translate'
+assert_screen writing 'Google Translate'
+tap 'AI provider'
+assert_screen providers 'Claude'
+tap ChatGPT
+assert_screen connection 'No API key needed'
+adb shell input keyevent 4
+assert_screen returned 'WRITING ACTIONS'
+tap Currency
+assert_screen rates 'Automatic ECB updates'
+tap 'File search'
+assert_screen storage 'Device storage'
+tap Done
+start_palette
+adb shell input text 'tr%sda%sHello'
+assert_screen translate 'Translate into Danish'
+start_palette
+adb shell input text 'case%sProject%sStatus'
+assert_screen cases 'project_status'
+adb shell 'echo test > /sdcard/Download/aster-fixture.txt'
+adb shell appops set "$pkg" MANAGE_EXTERNAL_STORAGE allow
+adb shell am force-stop "$pkg"
+start_palette
+adb shell input text 'permissions'
+adb shell input keyevent 66
+assert_screen granted 'Granted'
+tap Done
+start_palette
+adb shell input keyevent 61
+adb shell input keyevent 61
+adb shell input text 'aster-fixture'
+assert_screen indexed 'aster-fixture.txt'

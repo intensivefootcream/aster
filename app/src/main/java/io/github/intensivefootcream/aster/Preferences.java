@@ -1,0 +1,293 @@
+package io.github.intensivefootcream.aster;
+
+import android.app.*;
+import android.content.*;
+import android.graphics.*;
+import android.graphics.drawable.*;
+import android.net.Uri;
+import android.os.*;
+import android.provider.Settings;
+import android.text.TextUtils;
+import android.view.*;
+import android.widget.*;
+import java.util.*;
+import static android.view.ViewGroup.LayoutParams.*;
+import static io.github.intensivefootcream.aster.R.drawable.*;
+
+/** A stable parent window. Only editors and explicit confirmations appear above this view. */
+final class Preferences extends Dialog {
+    final Palette a;
+    final SharedPreferences p;
+    int page;
+    boolean compact;
+    LinearLayout root,body,nav;
+    ScrollView scroll;
+    HorizontalScrollView strip;
+    final String[] pages={"Appearance","File search","Launch & keys","Currency","AI & Translate","Shortcuts","Updates","Discover","Permissions"};
+    final int[] icons={star,folder,bolt,money,ai,link,sliders,box,pin};
+    final int[] colours={0,2,4,1,3,5,0,1,2};
+    final String[] captions={"Preview a theme and apply it instantly.","Choose where Aster looks for filenames.","Choose how to open Aster on your device.","Use dated reference rates, even when offline.","Control where your text goes.","Customise your search bar without leaving Settings.","Choose how to receive new versions.","Try a command directly in the search bar.","Aster checks these settings again when you return from Android."};
+    Preferences(Palette a,int page){
+        super(a,android.R.style.Theme_Material_Dialog_NoActionBar);
+        this.a=a;this.p=a.prefs;this.page=page;
+        setCanceledOnTouchOutside(false);
+    }
+    int d(int n){return a.dp(n);}
+    void pad(View v,int h,int vpad){v.setPadding(d(h),d(vpad),d(h),d(vpad));}
+    void space(LinearLayout parent,int n){a.gap(parent,n);}
+    void insert(LinearLayout parent,View child,int w,int h){parent.addView(child,a.lp(w,h,0));}
+    void fill(LinearLayout parent,View child){insert(parent,child,MATCH_PARENT,WRAP_CONTENT);}
+    TextView title(String value,float size,int colour){return a.label(value,size,colour,true);}
+    TextView copyText(String value,float size){
+        TextView t=a.label(value,size,a.muted,false);t.setSingleLine(false);t.setEllipsize(null);
+        t.setLineSpacing(d(2),1);return t;
+    }
+    void select(View view,String desc,Runnable run){
+        view.setOnClickListener(v->run.run());view.setFocusable(true);view.setClickable(true);
+        if(desc!=null)view.setContentDescription(desc);
+        StateListDrawable overlay=new StateListDrawable();
+        overlay.addState(new int[]{android.R.attr.state_pressed},a.bg(a.tint(a.accent,62),12,0));
+        overlay.addState(new int[]{android.R.attr.state_focused},a.bg(a.tint(a.accent,17),12,a.accent));
+        overlay.addState(new int[]{android.R.attr.state_hovered},a.bg(a.tint(a.accent,24),12,0));
+        view.setForeground(overlay);
+    }
+    @Override public void onCreate(Bundle b){
+        super.onCreate(b);
+        getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));getWindow().setDimAmount(.42f);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        draw(0);
+    }
+    @Override public boolean onKeyDown(int key,KeyEvent e){
+        if(key==KeyEvent.KEYCODE_ESCAPE){dismiss();return true;}
+        if(e.isCtrlPressed()&&key>=KeyEvent.KEYCODE_1&&key<=KeyEvent.KEYCODE_9){int i=key-KeyEvent.KEYCODE_1;go(i==1?8:i>1?i-1:0);return true;}
+        return super.onKeyDown(key,e);
+    }
+    void go(int n){page=n;draw(0);}
+    void refresh(){
+        if(!isShowing()||a.isFinishing())return;
+        int offset=scroll==null?0:scroll.getScrollY();
+        draw(offset);
+    }
+    void draw(int offset){
+        int w=a.getResources().getConfiguration().screenWidthDp,h=a.getResources().getConfiguration().screenHeightDp;
+        if(Build.VERSION.SDK_INT>=30){
+            Rect bounds=a.getWindowManager().getCurrentWindowMetrics().getBounds();
+            float density=a.getResources().getDisplayMetrics().density;
+            w=Math.round(bounds.width()/density);h=Math.round(bounds.height()/density);
+        }
+        int width=Math.min(866,Math.max(260,w-(w<570?16:56))),height=Math.min(612,Math.max(236,h-64));
+        compact=width<690;
+        root=a.bar(true);root.setBackground(a.bg(a.base,23,a.edge));root.setClipToOutline(true);
+        LinearLayout header=a.bar(false);pad(header,18,0);insert(header,a.glyph(aster,0,0),35,35);space(header,11);
+        header.addView(title("Settings",20,a.fg),a.lp(0,50,1));
+        if(!compact){header.addView(a.label("Aster  "+a.updates.current,13,a.muted,true));space(header,16);}
+        TextView done=title("Done",14,a.accent);done.setGravity(Gravity.CENTER);done.setBackground(a.bg(a.tint(a.accent,30),12,a.tint(a.accent,60)));
+        select(done,"Done",this::dismiss);insert(header,done,76,42);insert(root,header,MATCH_PARENT,66);
+        View divider=new View(a);divider.setBackgroundColor(a.edge);root.addView(divider,MATCH_PARENT,1);
+        LinearLayout main=a.bar(compact);root.addView(main,a.lp(MATCH_PARENT,0,1));
+        nav=a.bar(!compact);nav.setGravity(Gravity.TOP);pad(nav,compact?9:13,compact?6:15);
+        for(int i=0;i<pages.length;i++){
+            int pos=new int[]{0,8,1,2,3,4,5,6,7}[i];boolean current=page==pos;
+            LinearLayout row=a.bar(false);pad(row,12,0);
+            if(current)row.setBackground(a.bg(a.selected,12,a.tint(a.accent,55)));
+            insert(row,a.glyph(icons[pos],current?a.accent:a.muted,1),20,20);space(row,10);
+            row.addView(title(pages[pos],14,current?a.fg:a.muted),a.lp(compact?WRAP_CONTENT:0,44,compact?0:1));
+            if(!compact){TextView n=a.label(""+(i+1),11,a.muted,false);row.addView(n);}
+            select(row,pages[pos],()->go(pos));row.setSelected(current);insert(nav,row,compact?WRAP_CONTENT:MATCH_PARENT,47);space(nav,compact?3:5);
+        }
+        if(compact){
+            strip=new HorizontalScrollView(a);strip.setHorizontalScrollBarEnabled(false);strip.addView(nav);
+            insert(main,strip,MATCH_PARENT,60);strip.post(()->{int item=page==8?1:page==0?0:page+1; if(item*2<nav.getChildCount())strip.scrollTo(Math.max(0,nav.getChildAt(item*2).getLeft()-d(22)),0);});
+        }else{
+            LinearLayout rail=a.bar(true);rail.setBackgroundColor(a.tint(a.fg,5));
+            ScrollView left=new ScrollView(a);left.addView(nav);left.setVerticalScrollBarEnabled(false);rail.addView(left,a.lp(MATCH_PARENT,0,1));
+            if(height>540){TextView tip=a.label("Ctrl 1–9    Switch section",12,a.muted,false);pad(tip,23,0);insert(rail,tip,MATCH_PARENT,46);}
+            insert(main,rail,211,MATCH_PARENT);
+            View line=new View(a);line.setBackgroundColor(a.edge);main.addView(line,1,MATCH_PARENT);
+        }
+        scroll=new ScrollView(a);scroll.setFillViewport(false);body=a.bar(true);
+        body.setGravity(Gravity.TOP);pad(body,compact?17:28,compact?14:23);
+        scroll.addView(body);main.addView(scroll,a.lp(compact?MATCH_PARENT:0,compact?0:MATCH_PARENT,1));
+        fill(body,title(pages[page],23,a.fg));space(body,5);fill(body,copyText(captions[page],14));space(body,17);
+        switch(page){
+            case 0:themes();break;case 1:files();break;case 2:launch();break;case 3:currency();break;
+            case 4:ai();break;case 5:shortcuts();break;case 6:updates();break;case 7:discover();break;case 8:permissions();break;
+        }
+        space(body,12);setContentView(root);getWindow().setLayout(d(width),d(height));
+        ScrollView target=scroll;target.post(()->target.scrollTo(0,offset));
+    }
+    void section(String text){
+        space(body,7);TextView t=title(text.toUpperCase(Locale.ROOT),11.5f,a.muted);t.setLetterSpacing(.10f);fill(body,t);space(body,9);
+    }
+    void note(String text){fill(body,copyText(text,13));space(body,12);}
+    void item(int icon,int hue,String caption,String subtitle,String action,Runnable run){
+        int ink=a.color(hue);
+        LinearLayout row=a.bar(false);pad(row,13,11);row.setMinimumHeight(d(64));
+        row.setBackground(a.bg(a.tint(a.fg,a.dark?10:7),14,a.edge));
+        ImageView symbol=a.glyph(icon,ink,8);symbol.setBackground(a.bg(a.tint(ink,29),11,0));
+        if(!compact||a.getResources().getConfiguration().screenWidthDp>410){insert(row,symbol,35,35);space(row,12);}
+        LinearLayout text=a.bar(true);TextView n=title(caption,15,a.fg);n.setSingleLine(false);n.setMaxLines(3);fill(text,n);
+        if(!subtitle.isEmpty()){space(text,4);fill(text,copyText(subtitle,12.5f));}
+        row.addView(text,a.lp(0,WRAP_CONTENT,1));space(row,8);
+        if(!action.isEmpty()){
+            TextView c=title(action,13,ink);c.setGravity(Gravity.CENTER);pad(c,10,5);c.setBackground(a.bg(a.tint(ink,24),10,0));
+            insert(row,c,WRAP_CONTENT,34);
+        }
+        if(run!=null)select(row,null,run);
+        fill(body,row);space(body,9);
+    }
+    void guide(String... steps){
+        LinearLayout card=a.bar(true);pad(card,14,9);
+        card.setBackground(a.bg(a.tint(a.accent,15),15,a.tint(a.accent,46)));
+        for(int i=0;i<steps.length;i++){
+            LinearLayout line=a.bar(false);pad(line,0,5);
+            TextView number=title(""+(i+1),12,a.accent);number.setGravity(Gravity.CENTER);
+            number.setBackground(a.bg(a.tint(a.accent,40),13,0));insert(line,number,25,25);space(line,11);
+            TextView t=copyText(steps[i],13.5f);t.setTextColor(a.fg);line.addView(t,a.lp(0,WRAP_CONTENT,1));fill(card,line);
+        }
+        fill(body,card);space(body,13);
+    }
+    void themes(){
+        String[] names={"System","Midnight","AMOLED","Light"};
+        int mode=p.getInt("mode",1);
+        for(int i=0;i<4;i+=2){
+            LinearLayout pair=a.bar(false);
+            for(int j=i;j<i+2;j++){
+                int m=j;boolean on=mode==j;
+                LinearLayout card=a.bar(true);pad(card,9,9);
+                card.setBackground(a.bg(on?a.tint(a.accent,18):a.tint(a.fg,8),16,on?a.accent:a.edge));
+                card.addView(new Sample(j),a.lp(MATCH_PARENT,compact?81:95,0));space(card,7);
+                LinearLayout text=a.bar(false);pad(text,4,0);text.addView(title(names[j],compact?13:14,a.fg),a.lp(0,24,1));
+                TextView check=title(on?"✓":"",13,a.dark?0xff201c32:Color.WHITE);check.setGravity(Gravity.CENTER);
+                check.setBackground(a.bg(on?a.accent:0,10,on?0:a.muted));insert(text,check,19,19);fill(card,text);
+                select(card,names[j],()->{if(!on)a.applyTheme(m);});card.setSelected(on);
+                pair.addView(card,a.lp(0,WRAP_CONTENT,1));if(j==i)space(pair,12);
+            }
+            fill(body,pair);space(body,11);
+        }
+        note(new String[]{"Follows the tablet’s system appearance.","Soft violet highlights on a charcoal background.","Pure black surfaces for OLED screens.","A bright surface with deep violet controls."}[mode]);
+        item(box,0,"Compact results","Show more matches with less space between rows.",p.getBoolean("dense",false)?"On":"Off",()->{
+            p.edit().putBoolean("dense",!p.getBoolean("dense",false)).apply();a.update();refresh();
+        });
+    }
+    final class Sample extends View {
+        int mode;
+        final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        Sample(int mode){super(a);this.mode=mode;}
+        void rect(Canvas c,int colour,float x,float y,float w,float h,float r){
+            paint.setColor(colour);c.drawRoundRect(x,y,x+w,y+h,r,r,paint);
+        }
+        void half(Canvas c,boolean light){
+            int ink=light?0xff302949:0xffe6e1ff,tone=light?0xff6845d4:0xffb49aff;
+            rect(c,light?0xffe9e3ff:mode==2?0xff15151d:0xff42366c,0,0,220,95,11);
+            rect(c,light?0xffffffff:mode==2?0xff000000:0xff1b192a,18,10,184,76,10);
+            rect(c,tone,29,20,10,10,4);rect(c,ink,46,23,67,4,2);rect(c,ink,181,23,9,3,2);
+            rect(c,light?0xffeee8ff:mode==2?0xff211d30:0xff38324e,25,36,170,20,5);
+            rect(c,tone,31,41,10,10,3);rect(c,ink,48,44,96,4,2);rect(c,0xff55cbb8,31,62,10,10,3);rect(c,ink,48,65,58,4,2);
+        }
+        @Override public void onDraw(Canvas c){
+            c.scale(getWidth()/220f,getHeight()/95f);
+            half(c,mode==3);if(mode==0){c.clipRect(110,0,220,95);half(c,true);}
+        }
+    }
+    void files(){
+        boolean allowed=Files.allowed();String count=a.scanning?"Scanning filenames…":a.index==null?"No folders indexed":
+            a.index.docs.size()+" filenames"+(a.index.partial?"  ·  Partial scan":"");
+        if(Build.VERSION.SDK_INT>=30){
+            item(folder,1,"Device storage",allowed?count:"Search shared internal storage and all mounted SD cards.",allowed?"Allowed":"Enable",a::deviceAccess);
+            if(!allowed){
+                guide("Choose Enable to open Android’s All files access screen.","Turn on access for Aster, then return here. No folder selection is required.");
+                note("Android grants broad read and write access. Aster only reads filenames and opens files you select. Private app folders remain protected.");
+            }else{
+                for(Map.Entry<java.io.File,String> v:Files.volumes(a).entrySet())
+                    item(file,2,v.getValue(),v.getKey().getPath(),"Mounted",null);
+                note("All mounted shared volumes are searched. A newly inserted SD card is included when you return to Aster.");
+            }
+        }
+        if(a.index!=null||a.scanning)item(search,0,"Rescan files",count,"Scan",()->a.scan(true));
+        if(!a.permissionNote.isEmpty())note(a.permissionNote);
+        section("Optional folder access");
+        item(plus,2,"Add a folder","Pick a subfolder, then tap Use this folder. Storage roots and Downloads can be blocked.","Choose",a::addFolder);
+        for(UriPermission g:a.getContentResolver().getPersistedUriPermissions()){
+            Uri u=g.getUri();
+            item(folder,4,android.provider.DocumentsContract.getTreeDocumentId(u),"Remove this folder grant without deleting files.","Remove",()->a.removeFolder(u));
+        }
+        note("Try ext:pdf contract in Files to narrow results to PDF documents.");
+    }
+    void permissions(){
+        boolean all=Files.allowed(),held=a.assistantHeld(),install=a.getPackageManager().canRequestPackageInstalls();
+        int n=a.getContentResolver().getPersistedUriPermissions().size();
+        section("Device access");
+        if(Build.VERSION.SDK_INT>=30)
+            item(folder,all?1:2,"All files access",all?"Granted  ·  Internal storage and mounted SD cards. Tap to manage.":"Off  ·  Enable to search shared internal storage and SD cards. Android grants read and write access.",all?"Granted":"Enable",a::deviceAccess);
+        item(file,2,"Selected folders",n==0?(all?"Not needed for device storage.":"Optional alternative to all files access."):n+" saved folder grants. Review or remove them.",n==0?"Manage":""+n,()->go(1));
+        section("Launch & installation");
+        item(star,held?1:4,"Default digital assistant",held?"Aster is selected. Tap to change.":"Aster is not selected. Open Default apps → Digital assistant app → Aster.",held?"Active":"Choose",a::assistantSettings);
+        item(box,2,"Quick Settings tile",p.getBoolean("tile",false)?"Android reported the tile as added.":"Optional shortcut. You can also add it from the tile editor.",p.getBoolean("tile",false)?"Added":"Add",a::addTile);
+        item(sliders,install?1:0,"Install updates",install?"Allowed by Android. Only verified Aster releases qualify.":"Optional. Manual downloads still work without it.",install?"Granted":"Manage",a.updates::permission);
+        note("Internet access is built in. There are no contacts, microphone, location or accessibility permissions. Clipboard text is read only on request.");
+    }
+    void launch(){
+        boolean held=a.assistantHeld();
+        item(star,1,"Digital assistant",held?"Aster is the active assistant.":"Open Android’s default apps to select Aster.",held?"Active":"Set up",a::assistantSettings);
+        guide("Choose Digital assistant app in Default apps.","Tap the assistant name, then select Aster and confirm.","Return here to check the status. Try the assistant key on your keyboard.");
+        if(!held)item(bolt,4,"Request assistant role","Use Android’s role prompt if available on this device.","Request",a::requestAssistant);
+        item(box,2,"Quick Settings tile","Another way to open Aster. You can also pin the app to your DeX taskbar.","Add",a::addTile);
+        item(sliders,0,"Keyboard guide","Tab to switch, Ctrl K for actions and Ctrl P to pin.","View",a::help);
+        note("Samsung controls the global shortcuts available on your keyboard. Aster does not read the screen.");
+    }
+    void currency(){
+        boolean on=RatesJob.enabled(p);
+        item(clock,1,"Automatic ECB updates","Checks when you open Aster and periodically when connected.",on?"On":"Off",()->{
+            p.edit().putBoolean("ecbAuto",!on).apply();RatesJob.schedule(a,p);
+            if(!on)a.refresh(false);refresh();
+        });
+        String checked=p.contains("ecbChecked")?java.text.DateFormat.getDateTimeInstance(2,3).format(new Date(p.getLong("ecbChecked",0))):"Not checked yet";
+        item(money,0,"ECB reference rates",a.rateInfo()+"\nLast check  ·  "+checked,a.refreshing?"Updating":"Refresh",a::refresh);
+        if(!a.note.isEmpty())note(a.note);
+        section("Try a conversion");
+        example("100 EUR to DKK","Convert euros to Danish kroner",money,1);
+        example("£50 to TRY","Convert pounds to Turkish lira",money,2);
+        note("The ECB normally publishes on European working days. Weekends and holidays can show an earlier rate. Aster keeps the last successful rate for offline use.");
+    }
+    void ai(){
+        item(ai,3,"AI provider",Providers.description(a),Providers.selected(a)<0?"Choose":"Change",a::configure);
+        item(globe,2,"Google Translate","Default target  ·  "+Extras.language(p.getString("target","en")),"Change",()->Extras.languages(a));
+        section("Writing actions");
+        example("summary ","Summarise text into key points",ai,0);example("reply ","Draft a response without sending it",link,1);
+        example("tasks ","Extract actions, owners and deadlines",bolt,4);
+        example("rewrite ","Rewrite for clarity",text,2);example("explain ","Explain in plain language",star,3);
+        note("Aster shows the prompt first. Only send text you can share with that provider. Google Translate opens separately and may save URLs in browser history.");
+    }
+    void shortcuts(){
+        item(plus,1,"New quicklink","Turn a site search into a short keyword.","Create",()->a.entry(false));
+        item(copy,3,"New snippet","Reuse text with {date}, {time} and {tomorrow}.","Create",()->a.entry(true));
+        section("Aliases");
+        guide("Find an app or tool in the palette.","Press Ctrl K or long-press it and choose Set alias.","Type the alias in All to bring it to the top.");
+        for(String key:new TreeSet<>(p.getAll().keySet())){
+            if(!(key.startsWith("alias:")||key.startsWith("link:")||key.startsWith("snip:")))continue;
+            String name=key.startsWith("alias:")?p.getString(key,""):key.substring(5);
+            item(bolt,0,name,key.startsWith("alias:")?key.substring(6):key.startsWith("link:")?"Quicklink":"Snippet","Delete",()->a.confirm("Delete "+name+"?",()->{
+                p.edit().remove(key).apply();a.pinned.remove(key);p.edit().putStringSet("pinned",new HashSet<>(a.pinned)).apply();a.update();refresh();
+            }));
+        }
+    }
+    void updates(){
+        item(bolt,1,"Automatic updates","Current mode  ·  "+a.updates.modes[a.updates.mode()],"Change",a.updates::choose);
+        item(search,0,"Check now","Look for a signed release on GitHub.","Check",()->a.updates.check(true));
+        item(link,2,"Release notes","View the latest release on GitHub.","Open",()->a.systemPage(new Intent(Intent.ACTION_VIEW,Uri.parse(Updates.PAGE+"/latest"))));
+        if(!a.getPackageManager().canRequestPackageInstalls())item(sliders,4,"Allow installation","Required for in-app installation. Android may still ask for confirmation.","Manage",a.updates::permission);
+        note("Off leaves checks manual. Check daily asks before downloading. Auto-install verifies the signature before asking Android to install the update.");
+    }
+    void discover(){
+        example("tr da Good morning","Translate into Danish",globe,2);
+        example("case project status update","Copy as title, camel, snake or kebab case",text,0);
+        example("today + 14 days","Calculate a date",clock,1);
+        example("#65D7C6","Inspect a colour and copy RGB or HSL",box,3);
+        example("encode café & tea","Encode a URL component",link,4);
+        example("clip","Manage encrypted clips",copy,2);
+        example("time Istanbul","Check the local time",clock,5);
+        example("12 x (8 + 4)","Calculate with the keyboard",calc,1);
+    }
+    void example(String q,String desc,int icon,int hue){item(icon,hue,q,desc,"Try",()->{dismiss();a.set(q);});}
+}
