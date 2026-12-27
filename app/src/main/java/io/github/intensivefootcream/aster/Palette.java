@@ -230,6 +230,7 @@ public class Palette extends Activity {
         if(e.isCtrlPressed()) {
             if(k>=KeyEvent.KEYCODE_1 && k<=KeyEvent.KEYCODE_4){choose(k-KeyEvent.KEYCODE_1);return true;}
             switch(k){
+                case KeyEvent.KEYCODE_V: if(e.isShiftPressed()){set("clip");return true;} break;
                 case KeyEvent.KEYCODE_L: query.requestFocus();query.selectAll();return true;
                 case KeyEvent.KEYCODE_K: actions();return true;
                 case KeyEvent.KEYCODE_COMMA: settings();return true;
@@ -332,6 +333,85 @@ public class Palette extends Activity {
         if(!Engine.web(url)){toast("Check the web address");return;}
         launch(new Intent(Intent.ACTION_VIEW,Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE));
     }
+    // No listener. Only read the current external clip after an explicit foreground action.
+    ArrayList<String> savedClips;
+    boolean clipError;
+    void readClip(){
+        if(!hasWindowFocus()){toast("Bring Aster to the front first");return;}
+        try{
+            ClipData data=getSystemService(ClipboardManager.class).getPrimaryClip();
+            if(data==null || data.getItemCount()==0){toast("Clipboard is empty");return;}
+            PersistableBundle extras=data.getDescription().getExtras();
+            if(extras!=null && extras.getBoolean("android.content.extra.IS_SENSITIVE",false)){
+                toast("Aster skips clips marked sensitive");return;
+            }
+            CharSequence item=data.getItemAt(0).getText();
+            if(item==null || item.length()==0){toast("Copy plain text first");return;}
+            if(item.length()>59000){toast("This clip is too long. Use a smaller selection.");return;}
+            String v=item.toString();
+            LinkedHashMap<String,Runnable> m=new LinkedHashMap<>();
+            m.put("Paste into search",()->set(v));
+            if(v.length()<=8000)m.put("Save to encrypted clips",()->saveClip(v));
+            m.put("Count words and characters",()->set("count "+v));
+            if(Engine.web(v.trim()))m.put("Clean link",()->set("clean "+v.trim()));
+            m.put("View text",()->show("Clipboard",v));
+            m.put("Ask AI  ·  review first",()->set("ai "+v));
+            menu("Clipboard   /   "+Engine.count(v),m);
+        }catch(RuntimeException e){toast("Cannot read the clipboard here");}
+    }
+    void loadClips(){
+        if(savedClips!=null)return;
+        savedClips=new ArrayList<>();
+        if(!prefs.contains("clips"))return;
+        try{
+            org.json.JSONArray items=new org.json.JSONArray(Connections.unwrap(prefs.getString("clips",""),"aster.local.clips.v1"));
+            for(int i=0;i<items.length();i++)savedClips.add(items.getString(i));
+        }catch(Exception e){savedClips.clear();clipError=true;}
+    }
+    void writeClips(ArrayList<String> next){
+        try{
+            if(next.isEmpty())prefs.edit().remove("clips").apply();
+            else prefs.edit().putString("clips",Connections.wrap(new org.json.JSONArray(next).toString(),"aster.local.clips.v1")).apply();
+            savedClips=next;clipError=false;set("clip");
+        }catch(Exception e){toast("Could not save clips securely");}
+    }
+    void saveClip(String value){
+        loadClips();
+        if(clipError){toast("Cannot open saved clips. Clear them to start again.");return;}
+        ArrayList<String> next=new ArrayList<>(savedClips);
+        next.remove(value);next.add(0,value);
+        while(next.size()>20)next.remove(next.size()-1);
+        writeClips(next);
+    }
+    void clipMenu(String v){
+        LinkedHashMap<String,Runnable> m=new LinkedHashMap<>();
+        m.put("Copy and close",()->copy(v));
+        m.put("View full text",()->show("Saved clip",v));
+        m.put("Paste into search",()->set(v));
+        m.put("Count text",()->set("count "+v));
+        if(Engine.web(v.trim()))m.put("Clean link",()->set("clean "+v.trim()));
+        m.put("Delete clip",()->{
+            ArrayList<String> next=new ArrayList<>(savedClips);next.remove(v);writeClips(next);
+        });
+        menu("Saved clip",m);
+    }
+    void clipboardRows(String filterText){
+        loadClips();
+        if(filterText.isEmpty())rows.add(new Row("Use current clipboard","Read text once  ·  Paste, count, clean or save","Read",copy,1,this::readClip));
+        for(String v:savedClips){
+            if(!v.toLowerCase(Locale.ROOT).contains(filterText))continue;
+            Row r=new Row(v,"Saved clip  ·  Ctrl K for options","Copy",copy,0,()->copy(v));
+            r.value=v;r.id="saved-clip";rows.add(r);
+        }
+        if(rows.isEmpty())rows.add(new Row("No saved clips match","Show all clips","Reset",search,0,()->set("clip")));
+        if(filterText.isEmpty()){
+            if(!savedClips.isEmpty()||clipError)rows.add(new Row("Clear saved clips",clipError?"The encrypted list could not be opened":savedClips.size()+" of 20 saved locally","Clear",cross,3,()->confirm("Delete all saved clips?",()->writeClips(new ArrayList<>()))));
+            rows.add(new Row("Clear system clipboard","Leaves saved clips intact","Clear",cross,4,()->confirm("Clear Android’s current clipboard?",()->{
+                try{getSystemService(ClipboardManager.class).clearPrimaryClip();toast("Clipboard cleared");}
+                catch(RuntimeException e){toast("Could not clear the clipboard");}
+            })));
+        }
+    }
     void copy(String s){
         getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Aster",s));
         if(Build.VERSION.SDK_INT<33)toast("Copied");finish();
@@ -348,6 +428,7 @@ public class Palette extends Activity {
         tool("Ask AI",prefs.contains("url")?"Send a prompt to your provider":"Connect your provider or share a prompt",ai,3,"ai ");
         tool("Count text","Words and characters, including spaces",text,4,"count ");
         tool("Clean link","Remove tracking parameters",link,5,"clean ");
+        commands.add(new Row("Clipboard","Use current text or search saved clips  ·  Ctrl Shift V","Open",copy,1,()->set("clip")).id("clipboard"));
         tool("Convert units","10 km to miles   ·   72 f to c",money,0,"unit ");
         tool("World clock","time Istanbul   ·   time New York",clock,1,"time ");
         tool("Uppercase","Transform text",text,2,"upper ");
@@ -447,6 +528,9 @@ public class Palette extends Activity {
         String cmd=(space<0?"":input.substring(0,space)).toLowerCase(Locale.ROOT);
         String rest=input.substring(space+1);
         String s=input.trim();
+        if(s.equalsIgnoreCase("clip") || s.equalsIgnoreCase("clipboard") || cmd.equals("clip") || cmd.equals("clipboard")){
+            clipboardRows(space<0?"":rest.trim().toLowerCase(Locale.ROOT));return true;
+        }
         if(links.containsKey(cmd)){
             String pattern=links.get(cmd);
             String url=pattern.replace("{q}",Uri.encode(rest.trim()));
@@ -494,7 +578,7 @@ public class Palette extends Activity {
         rows.clear();buildCommands();
         String header="Quick actions";
         boolean active=(filter==0||filter==3)&&!s.isEmpty()&&tools(input);
-        if(active)header="Result";
+        if(active)header=q.matches("(?s)clip(board)?( .*|$)")?"Clipboard":"Result";
         else {
             ArrayList<Row> hits=new ArrayList<>();
             if(filter==0||filter==3)hits.addAll(commands);
@@ -543,6 +627,7 @@ public class Palette extends Activity {
         footer();adapter.notifyDataSetChanged();
     }
     void pinRow(Row r){
+        if(r.id.equals("saved-clip")){clipMenu(r.value);return;}
         if(r.id.isEmpty()){toast("Pin an app or a tool from the list");return;}
         if(!pinned.remove(r.id))pinned.add(r.id);
         prefs.edit().putStringSet("pinned",new HashSet<>(pinned)).apply();focus=0;update();list.setSelection(0);
@@ -550,6 +635,7 @@ public class Palette extends Activity {
     void actions(){
         if(rows.isEmpty())return;
         Row r=rows.get(focus);
+        if(r.id.equals("saved-clip")){clipMenu(r.value);return;}
         LinkedHashMap<String,Runnable> menu=new LinkedHashMap<>();
         menu.put(r.action+"    ↵",r.run);
         if(!r.value.isEmpty()){menu.put("View full text",()->show("Result",r.value));menu.put("Share…",()->share(r.value));}
@@ -559,6 +645,7 @@ public class Palette extends Activity {
         }));
         if(r.info!=null)menu.put("App info",()->launch(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+r.info.activityInfo.packageName))));
         if(filter==2)menu.put("Add folder",this::addFolder);
+        menu.put("Clipboard    Ctrl Shift V",()->set("clip"));
         menu.put("Aster settings    Ctrl ,",this::settings);menu.put("Keyboard shortcuts",this::help);
         menu("Actions",menu);
     }
@@ -605,7 +692,7 @@ public class Palette extends Activity {
         menu("Aster   /   Settings",m);
     }
     void help(){
-        show("Keyboard and commands","↑ ↓   Select a result\nEnter   Run or copy\nTab   Switch category\nCtrl 1–4   Jump to category\nCtrl L   Select input\nCtrl P   Pin or unpin\nCtrl K   Actions (or long press)\nCtrl ,   Settings\nEsc   Dismiss\n\n12 x (9 + 1)    ·    240 + 15%\nsqrt(81)    ·    sin(pi/2) in radians\n10 km to miles    ·    100 EUR to DKK\ntime Istanbul    ·    count hello\nclean https://example.com/?utm_source=chat\nupper text    ·    lower text\nai your prompt\ng, gm, yt or wiki followed by a search\n\nChoose folders to index filenames. Refresh ECB rates manually. Your provider sees only prompts you send. Snippets use local app storage. Avoid saving secrets.");
+        show("Keyboard and commands","↑ ↓   Select a result\nEnter   Run or copy\nTab   Switch category\nCtrl 1–4   Jump to category\nCtrl L   Select input\nCtrl Shift V   Clipboard\nCtrl P   Pin or unpin\nCtrl K   Actions (or long press)\nCtrl ,   Settings\nEsc   Dismiss\n\n12 x (9 + 1)    ·    240 + 15%\nsqrt(81)    ·    sin(pi/2) in radians\n10 km to miles    ·    100 EUR to DKK\ntime Istanbul    ·    count hello\nclean https://example.com/?utm_source=chat\nupper text    ·    lower text\nai your prompt\ng, gm, yt or wiki followed by a search\n\nChoose folders to index filenames. Refresh ECB rates manually. Your provider sees only prompts you send. Snippets use local app storage. Avoid saving secrets.");
     }
     LinearLayout form(String tip){
         LinearLayout l=bar(true);l.setPadding(dp(22),dp(12),dp(22),dp(6));
@@ -651,7 +738,7 @@ public class Palette extends Activity {
         d.getButton(-1).setOnClickListener(v->{
             String k=val(name).toLowerCase(Locale.ROOT),data=val(value);
             if(!k.matches("[a-z][a-z0-9_-]{0,20}")||links.containsKey(k)||prefs.contains("snip:"+k)||
-                Arrays.asList("count","clean","time","ai","fx","unit","lower","upper").contains(k)){toast("Choose an unused keyword, starting with a letter");return;}
+                Arrays.asList("clip","clipboard","count","clean","time","ai","fx","unit","lower","upper").contains(k)){toast("Choose an unused keyword, starting with a letter");return;}
             if(data.isEmpty()||!snippet&&(!data.startsWith("https://")||!data.contains("{q}")||!Engine.web(data.replace("{q}","test"))||data.indexOf("{q}")<data.indexOf('/',8) || data.indexOf('/',8)<0)){
                 toast(snippet?"Enter text":"Use an HTTPS search path with {q}");return;
             }

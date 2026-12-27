@@ -43,3 +43,21 @@ adb shell input keyevent 61
 assert_screen apps 'Application'
 adb shell input keyevent 61
 assert_screen files 'Add a folder'
+start_palette
+adb shell input text 'clip'
+assert_screen clipboard 'Use current clipboard'
+adb shell input keyevent 66
+assert_screen clipmenu 'Save to encrypted clips'
+coords=$(python3 - <<'PY'
+import re, xml.etree.ElementTree as ET
+item=ET.parse("screens/current.xml").find(".//node[@text='Save to encrypted clips']")
+l,t,r,b=map(int,re.findall(r'\d+',item.attrib['bounds']))
+print((l+r)//2,(t+b)//2)
+PY
+)
+adb shell input tap $coords
+assert_screen saved 'Saved clip'
+adb shell am force-stop "$pkg"
+start_palette
+adb shell input text 'clip%s48'
+assert_screen restored 'text="48"'
