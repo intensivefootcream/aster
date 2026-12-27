@@ -75,7 +75,7 @@ command_from_aster(){
     echo "Verified Aster command $1, service $2"
 }
 # Shell is intentionally not an approved caller.
-adb shell am start -W -n app.intensivefootcream.aster/|app.stayawake/ --es command on --ei minutes 30
+adb shell am start -W -n app.stayawake/.AsterControl --es command on --ei minutes 30
 sleep 2
 expect off
 echo 'Verified untrusted shell request leaves Stay Awake off'
