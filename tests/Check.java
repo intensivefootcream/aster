@@ -61,6 +61,23 @@ public class Check {
         same("rgb(255, 0, 0)",Utility.colours("#ff0000")[1]);
         same("hsl(120, 100%, 50%)",Utility.colours("#0f0")[2]);
         same(null,Utility.colours("#ffff"));
+        same("f",Command.names.get(Command.key("F invoices")));
+        same("preview",Command.names.get(Command.key("pv contract.pdf")));
+        same("ext:pdf budget",Command.tail("f  ext:pdf budget "));
+        same("",Command.tail("sh"));
+        same(6,Command.level("40%",7,0,15));
+        same(8,Command.level("+10",6,0,20));
+        same(3,Command.level("-50",13,0,20));
+        same(1,Command.level("down",1,1,20));
+        same(-1,Command.level("101",1,1,20));
+        same(-1,Command.level("broken",1,1,20));
+        same(120,Command.minutes("2h"));
+        same(30,Command.minutes("30 min"));
+        same(-1,Command.minutes("1441"));
+        same(null,Command.musicLink("https://open.spotify.com.example.com/track/test"));
+        same(null,Command.musicLink("https://someone@open.spotify.com/track/test"));
+        same("https://music.apple.com/dk/song/123",Command.musicLink("Read https://example.com/ then https://music.apple.com/dk/song/123."));
+        same("https://youtu.be/abc?si=1",Command.musicLink("https://youtu.be/abc?si=1"));
         System.out.println(checks+" checks passed");
     }
 }

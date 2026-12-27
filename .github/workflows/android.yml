@@ -61,6 +61,13 @@ jobs:
           adb shell settings put system screen_off_timeout 1800000
           adb shell settings put secure show_ime_with_hard_keyboard 0
           adb shell input keyevent 82
+          for pair in stay-awake/StayAwake songhop/SongHop; do
+            if curl -fsSL --max-time 20 "https://github.com/intensivefootcream/${pair%/*}/releases/download/v1.2/${pair#*/}.apk" -o "$RUNNER_TEMP/other.apk"; then
+              adb install "$RUNNER_TEMP/other.apk"
+            else
+              echo "::warning::Could not download $pair 1.2. Testing the missing-app flow."
+            fi
+          done
           if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]] && ! git diff --quiet HEAD^ HEAD -- distribution/Aster.apk; then
             (cd distribution && sha256sum -c SHA256SUMS)
             if git show HEAD^:distribution/Aster.apk > "$RUNNER_TEMP/previous.apk"; then

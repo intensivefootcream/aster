@@ -219,7 +219,7 @@ final class Preferences extends Dialog {
             Uri u=g.getUri();
             item(folder,4,android.provider.DocumentsContract.getTreeDocumentId(u),"Remove this folder grant without deleting files.","Remove",()->a.removeFolder(u));
         }
-        note("Try ext:pdf contract in Files to narrow results to PDF documents.");
+        note("Type f ext:pdf contract anywhere in All. Use pv contract to preview, or Ctrl Space on a file.");
     }
     void permissions(){
         boolean all=Files.allowed(),held=a.assistantHeld(),install=a.getPackageManager().canRequestPackageInstalls();
@@ -232,6 +232,8 @@ final class Preferences extends Dialog {
         item(star,held?1:4,"Default digital assistant",held?"Aster is selected. Tap to change.":"Inactive  ·  Tap Digital assistant app twice, then select Aster.",held?"Active":"Choose",a::assistantSettings);
         item(box,2,"Quick Settings tile",p.getBoolean("tile",false)?"Last reported as added. Manage it in the tile editor.":"Optional shortcut. You can also add it from the tile editor.",p.getBoolean("tile",false)?"Added":"Add",p.getBoolean("tile",false)?null:a::addTile);
         item(sliders,install?1:0,"Install updates",install?"Allowed by Android. Only verified Aster releases qualify.":"Optional. Manual downloads still work without it.",install?"Granted":"Manage",a.updates::permission);
+        boolean canLock=ScreenLock.active(a);
+        item(lock,canLock?1:4,"Lock screen",canLock?"Lock only. Disable before uninstalling Aster.":"Optional device admin access for the lock command. Unlocking may require a PIN.",canLock?"Disable":"Enable",()->ScreenLock.manage(a));
         note("Internet access is built in. Aster reads clipboard text only on request.");
     }
     void launch(){
@@ -240,6 +242,7 @@ final class Preferences extends Dialog {
         guide("Choose Digital assistant app in Default apps.","On Samsung, tap Digital assistant app again. Select Aster and confirm.","Return here to check the status. Try the assistant key on your keyboard.");
         if(!held)item(bolt,4,"Request assistant role","Use Android’s role prompt if available on this device.","Request",a::requestAssistant);
         item(box,2,"Quick Settings tile","Another way to open Aster. You can also pin the app to your DeX taskbar.","Add",a::addTile);
+        item(coffee,4,"Stay Awake",a.controls.controller()==null?"Type awake and press Enter. Tap the switch in Stay Awake 1.2. Direct control requires a compatible, signed 1.3 build.":"Try awake 30, awake off or awake status.","Try",()->{dismiss();a.set("awake");});
         item(sliders,0,"Keyboard guide","Tab to switch, Ctrl K for actions and Ctrl P to pin.","View",a::help);
         note("Samsung controls the global shortcuts available on your keyboard. Aster does not read the screen.");
     }
@@ -267,6 +270,7 @@ final class Preferences extends Dialog {
         note("Aster shows the prompt first. Only send text you can share with that provider. Google Translate opens separately and may save URLs in browser history.");
     }
     void shortcuts(){
+        item(bolt,0,"Command aliases","Type f report, pv invoice, a maps, vol 40 or song.","Explore",()->{dismiss();a.set("aliases");});
         item(plus,1,"New quicklink","Turn a site search into a short keyword.","Create",()->a.entry(false));
         item(copy,3,"New snippet","Reuse text with {date}, {time} and {tomorrow}.","Create",()->a.entry(true));
         section("Aliases");
@@ -287,6 +291,10 @@ final class Preferences extends Dialog {
         note("Off leaves checks manual. Check daily asks before downloading. Auto-install verifies the signature before asking Android to install the update.");
     }
     void discover(){
+        example("f ext:pdf","Search for PDFs without changing tabs",folder,2);
+        example("pv ","Preview a file inside Aster",file,1);
+        example("song","Send a copied music link to SongHop",song,3);
+        example("vol 40","Set media volume to the nearest available step",volume,2);
         example("tr da Good morning","Translate into Danish",globe,2);
         example("case project status update","Copy as title, camel, snake or kebab case",text,0);
         example("today + 14 days","Calculate a date",clock,1);

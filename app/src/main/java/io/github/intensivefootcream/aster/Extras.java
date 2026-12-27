@@ -19,7 +19,7 @@ final class Extras {
         "Extract action items, owners and deadlines from the supplied text. Mark missing information as unspecified. Separate decisions from open questions.",
         "Explain the supplied text in plain language. Define technical terms and include one short example."};
     static boolean reserved(String s){
-        return Arrays.asList(keys).contains(s)||Arrays.asList("clip","clipboard","ai","clean","count","time","fx","unit","lower","upper","tr","translate","case","encode","decode","today","tomorrow","yesterday").contains(s);
+        return Command.names.containsKey(s)||Arrays.asList(keys).contains(s)||Arrays.asList("clip","clipboard","ai","clean","count","time","fx","unit","lower","upper","tr","translate","case","encode","decode","today","tomorrow","yesterday").contains(s);
     }
     static String language(String code){int i=Arrays.asList(codes).indexOf(code);return i<0?code:labels[i];}
     static void languages(Palette a){

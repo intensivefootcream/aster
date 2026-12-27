@@ -144,3 +144,58 @@ if adb shell cmd role add-role-holder --user 0 android.app.role.ASSISTANT "$pkg"
 else
     echo "::warning::Stock emulator could not assign the assistant role."
 fi
+start_palette
+adb shell input text 'f%saster-fixture'
+assert_screen filealias 'aster-fixture.txt'
+grep -q '5 bytes' screens/current.xml
+start_palette
+adb shell input text 'pv%saster-fixture'
+assert_screen previewalias 'aster-fixture.txt'
+adb shell input keyevent 66
+assert_screen textpreview 'text="test'
+adb shell input keyevent 4
+start_palette
+adb shell input text 'aliases'
+assert_screen commands 'Search files by name'
+start_palette
+adb shell input text 'vol%s40'
+assert_screen media 'Set media volume'
+adb shell input keyevent 66
+start_palette
+adb shell input text 'mute'
+assert_screen mute 'Mute media'
+start_palette
+adb shell input text 'lock'
+assert_screen lock 'Enable screen locking'
+start_palette
+adb shell input text 'awake'
+assert_screen awake 'Open Stay Awake'
+start_palette
+adb shell input text 'song'
+assert_screen song 'Send copied link to SongHop'
+# Use a synthetic link to check sharing without any user data.
+adb shell am start -W -n "$pkg/.Palette" -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'https://open.spotify.com/track/0000000000000000000000'
+assert_screen music 'Send to SongHop'
+adb shell input keyevent 20
+adb shell input keyevent 66
+start_palette
+adb shell input text 'song'
+adb shell input keyevent 66
+sleep 1
+adb shell dumpsys activity activities | grep -m1 'topResumedActivity' || true
+if adb shell pm path app.songhop | grep -q '^package:'; then
+    adb shell dumpsys activity activities | grep -m1 'app.songhop/.ShareActivity'
+    echo 'Verified SongHop clipboard delivery'
+else
+    assert_screen missing 'App unavailable'
+fi
+start_palette
+adb shell input text 'awake'
+adb shell input keyevent 66
+sleep 1
+if adb shell pm path app.stayawake | grep -q '^package:'; then
+    adb shell dumpsys activity activities | grep -m1 'app.stayawake/.MainActivity'
+    echo 'Verified Stay Awake launch'
+else
+    assert_screen missingawake 'App unavailable'
+fi

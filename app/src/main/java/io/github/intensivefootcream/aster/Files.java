@@ -28,8 +28,8 @@ final class Files {
     }
     static final class Doc {
         final String name,path,type;
-        final Uri uri;
-        Doc(String name,String path,String type,Uri uri){this.name=name;this.path=path;this.type=type;this.uri=uri;}
+        final Uri uri; final long bytes;
+        Doc(String name,String path,String type,Uri uri,long bytes){this.bytes=bytes;this.name=name;this.path=path;this.type=type;this.uri=uri;}
     }
     static final class Folder {
         final String id,path;
@@ -40,11 +40,12 @@ final class Files {
         final String name,folded,path;
         final Uri uri;
         final String type;
-        Entry(String n,String p,Uri u,String m){name=n;folded=n.toLowerCase(Locale.ROOT);path=p;uri=u;type=m;}
+        final long size;
+        Entry(String n,String p,Uri u,String m,long size){this.size=size;name=n;folded=n.toLowerCase(Locale.ROOT);path=p;uri=u;type=m;}
         Doc doc(){
-            if(uri!=null)return new Doc(name,path,type,uri);
+            if(uri!=null)return new Doc(name,path,type,uri,size);
             String filename=path+"/"+name;
-            return new Doc(name,path,OpenFile.mime(filename),OpenFile.uri(filename));
+            return new Doc(name,path,OpenFile.mime(filename),OpenFile.uri(filename),new File(filename).length());
         }
     }
     static final ExecutorService scanner=Executors.newSingleThreadExecutor();
@@ -86,7 +87,7 @@ final class Files {
                 if(f.isDirectory()){
                     if(dir.getName().equalsIgnoreCase("Android") && (f.getName().equalsIgnoreCase("data")||f.getName().equalsIgnoreCase("obb")))continue;
                     try{if(f.getPath().equals(f.getCanonicalPath()))pending.add(f);}catch(IOException e){partial=true;}
-                }else if(f.isFile())docs.add(new Entry(f.getName(),parent,null,null));
+                }else if(f.isFile())docs.add(new Entry(f.getName(),parent,null,null,-1));
             }
         }
     }
@@ -99,7 +100,7 @@ final class Files {
             if(allowed() && "com.android.externalstorage.documents".equals(u.getAuthority()))continue;
             work.add(new Folder(u,id,id.substring(id.lastIndexOf(':')+1)));
         }
-        String[] cols={COLUMN_DOCUMENT_ID,COLUMN_DISPLAY_NAME,COLUMN_MIME_TYPE};
+        String[] cols={COLUMN_DOCUMENT_ID,COLUMN_DISPLAY_NAME,COLUMN_MIME_TYPE,COLUMN_SIZE};
         while(!work.isEmpty()&&!cancelled()){
             Folder f=work.remove();
             Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(f.tree,f.id);
@@ -111,7 +112,7 @@ final class Files {
                     String id=c.getString(0),name=c.getString(1),mime=c.getString(2);
                     if(id==null||name==null||!seen.add(DocumentsContract.buildDocumentUri(f.tree.getAuthority(),id)))continue;
                     if(MIME_TYPE_DIR.equals(mime))work.add(new Folder(f.tree,id,f.path+"/"+name));
-                    else docs.add(new Entry(name,f.path,DocumentsContract.buildDocumentUriUsingTree(f.tree,id),mime==null?"*/*":mime));
+                    else docs.add(new Entry(name,f.path,DocumentsContract.buildDocumentUriUsingTree(f.tree,id),mime==null?"*/*":mime,c.getColumnCount()>3&&!c.isNull(3)?c.getLong(3):-1));
                 }
             }catch(RuntimeException e){partial=true;}
         }
