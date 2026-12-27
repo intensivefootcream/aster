@@ -119,3 +119,28 @@ adb shell input keyevent 61
 adb shell input keyevent 61
 adb shell input text 'aster-fixture'
 assert_screen indexed 'aster-fixture.txt'
+# Verify the Android settings round trip on the stock emulator.
+start_palette
+adb shell input text 'permissions'
+adb shell input keyevent 66
+assert_screen setup 'Default digital assistant'
+tap 'Default digital assistant'
+sleep 1
+adb shell dumpsys activity activities | grep -m1 'mResumedActivity\|topResumedActivity' || true
+adb shell input keyevent 4
+assert_screen aftersettings 'Default digital assistant'
+tap 'All files access'
+sleep 1
+adb shell dumpsys activity activities | grep -m1 'mResumedActivity\|topResumedActivity' || true
+adb shell input keyevent 4
+assert_screen afterstorage 'All files access'
+# Emulated device only. Check both the platform role and the UI indicator.
+if adb shell cmd role add-role-holder --user 0 android.app.role.ASSISTANT "$pkg"; then
+    adb shell am force-stop "$pkg"
+    start_palette
+    adb shell input text 'permissions'
+    adb shell input keyevent 66
+    assert_screen assistant 'Aster is selected'
+else
+    echo "::warning::Stock emulator could not assign the assistant role."
+fi

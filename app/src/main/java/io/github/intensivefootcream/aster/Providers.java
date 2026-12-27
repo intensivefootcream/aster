@@ -4,7 +4,9 @@ import android.app.*;
 import android.content.*;
 import android.graphics.*;
 import android.net.Uri;
-import android.text.*;
+import android.text.InputType;
+import android.graphics.drawable.RippleDrawable;
+import android.content.res.ColorStateList;
 import android.view.*;
 import android.widget.*;
 import java.util.*;
@@ -46,10 +48,13 @@ final class Providers {
             TextView mark=a.label(custom?"…":name.substring(0,1),16,ink,true);mark.setGravity(Gravity.CENTER);
             mark.setBackground(a.bg(a.tint(ink,35),10,0));row.addView(mark,a.lp(34,34,0));a.gap(row,11);
             row.addView(a.label(name,16,a.fg,true),a.lp(0,40,1));row.addView(a.label(current?"Selected":"›",14,a.muted,false));
+            row.setForeground(new RippleDrawable(ColorStateList.valueOf(a.tint(a.accent,50)),null,a.bg(Color.WHITE,13,0)));
             row.setFocusable(true);row.setOnClickListener(v->{dialog.dismiss();if(custom)a.customProvider();else mode(a,pos);});
             l.addView(row,a.lp(MATCH_PARENT,WRAP_CONTENT,0));a.gap(l,6);
         }
         dialog.show();
+        dialog.getWindow().setBackgroundDrawable(a.bg(a.base,21,a.edge));
+        dialog.getButton(-2).setTextColor(a.accent);
     }
     static void clear(Palette a){
         a.prefs.edit().remove("url").remove("model").remove("key").remove("webProvider").apply();

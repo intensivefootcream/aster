@@ -29,15 +29,6 @@ final class Updates {
         catch(Exception e){throw new IllegalStateException(e);}
     }
     int mode(){return prefs.getInt("updateMode",0);}
-    void settings(){
-        LinkedHashMap<String,Runnable> menu=new LinkedHashMap<>();
-        menu.put("Automatic updates  ·  "+modes[mode()],this::choose);
-        menu.put(busy?"Checking…":"Check now",()->check(true));
-        menu.put("Release notes",()->a.open(PAGE+"/latest"));
-        if(!a.getPackageManager().canRequestPackageInstalls())
-            menu.put("Allow Aster to install updates",this::permission);
-        a.menu("Updates   /   "+current,menu);
-    }
     void permission(){
         try{
             a.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+a.getPackageName())));

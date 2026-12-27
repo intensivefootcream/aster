@@ -104,7 +104,17 @@ public class Palette extends Activity {
         fg=dark?0xfff6f5ff:0xff201c32;muted=dark?0xffb1b0c6:0xff625d76;
         accent=color(0);edge=tint(fg,dark?29:32); selected=dark?0xff34304d:0xffebe6ff;
     }
+    final SharedPreferences.OnSharedPreferenceChangeListener observer=(store,key)->{
+        if("tile".equals(key)){if(inSettings()&&this.preferences.page==8)redraw();}
+        else if("rates".equals(key)||"ecbChecked".equals(key)){
+            try{
+                if(store.contains("rates"))rates=new Connections.Rates(store.getString("rates",""));
+                note="";update();if(inSettings()&&this.preferences.page==3)redraw();
+            }catch(Exception ignored){}
+        }
+    };
     void init(Bundle b){
+        prefs.registerOnSharedPreferenceChangeListener(observer);
         try { rates=new Connections.Rates(prefs.contains("rates")?prefs.getString("rates",""):Connections.read(getResources().openRawResource(R.raw.ecb))); }
         catch(Exception ignored){}
         setup(); loadApps(); scan(); incoming(getIntent());
@@ -235,7 +245,7 @@ public class Palette extends Activity {
         String s=t==null?"":t.toString();set(s.isEmpty()||Engine.web(s.trim())?s.trim():"count "+s);
     }
     @Override protected void onNewIntent(Intent i){super.onNewIntent(i);if(inSettings())preferences.dismiss();setIntent(i);incoming(i);}
-    @Override public void onDestroy(){if(inSettings())preferences.dismiss();pool.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
+    @Override public void onDestroy(){prefs.unregisterOnSharedPreferenceChangeListener(observer);if(inSettings())preferences.dismiss();pool.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
     @Override public boolean dispatchKeyEvent(KeyEvent e){
         if(e.getAction()!=KeyEvent.ACTION_DOWN)return super.dispatchKeyEvent(e);
         int k=e.getKeyCode();
@@ -348,7 +358,9 @@ public class Palette extends Activity {
                 Files fresh=Files.cache;
                 if(fresh==null||!fresh.scope.equals(scope)||SystemClock.elapsedRealtime()-fresh.finished>=300000L)
                     fresh=new Files(context,scope,epoch);
-                if(epoch!=Files.ticket.get() || !Files.scope(context).equals(scope))return;
+                if(epoch!=Files.ticket.get()||!Files.scope(context).equals(scope)){
+                    post(()->{if(generation==g)scan();});return;
+                }
                 Files.cache=fresh;Files ready=fresh;
                 post(()->{if(generation==g){index=ready;scanning=false;update();redraw();}});
             }catch(RuntimeException e){
@@ -412,7 +424,9 @@ public class Palette extends Activity {
     void addTile(){
         if(Build.VERSION.SDK_INT>=33){
             try{getSystemService(StatusBarManager.class).requestAddTileService(new ComponentName(this,Tile.class),"Aster",Icon.createWithResource(this,star),getMainExecutor(),result->{
-                toast(result==StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED?"Tile added":"Use the Quick Settings tile editor to find Aster");
+                boolean success=result==StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED||result==StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED;
+                if(success)prefs.edit().putBoolean("tile",true).apply();
+                toast(success?"Tile added":"Use the Quick Settings tile editor to find Aster");
             });return;}catch(RuntimeException ignored){}
         }
         toast("Open Quick Settings, tap Edit and add Aster");
@@ -453,12 +467,14 @@ public class Palette extends Activity {
     void settings(int page){
         if(inSettings()){preferences.go(page);return;}
         getSystemService(InputMethodManager.class).hideSoftInputFromWindow(query.getWindowToken(),0);
-        preferences=new Preferences(this,page);preferences.show();
+        preferences=new Preferences(this,page);
+        preferences.setOnDismissListener(d->{if(!inSettings()&&!isFinishing())panel.setAlpha(1f);});
+        panel.setAlpha(0f);preferences.show();
     }
     void applyTheme(int mode){
         String input=raw();int destination=filter;int pos=query.getSelectionStart();
         prefs.edit().putInt("mode",mode).apply();colors();
-        adapter=null;setup();set(input);choose(destination);query.setSelection(Math.max(0,Math.min(pos,query.length())));
+        adapter=null;setup();panel.setAlpha(0f);set(input);choose(destination);query.setSelection(Math.max(0,Math.min(pos,query.length())));
         redraw();
     }
     @Override public void onSaveInstanceState(Bundle b){
@@ -468,7 +484,7 @@ public class Palette extends Activity {
     @Override protected void onResume(){
         super.onResume();
         if(prefs==null)return;
-        if(!lastScope.equals(Files.scope(this)))scan();
+        if(!lastScope.equals(Files.scope(this)) || (index!=null&&SystemClock.elapsedRealtime()-index.finished>=300000L))scan();
         if(RatesJob.due(prefs))refresh(false);
         redraw();
     }
@@ -647,7 +663,6 @@ public class Palette extends Activity {
         });
     }
     void aiRows(String prompt){
-        String url=prefs.getString("url","");
         if(sending) rows.add(new Row("Waiting for your provider…","You can keep searching","View",ai,3,()->set("ai "+question)));
         if(!answer.isEmpty())rows.add(new Row("Read last response",answer,"Read",ai,3,()->show("AI response",answer)));
         if(!prompt.isEmpty()){
@@ -763,10 +778,10 @@ public class Palette extends Activity {
             else if(filter!=0)header=filters[filter];
             if(filter==2){
                 header=scanning?"Scanning storage…":index==null?"File search":filePending?"Searching…":matching==null?"File search":
-                    (matching.total>200?"First 200 of ":"")+matching.total+" matches"+(index.partial?"  ·  Partial index":"");
+                    (matching.total>200?"First 200 of ":"")+matching.total+(matching.total==1?" match":" matches")+(index.partial?"  ·  Partial index":"");
                 if(!Files.allowed()&&Build.VERSION.SDK_INT>=30)
                     rows.add(new Row("Search device storage","Internal storage and mounted SD cards","Set up",folder,1,()->settings(1)));
-                rows.add(new Row("Add a folder","Only search locations you choose","Choose",folder,2,this::addFolder));
+                rows.add(new Row("Add a folder",Files.allowed()?"Optional  ·  Add another document provider":"Only search locations you choose","Choose",folder,2,this::addFolder));
                 if(index!=null)rows.add(new Row("Rescan folders","Update the filename index","Scan",search,0,()->scan(true)));
             }
             if(filter==0 && !q.isEmpty()){
@@ -848,7 +863,7 @@ public class Palette extends Activity {
         });
     }
     void help(){
-        show("Keyboard and commands","↑ ↓   Select a result\nEnter   Run or copy\nTab   Switch category\nCtrl 1–4   Jump to category\nCtrl L   Select input\nCtrl Shift V   Clipboard\nCtrl P   Pin or unpin\nCtrl K   Actions (or long press)\nCtrl ,   Settings\nEsc   Dismiss\n\n12 x (9 + 1)    ·    240 + 15%\nsqrt(81)    ·    sin(pi/2) in radians\n10 km to miles    ·    100 EUR to DKK\ntime Istanbul    ·    count hello\nclean https://example.com/?utm_source=chat\nupper text    ·    lower text\nai your prompt\ng, gm, yt or wiki followed by a search\n\nChoose folders to index filenames. Refresh ECB rates manually. Your provider sees only prompts you send. Snippets use local app storage. Avoid saving secrets.");
+        show("Keyboard and commands","↑ ↓   Select a result\nEnter   Run or copy\nTab   Switch category\nCtrl 1–4   Jump to category\nCtrl L   Select input\nCtrl Shift V   Clipboard\nCtrl P   Pin or unpin\nCtrl K   Actions (or long press)\nCtrl ,   Settings\nEsc   Dismiss\n\n12 x (9 + 1)    ·    240 + 15%\nsqrt(81)    ·    sin(pi/2) in radians\n10 km to miles    ·    100 EUR to DKK\ntime Istanbul    ·    count hello\nclean https://example.com/?utm_source=chat\nupper text    ·    lower text\nai your prompt\ng, gm, yt or wiki followed by a search\n\ntr da Good morning   ·   tasks paste notes here\ncase weekly update   ·   today + 3 weeks\n\nUse Permissions to check storage and assistant access. ECB rates refresh automatically by default. AI prompts require your approval.");
     }
     LinearLayout form(String tip){
         LinearLayout l=bar(true);l.setPadding(dp(22),dp(12),dp(22),dp(6));
@@ -894,7 +909,7 @@ public class Palette extends Activity {
         AlertDialog d=editor(snippet?"New snippet":"New quicklink",l,false);
         d.getButton(-1).setOnClickListener(v->{
             String k=val(name).toLowerCase(Locale.ROOT),data=val(value);
-            if(Extras.reserved(k)||!k.matches("[a-z][a-z0-9_-]{0,20}")||links.containsKey(k)||prefs.contains("snip:"+k)||
+            if(prefs.getAll().entrySet().stream().anyMatch(e->e.getKey().startsWith("alias:")&&k.equals(e.getValue()))||Extras.reserved(k)||!k.matches("[a-z][a-z0-9_-]{0,20}")||links.containsKey(k)||prefs.contains("snip:"+k)||
                 Arrays.asList("clip","clipboard","count","clean","time","ai","fx","unit","lower","upper").contains(k)){toast("Choose an unused keyword, starting with a letter");return;}
             if(data.isEmpty()||!snippet&&(!data.startsWith("https://")||!data.contains("{q}")||!Engine.web(data.replace("{q}","test"))||data.indexOf("{q}")<data.indexOf('/',8) || data.indexOf('/',8)<0)){
                 toast(snippet?"Enter text":"Use an HTTPS search path with {q}");return;

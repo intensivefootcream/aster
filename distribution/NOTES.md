@@ -1,20 +1,17 @@
-### Aster 1.1 for Android and Samsung DeX
+### Aster 1.2 for Android and Samsung DeX
 
-This update adds **Settings → Automatic updates** and **Check now**. Choose Off, Check daily or Auto-install. Aster looks for signed stable releases on GitHub once a day when opened. Android may still ask for installation approval.
+Install **Aster.apk** over the previous version to keep your preferences. Android 10 or later.
 
-Install this version over 1.0 to keep your preferences and encrypted clips. The updater is new in 1.1, so the first upgrade requires opening the APK yourself.
+- Use **Settings → Permissions** or type `permissions` to check storage, assistant, Quick Settings and installation access.
+- On Android 11+, enable **All files access** once for shared internal storage and mounted SD cards. Android grants broad access. Aster only reads file information and opens or shares files you choose. Selected folders are still available.
+- On Samsung, open **Default digital assistant**, tap **Digital assistant app** twice and select Aster. Return to see the status.
+- Preview themes and explore examples in a Settings panel that stays open.
+- ECB rates refresh automatically by default. Change this in **Currency**. App updates remain opt-in in **Updates**.
+- Choose ChatGPT, Claude, Gemini, DeepSeek or Mistral. Use **Copy & open** without a key or enter a personal API key for in-app answers. Provider charges may apply.
+- Try `tr da Good morning` for Google Translate, `tasks` followed by notes for an action list, or `today + 2 weeks` for date arithmetic. Use Ctrl+K for app aliases and file actions.
 
-Download **Aster.apk** below. Android 10 or later. Open Aster and try `12 x 4`, `100 EUR to DKK`, `time Istanbul` or `count Hello world`.
-
-- Search launchable apps and filenames in folders you approve.
-- Copy calculations, unit conversions, text counts and cleaned URLs.
-- Press Ctrl+Shift+V to use clipboard text or recall an encrypted clip you chose to save.
-- Save quicklinks and snippets. Pin favourites with Ctrl+P.
-- Connect a compatible AI endpoint with your own credentials or share a prompt with another app.
-- Use the Quick Settings tile or optional assistant role. Samsung controls global keyboard shortcuts.
-
-Currency uses a dated ECB snapshot. Choose **Refresh rates** to update it. Physical Tab S11 Ultra and One UI 8 verification is pending.
+Test target is an Android 15 tablet emulator. Physical Samsung DeX, SD card hardware and live provider replies still need verification.
 
 **APK SHA-256**
 
-`529e3daa1f53c063b315bef8d99f6d283e880b08c5971913538d4f777e3f02d1`
+`ba3238987216365e907267d27930de9a3164d2ff729178ee9787a95afa512337`

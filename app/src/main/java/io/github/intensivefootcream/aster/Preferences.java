@@ -57,6 +57,13 @@ final class Preferences extends Dialog {
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         draw(0);
     }
+    @Override public void onWindowFocusChanged(boolean focused){
+        super.onWindowFocusChanged(focused);
+        if(focused&&(page==8||page==1||page==2||page==6)){
+            if(!a.lastScope.equals(Files.scope(a)))a.scan();
+            else refresh();
+        }
+    }
     @Override public boolean onKeyDown(int key,KeyEvent e){
         if(key==KeyEvent.KEYCODE_ESCAPE){dismiss();return true;}
         if(e.isCtrlPressed()&&key>=KeyEvent.KEYCODE_1&&key<=KeyEvent.KEYCODE_9){int i=key-KeyEvent.KEYCODE_1;go(i==1?8:i>1?i-1:0);return true;}
@@ -75,7 +82,7 @@ final class Preferences extends Dialog {
             float density=a.getResources().getDisplayMetrics().density;
             w=Math.round(bounds.width()/density);h=Math.round(bounds.height()/density);
         }
-        int width=Math.min(866,Math.max(260,w-(w<570?16:56))),height=Math.min(612,Math.max(236,h-64));
+        int width=Math.min(866,Math.max(260,w-(w<570?16:56))),height=Math.min(642,Math.max(236,h-64));
         compact=width<690;
         root=a.bar(true);root.setBackground(a.bg(a.base,23,a.edge));root.setClipToOutline(true);
         LinearLayout header=a.bar(false);pad(header,18,0);insert(header,a.glyph(aster,0,0),35,35);space(header,11);
@@ -222,15 +229,15 @@ final class Preferences extends Dialog {
             item(folder,all?1:2,"All files access",all?"Granted  ·  Internal storage and mounted SD cards. Tap to manage.":"Off  ·  Enable to search shared internal storage and SD cards. Android grants read and write access.",all?"Granted":"Enable",a::deviceAccess);
         item(file,2,"Selected folders",n==0?(all?"Not needed for device storage.":"Optional alternative to all files access."):n+" saved folder grants. Review or remove them.",n==0?"Manage":""+n,()->go(1));
         section("Launch & installation");
-        item(star,held?1:4,"Default digital assistant",held?"Aster is selected. Tap to change.":"Aster is not selected. Open Default apps → Digital assistant app → Aster.",held?"Active":"Choose",a::assistantSettings);
-        item(box,2,"Quick Settings tile",p.getBoolean("tile",false)?"Android reported the tile as added.":"Optional shortcut. You can also add it from the tile editor.",p.getBoolean("tile",false)?"Added":"Add",a::addTile);
+        item(star,held?1:4,"Default digital assistant",held?"Aster is selected. Tap to change.":"Inactive  ·  Tap Digital assistant app twice, then select Aster.",held?"Active":"Choose",a::assistantSettings);
+        item(box,2,"Quick Settings tile",p.getBoolean("tile",false)?"Last reported as added. Manage it in the tile editor.":"Optional shortcut. You can also add it from the tile editor.",p.getBoolean("tile",false)?"Added":"Add",p.getBoolean("tile",false)?null:a::addTile);
         item(sliders,install?1:0,"Install updates",install?"Allowed by Android. Only verified Aster releases qualify.":"Optional. Manual downloads still work without it.",install?"Granted":"Manage",a.updates::permission);
-        note("Internet access is built in. There are no contacts, microphone, location or accessibility permissions. Clipboard text is read only on request.");
+        note("Internet access is built in. Aster reads clipboard text only on request.");
     }
     void launch(){
         boolean held=a.assistantHeld();
         item(star,1,"Digital assistant",held?"Aster is the active assistant.":"Open Android’s default apps to select Aster.",held?"Active":"Set up",a::assistantSettings);
-        guide("Choose Digital assistant app in Default apps.","Tap the assistant name, then select Aster and confirm.","Return here to check the status. Try the assistant key on your keyboard.");
+        guide("Choose Digital assistant app in Default apps.","On Samsung, tap Digital assistant app again. Select Aster and confirm.","Return here to check the status. Try the assistant key on your keyboard.");
         if(!held)item(bolt,4,"Request assistant role","Use Android’s role prompt if available on this device.","Request",a::requestAssistant);
         item(box,2,"Quick Settings tile","Another way to open Aster. You can also pin the app to your DeX taskbar.","Add",a::addTile);
         item(sliders,0,"Keyboard guide","Tab to switch, Ctrl K for actions and Ctrl P to pin.","View",a::help);
