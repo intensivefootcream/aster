@@ -5,7 +5,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     outputs:
       release: ${{ steps.tablet.outputs.release }}
     steps:
@@ -37,7 +37,7 @@ jobs:
       - name: Test expressions, clipboard links and request headers
         run: sh tests/run.sh
       - name: Compile development and unsigned release variants
-        run: gradle --no-daemon :app:assembleDebug :app:assembleRelease
+        run: gradle --no-daemon :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest
       - name: Run tablet smoke test on Linux with KVM
         id: tablet
         if: github.event_name != 'pull_request'
@@ -61,6 +61,7 @@ jobs:
           adb shell settings put system screen_off_timeout 1800000
           adb shell settings put secure show_ime_with_hard_keyboard 0
           adb shell input keyevent 82
+          sh tests/chat.sh
           for pair in stay-awake/StayAwake songhop/SongHop; do
             if curl -fsSL --max-time 20 "https://github.com/intensivefootcream/${pair%/*}/releases/download/v1.2/${pair#*/}.apk" -o "$RUNNER_TEMP/other.apk"; then
               adb install "$RUNNER_TEMP/other.apk"

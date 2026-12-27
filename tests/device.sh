@@ -252,9 +252,9 @@ assert_screen mode 'Use web panel in Aster'
 tap 'Use web panel in Aster'
 sleep 1
 adb shell input keyevent 66
-assert_screen inlineAI 'view here'
+assert_screen inlineAI 'Retry'
 adb shell input keyevent 111
-assert_screen returnAI 'Review prompt'
+assert_screen returnAI 'Copy &amp; open web chat'
 
 # Seed clipboard through normal Copy actions. Aster never polls the clipboard.
 start_palette

@@ -1,13 +1,14 @@
-### Aster 1.4 · DeX fixes
+### Aster 1.5 · Chat inside the palette
 
-Install **Aster.apk** over 1.3. You can also use **Updates → Check now** in Aster.
+Install **Aster.apk** over 1.4 or go to **Settings → Updates → Check now**.
 
-- **Ctrl+Enter** previews a selected file and leaves Ctrl+Space to your keyboard. Try `pv report` or click Preview. In wide windows the pane expands on the right. Use the arrow keys to browse, PgUp and PgDn to scroll, and Esc to close. Narrow windows show the preview in place.
-- **Clean link** and **Google Translate** now read the current clipboard when you run them without input. Type `clean`, `translate` or `tr da` and press Enter to review. Press Enter again to copy a cleaned URL or send the text to Google. Sensitive clips are skipped.
-- **ChatGPT accounts** now sends the required authorisation header when loading your model list. Retry your saved account under AI & Translate. Aster now distinguishes expired sessions, plan restrictions and rate limits.
+- Press **Ctrl+J** in Aster or type **ai** and press Enter to open your chat. Type **ai** followed by a question and press Enter to send it immediately with a direct connection.
+- Keep typing in the same conversation. **Enter** sends, **Shift+Enter** adds a line, **Esc** returns to search. **Ctrl+J** brings back the conversation and draft while the palette is open. **New chat** clears it.
+- Read ChatGPT plan replies as they arrive. Copy a reply without closing Aster, paste into a draft, stop, edit or retry. Direct writing actions now lead into chat.
+- The model receives an Aster guide and up to 12 recent exchanges within a 60,000-character message budget. Read the guide under **AI & Translate → How Aster helps**. Aster gives the model no device controls or automatic access to files, clipboard or screen.
 
-The ChatGPT fix was tested with an intercepted test request. Live plan access and physical Samsung DeX behaviour still need account and device verification.
+Native conversation requires a connected ChatGPT plan or compatible personal API connection. Provider limits, data policies and charges can apply. Web mode opens the provider’s own chat and requires pasting. Live account access and physical Samsung DeX behaviour remain unverified.
 
 **APK SHA-256**
 
-`495019733b63cfef0572365a5c71a4f189fa5f58bf6c5d7de15d44ef97ec7093`
+`08970adb8e10fddfd6da24387ac8e32c30e2b12239793a42e967869bf8f2db94`

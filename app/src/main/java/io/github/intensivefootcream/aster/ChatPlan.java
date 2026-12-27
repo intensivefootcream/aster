@@ -153,7 +153,11 @@ final class ChatPlan {
         return t.getString("access_token");
     }
     static HttpsURLConnection request(String url,String body,String key,String mime)throws Exception{
+        return request(url,body,key,mime,null);
+    }
+    static HttpsURLConnection request(String url,String body,String key,String mime,Dialogue chat)throws Exception{
         HttpsURLConnection c=(HttpsURLConnection)new URL(url).openConnection();
+        if(chat!=null)chat.attach(c);
         c.setConnectTimeout(12000);c.setReadTimeout(65000);c.setUseCaches(false);c.setInstanceFollowRedirects(false);
         try{
             if(!key.isEmpty())c.setRequestProperty("Authorization","Bearer "+key);
@@ -197,7 +201,7 @@ final class ChatPlan {
                     menu.put(menu.containsKey(display)?display+" · "+slug:display,()->{
                         if(!p.contains("tokens."+id))return;
                         p.edit().remove("url").remove("key").remove("webProvider").putString("plan",id).putString("model",slug).apply();
-                        a.answer="";a.update();a.redraw();
+                        a.update();a.redraw();
                         if(!p.getBoolean("planWelcome",false)){
                             p.edit().putBoolean("planWelcome",true).apply();
                             a.dialog("ChatGPT connected").setMessage("Prompts you send from Aster use your ChatGPT plan. Manage usage and limits in ChatGPT settings. Your ChatGPT history stays separate.")
@@ -231,18 +235,20 @@ final class ChatPlan {
             a.post(()->{a.toast(text);a.redraw();});
         },"ChatGPT sign out").start();
     }
-    static String ask(SharedPreferences p,String id,String prompt)throws Exception{
-        JSONObject payload=new JSONObject().put("model",p.getString("model","")).put("stream",true).put("store",false)
-            .put("input",new JSONArray().put(new JSONObject().put("role","user").put("content",prompt)));
-        HttpsURLConnection c=request(API+"/responses",payload.toString(),access(p,id),"application/json");
+    static String ask(SharedPreferences p,Dialogue chat)throws Exception{
+        HttpsURLConnection c=request(API+"/responses",chat.payload(true).toString(),access(p,chat.account),"application/json",chat);
+        long last=0;
         try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),StandardCharsets.UTF_8))){
             String line;StringBuilder answer=new StringBuilder();
             while((line=r.readLine())!=null){
+                if(chat.stopped)throw new InterruptedIOException();
                 if(!line.startsWith("data:"))continue;
                 String raw=line.substring(5).trim();if(raw.isEmpty()||raw.equals("[DONE]"))continue;
                 JSONObject event=new JSONObject(raw);String type=event.optString("type");
                 if(type.equals("response.output_text.delta")||type.equals("response.refusal.delta"))answer.append(event.optString("delta"));
                 if(answer.length()>1000000)throw new Problem("Reply too long. Ask for a shorter answer.");
+                long now=android.os.SystemClock.elapsedRealtime();
+                if(answer.length()>0&&now-last>=90){last=now;chat.progress.accept(answer.toString());}
                 if(type.equals("response.completed")){
                     if(answer.length()==0)throw new Problem("No text returned. Try a different model.");
                     return answer.toString().trim();

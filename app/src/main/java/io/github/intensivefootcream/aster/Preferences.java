@@ -275,11 +275,14 @@ final class Preferences extends Dialog {
         example("summary ","Summarise text into key points",ai,0);example("reply ","Draft a response without sending it",link,1);
         example("tasks ","Extract actions, owners and deadlines",bolt,4);
         example("rewrite ","Rewrite for clarity",text,2);example("explain ","Explain in plain language",star,3);
+        section("Chat");
+        item(ai,0,"How Aster helps","Read the instructions included with each direct chat message.","View",()->a.show("Aster instructions",Conversation.GUIDE));
+        note("Ctrl+J opens your conversation. Enter sends and Shift+Enter adds a line. Esc returns to search. New chat clears the conversation. Recent messages stay in memory while Aster is open and go to the active provider with each reply.");
         item(sliders,2,"Clear web sessions","Remove website cookies and local web storage for Aster panels.","Clear",()->a.confirm("Clear web sessions?",()->{
             android.webkit.CookieManager.getInstance().removeAllCookies(null);
             android.webkit.WebStorage.getInstance().deleteAllData();a.toast("Web sessions cleared");
         }));
-        note("Aster shows the prompt first. Only send text you can share with that provider. Google Translate runs in this window. Google receives the selected text. Web panels have their own cookies and may restrict sign-in.");
+        note("Only send text you can share with your provider. Google Translate runs in this window. Google receives the selected text. Web panels have their own cookies and may restrict sign-in.");
     }
     void shortcuts(){
         item(bolt,0,"Command aliases","Type f report, pv invoice, a maps, vol 40 or song.","Explore",()->{dismiss();a.set("aliases");});
@@ -304,6 +307,7 @@ final class Preferences extends Dialog {
     }
     void discover(){
         example("f ext:pdf","Search for PDFs without changing tabs",folder,2);
+        example("ai ","Open or resume a conversation  ·  Ctrl+J",ai,3);
         example("pv ","Preview a file inside Aster",file,1);
         example("song","Send a copied music link to SongHop",song,3);
         example("vol 40","Set media volume to the nearest available step",volume,2);

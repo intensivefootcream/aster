@@ -50,15 +50,15 @@ final class Extras {
         }));
         else a.rows.add(new Palette.Row("Select a shorter passage","Google Translate handoff supports up to 5,000 characters","Edit",textIcon(),2,()->a.query.selectAll()));
         if(!text.isEmpty()&&text.length()<=5000&&(ChatPlan.active(a)||a.prefs.contains("url")))
-            a.rows.add(new Palette.Row("Translate with "+Providers.label(a),"Text answer inside Aster  ·  "+language(lang),"Review",ai,3,
-                ()->Providers.review(a,"Translate the following quoted text into "+language(lang)+". Only return the translation.\n\n"+text)));
+            a.rows.add(new Palette.Row("Translate with "+Providers.label(a),"Send to chat  ·  "+language(lang),"Send",ai,3,
+                ()->a.chat.open("Translate the following quoted text into "+language(lang)+". Only return the translation.\n\n"+text,true)));
         a.rows.add(new Palette.Row("Default translation language",language(a.prefs.getString("target","en"))+"  ·  Override with tr da or tr en","Change",sliders,0,()->languages(a)));
     }
     static int textIcon(){return text;}
     static void writing(Palette a,String s){
         LinkedHashMap<String,Runnable> options=new LinkedHashMap<>();
-        for(int i=0;i<keys.length;i++){int j=i;options.put(titles[i],()->Providers.review(a,instruction(j,s)));}
-        options.put("Write your own prompt",()->a.set("ai "+s));
+        for(int i=0;i<keys.length;i++){int j=i;options.put(titles[i],()->a.chat.open(instruction(j,s),false));}
+        options.put("Write your own prompt",()->a.chat.open(s,false));
         a.menu("AI actions",options);
     }
     static String instruction(int pos,String text){
@@ -82,8 +82,8 @@ final class Extras {
         int pos=Arrays.asList(keys).indexOf(cmd);
         if(pos>=0){
             if(rest.trim().isEmpty())a.suggest("Paste text after "+cmd,cmd+" The project review is on Friday. Share the report by Thursday.",ai,3);
-            else a.rows.add(new Palette.Row(titles[pos],"Review prompt  ·  "+Providers.label(a),"Review",ai,3,()->Providers.review(a,instruction(pos,rest))));
-            if(!a.answer.isEmpty())a.rows.add(new Palette.Row("Read last response",a.answer,"Read",ai,0,()->new Inline(a,"AI response").answer(a.answer)));
+            else a.rows.add(new Palette.Row(titles[pos],(a.chat.web()?"Copy for web panel":a.chat.direct()?"Send to chat":"Set up chat")+"  ·  "+Providers.label(a),
+                a.chat.web()?"Copy":a.chat.direct()?"Send":"Set up",ai,3,()->a.chat.open(instruction(pos,rest),true)));
             return true;
         }
         if(cmd.equals("case")){

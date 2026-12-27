@@ -39,6 +39,7 @@ final class Inline {
     }
     void close(){
         if(closed)return;closed=true;a.inline=null;
+        if(a.chat.page==this)a.chat.detach();
         if(web!=null){web.stopLoading();body.removeView(web);web.destroy();web=null;}
         a.host.removeView(root);a.panel.setVisibility(View.VISIBLE);
         if(!a.isFinishing()&&!a.isDestroyed()){a.update();a.query.requestFocus();a.query.setSelection(a.query.length());}
@@ -49,34 +50,6 @@ final class Inline {
         text.setLineSpacing(a.dp(5),1);text.setTextIsSelectable(true);
         text.setPadding(a.dp(22),a.dp(20),a.dp(22),a.dp(20));scroll.addView(text);
         body.addView(scroll,MATCH_PARENT,MATCH_PARENT);return text;
-    }
-    void answer(String value){
-        message(value);
-        bar.addView(button("Copy",()->{
-            a.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Aster",value));a.toast("Copied");
-        }));
-    }
-    void review(String prompt){
-        LinearLayout l=a.bar(true);int p=a.dp(18);l.setPadding(p,p,p,p);
-        boolean site=a.prefs.contains("webProvider");
-        TextView note=a.label(site?"Use the built-in web panel. Aster copies this prompt so you can paste it there. Some sites restrict embedded sign-in.":"Review the text below. Only this prompt goes to "+Providers.label(a)+". "+(ChatPlan.active(a)?"Your ChatGPT plan limits apply.":"API charges may apply."),14,a.muted,false);
-        note.setSingleLine(false);note.setEllipsize(null);l.addView(note);a.gap(l,14);
-        EditText edit=a.field(l,"Ask a question",prompt,false);
-        edit.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        edit.setSingleLine(false);edit.setGravity(Gravity.START|Gravity.TOP);edit.setLayoutParams(a.lp(MATCH_PARENT,0,1));edit.setSelection(edit.length());
-        Runnable run=()->{
-            String value=a.val(edit);if(value.isEmpty()){edit.setError("Enter a prompt");return;}
-            if(site){
-                int pos=a.prefs.getInt("webProvider",-1);if(pos<0)return;
-                a.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("AI prompt",value));
-                site(Providers.sites[pos],Providers.names[pos]);
-            }else a.ask(value);
-        };
-        LinearLayout actions=a.bar(false);
-        actions.addView(a.label("Ctrl + Enter",13,a.muted,false),a.lp(0,46,1));
-        actions.addView(button(site?"Copy & view here":"Send",run));l.addView(actions);
-        edit.setOnKeyListener((v,k,e)->{if(k==KeyEvent.KEYCODE_ENTER&&e.isCtrlPressed()){if(e.getAction()==0&&e.getRepeatCount()==0)run.run();return true;}return false;});
-        body.addView(l,MATCH_PARENT,MATCH_PARENT);edit.requestFocus();
     }
     void site(String url,String label){
         title.setText(label);

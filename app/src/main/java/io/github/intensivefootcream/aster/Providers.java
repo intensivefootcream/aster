@@ -61,7 +61,7 @@ final class Providers {
     }
     static void clear(Palette a){
         a.prefs.edit().remove("plan").remove("url").remove("model").remove("key").remove("webProvider").apply();
-        a.answer="";a.update();a.redraw();
+        a.update();a.redraw();
     }
     static void mode(Palette a,int i){
         LinearLayout l=a.form(i==0?"Direct replies use your eligible ChatGPT plan. No API key needed. The first approval uses your browser.":"A personal API key gives you answers directly inside Aster. Provider charges may apply.");
@@ -72,7 +72,7 @@ final class Providers {
         option(a,l,d,"Use an API key",()->api(a,i));
         option(a,l,d,"Use web panel in Aster",()->{
             a.prefs.edit().remove("plan").remove("url").remove("model").remove("key").putInt("webProvider",i).apply();
-            a.answer="";a.update();a.redraw();a.toast(names[i]+" selected");
+            a.update();a.redraw();a.toast(names[i]+" selected");
         });
         TextView tip=a.label("Web panels need a manual paste. Some services block embedded sign-in. Switching providers replaces the current API key.",13,a.muted,false);
         tip.setSingleLine(false);tip.setEllipsize(null);l.addView(tip);
@@ -97,14 +97,8 @@ final class Providers {
             try{
                 String blob=key.isEmpty()?a.prefs.getString("key",""):Connections.wrap(key,services[i]);
                 a.prefs.edit().remove("plan").remove("webProvider").putString("url",services[i]).putString("model",name).putString("key",blob).apply();
-                a.answer="";d.dismiss();a.update();a.redraw();a.toast(names[i]+" saved");
+                d.dismiss();a.update();a.redraw();a.toast(names[i]+" saved");
             }catch(Exception e){a.toast("Could not save your key securely");}
         });
-    }
-    static void review(Palette a,String prompt){
-        if(!ChatPlan.active(a)&&!a.prefs.contains("webProvider")&&!a.prefs.contains("url")){
-            a.set("ai "+prompt);choose(a);return;
-        }
-        new Inline(a,description(a)).review(prompt);
     }
 }

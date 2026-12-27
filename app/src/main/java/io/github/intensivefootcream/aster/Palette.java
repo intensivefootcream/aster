@@ -33,8 +33,9 @@ public class Palette extends Activity {
     Results adapter;
     int maxHeight,panelWidth,availableHeight;
     int fg,muted,edge,selected,accent,base,shade,focus,filter;
-    boolean dark,narrow,scanning,refreshing,sending;
-    String answer="",question="",note="";
+    boolean dark,narrow,scanning,refreshing;
+    String note="";
+    final Chat chat=new Chat(this);
     Connections.Rates rates;
     Files index;
     int generation;
@@ -107,7 +108,10 @@ public class Palette extends Activity {
         accent=color(0);edge=tint(fg,dark?29:32); selected=dark?0xff34304d:0xffebe6ff;
     }
     final SharedPreferences.OnSharedPreferenceChangeListener observer=(store,key)->{
-        if("tile".equals(key)){if(inSettings()&&this.preferences.page==8)redraw();}
+        if("url".equals(key)||"key".equals(key)||"plan".equals(key)||"model".equals(key)||"webProvider".equals(key)){
+            if(chat.page!=null)chat.page.close();
+            chat.reset();
+        }else if("tile".equals(key)){if(inSettings()&&this.preferences.page==8)redraw();}
         else if("rates".equals(key)||"ecbChecked".equals(key)){
             try{
                 if(store.contains("rates"))rates=new Connections.Rates(store.getString("rates",""));
@@ -214,6 +218,11 @@ public class Palette extends Activity {
         foot.removeAllViews();
         TextView name=label(narrow?"Aster":"Aster   /   "+updates.current,13,muted,true);
         foot.addView(name,lp(0,48,1));
+        if(!narrow){
+            TextView chatKey=label("Chat   Ctrl J",13,accent,true);
+            click(chatKey,"Open chat  •  Ctrl+J",()->chat.open("",false));
+            foot.addView(chatKey,lp(WRAP_CONTENT,48,0));gap(foot,18);
+        }
         TextView a=label(narrow?"Actions":"Actions   Ctrl K",13,muted,true);click(a,"Actions",this::actions);
         foot.addView(a,lp(WRAP_CONTENT,48,0));gap(foot,14);
         LinearLayout go=bar(false);go.setPadding(dp(13),0,dp(10),0);go.setBackground(bg(accent,11,0));
@@ -248,18 +257,20 @@ public class Palette extends Activity {
         String s=t==null?"":t.toString();set(s.isEmpty()||Engine.web(s.trim())?s.trim():"count "+s);
     }
     @Override protected void onNewIntent(Intent i){super.onNewIntent(i);if(inline!=null)inline.close();if(inSettings())preferences.dismiss();setIntent(i);incoming(i);}
-    @Override public void onDestroy(){if(preview!=null)preview.detach();if(inline!=null)inline.close();prefs.unregisterOnSharedPreferenceChangeListener(observer);if(inSettings())preferences.dismiss();pool.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
+    @Override public void onDestroy(){if(preview!=null)preview.detach();if(inline!=null)inline.close();chat.reset();prefs.unregisterOnSharedPreferenceChangeListener(observer);if(inSettings())preferences.dismiss();pool.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
     @Override public void onBackPressed(){if(preview!=null)preview.close();else if(inline!=null)inline.close();else super.onBackPressed();}
     @Override public boolean dispatchKeyEvent(KeyEvent e){
         if(e.getAction()!=KeyEvent.ACTION_DOWN)return super.dispatchKeyEvent(e);
         int k=e.getKeyCode();
         if(inline!=null){
             if(k==KeyEvent.KEYCODE_ESCAPE){inline.close();return true;}
+            if(chat.page!=null&&e.isCtrlPressed()&&k==KeyEvent.KEYCODE_N){if(e.getRepeatCount()==0)chat.newChat();return true;}
             return super.dispatchKeyEvent(e);
         }
         if(e.isCtrlPressed()) {
             if(k>=KeyEvent.KEYCODE_1 && k<=KeyEvent.KEYCODE_4){choose(k-KeyEvent.KEYCODE_1);return true;}
             switch(k){
+                case KeyEvent.KEYCODE_J: if(e.getRepeatCount()==0)chat.open("",false);return true;
                 case KeyEvent.KEYCODE_V: if(e.isShiftPressed()){set("clip");return true;} break;
                 case KeyEvent.KEYCODE_L: query.requestFocus();query.selectAll();return true;
                 case KeyEvent.KEYCODE_K: actions();return true;
@@ -643,7 +654,7 @@ public class Palette extends Activity {
     void tool(String name,String hint,int icon,int hue,String prefix) {
         boolean clip=prefix.equals("clean ")||prefix.equals("tr ");
         Row command=new Row(name,hint,clip?"Read":"Use",icon,hue,()->{
-            if(clip)useClipboard(prefix.equals("tr ")?"translate ":prefix);else set(prefix);
+            if(clip)useClipboard(prefix.equals("tr ")?"translate ":prefix);else if(prefix.equals("ai "))chat.open("",false);else set(prefix);
         }).id("tool:"+name);command.prefix=prefix;commands.add(command);
     }
     void buildCommands(){
@@ -651,7 +662,7 @@ public class Palette extends Activity {
         tool("Calculator","12 x (8 + 4)   ·   15% of 240",calc,0,"= ");
         tool("Convert currency","100 EUR to DKK   ·   ECB reference rates",money,1,"fx ");
         commands.add(new Row("Search files",index==null?"f name  ·  Internal storage, SD card or folders":"f name  ·  "+index.docs.size()+" filenames  ·  pv to preview","Open",folder,2,()->{set("");choose(2);}).id("files"));
-        tool("Ask AI",Providers.description(this),ai,3,"ai ");
+        tool("Ask AI",(chat.used()?chat.name():"Chat")+"  ·  Ctrl+J  ·  "+Providers.description(this),ai,3,"ai ");
         tool("Count text","Words and characters, including spaces",text,4,"count ");
         tool("Clean link","Read a copied URL or type clean followed by a link",link,5,"clean ");
         commands.add(new Row("Clipboard","Use current text or search saved clips  ·  Ctrl Shift V","Open",copy,1,()->set("clip")).id("clipboard"));
@@ -724,38 +735,18 @@ public class Palette extends Activity {
         });
     }
     void aiRows(String prompt){
-        if(sending) rows.add(new Row("Waiting for your provider…","You can keep searching","View",ai,3,()->set("ai "+question)));
-        if(!answer.isEmpty())rows.add(new Row("Read last response",answer,"Read",ai,3,()->new Inline(this,"AI response").answer(answer)));
-        if(!prompt.isEmpty()){
-            if(!sending)rows.add(0,new Row("Review prompt",Providers.description(this),"Review",ai,3,()->Providers.review(this,prompt)));
+        boolean blank=prompt.isEmpty(),direct=chat.direct(),web=chat.web();
+        String action=!direct&&!web?"Set up":blank?"Open":web?"Copy":chat.active==null?"Send":"Draft";
+        String label=!direct&&!web?"Choose AI provider":web?(blank?"Open web chat":"Copy & open web chat"):
+            blank?chat.name():chat.active!=null?"Add to draft":chat.used()?"Send to this chat":"Send to "+Providers.label(this);
+        String tip=web?"Web panel  ·  Paste the copied text there":!direct?Providers.description(this):
+            blank?Providers.description(this)+"  ·  Ctrl+J":Providers.description(this)+(chat.used()?"  ·  Includes recent messages":"  ·  "+(ChatPlan.active(this)?"Plan limits apply":"API charges may apply"));
+        rows.add(new Row(label,tip,action,ai,3,()->chat.open(prompt,!blank)));
+        if(!blank){
+            if(direct&&chat.active==null)rows.add(new Row("Edit in chat","Open as a draft without sending","Edit",text,1,()->chat.open(prompt,false)));
             rows.add(new Row("Share prompt…","Choose an app in Android","Share",ai,2,()->share(prompt)));
-        }else suggest("Write a question after ai","ai Explain the difference between revenue and profit",ai,3);
-        rows.add(new Row("Choose AI provider",Providers.description(this),"Set up",sliders,0,this::configure));
-    }
-    void ask(String prompt){
-        if(sending){toast("Wait for the current response");return;}
-        String url=prefs.getString("url",""),model=prefs.getString("model",""),key=prefs.getString("key","");
-        String account=prefs.getString("plan","");
-        Inline page=new Inline(this,Providers.description(this));
-        page.message("Waiting for "+Providers.label(this)+"…");
-        sending=true;question=prompt;answer="";update();
-        pool.execute(()->{
-            try {
-                String s=account.isEmpty()?Connections.ask(prompt,url,model,key):ChatPlan.ask(prefs,account,prompt);
-                post(()->{
-                    answer=s;sending=false;update();
-                    if(inline==page)page.answer(s);else toast("Response ready in Ask AI");
-                });
-            }catch(Exception e){post(()->{
-                sending=false;update();
-                String reason=e instanceof ChatPlan.Problem?e.getMessage():e instanceof Connections.HttpFailure?
-                    "Provider returned "+e.getMessage()+". Check your model, access and usage limits.":"Could not reach the provider. Check your connection and account.";
-                if(inline==page){
-                    page.message(reason);
-                    page.bar.addView(page.button("Settings",()->{page.close();settings(4);}));
-                }else toast(reason);
-            });}
-        });
+        }
+        if(direct||web)rows.add(new Row("Choose AI provider",Providers.description(this),"Change",sliders,0,this::configure));
     }
     void share(String value){
         launch(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,value),"Share text"));
@@ -786,6 +777,7 @@ public class Palette extends Activity {
             rows.add(new Row("Enter a link manually","Type or paste a URL after clean","Type",text,0,()->set("clean ")));
             return true;
         }
+        if(s.equalsIgnoreCase("ai")){aiRows("");return true;}
         if(Extras.handle(this,input,cmd,rest))return true;
         if(links.containsKey(cmd)){
             String pattern=links.get(cmd);
@@ -885,7 +877,7 @@ public class Palette extends Activity {
             }
             if(scope==0 && !q.isEmpty()){
                 if(q.length()<1900)rows.add(new Row("Search Google",s,"Search",globe,5,()->open(links.get("g").replace("{q}",Uri.encode(s)))));
-                rows.add(new Row("Ask AI","Review your prompt first","Use",ai,3,()->set("ai "+s)));
+                rows.add(new Row("Ask AI",chat.web()?"Copy and open web chat":"Open as a draft in chat",chat.web()?"Copy":"Draft",ai,3,()->chat.open(s,false)));
                 textActions(s);
                 rows.add(new Row("Count text",Engine.count(raw()),"Use",text,4,()->set("count "+raw())));
             }
@@ -968,7 +960,7 @@ public class Palette extends Activity {
         });
     }
     void help(){
-        show("Keyboard and commands","↑ ↓   Select a result\nEnter   Run or copy\nTab   Switch category\nCtrl 1–4   Jump to category\nCtrl L   Select input\nCtrl Shift V   Clipboard\nCtrl P   Pin or unpin\nCtrl K   Actions (or long press)\nCtrl+Enter   Preview selected file\nf name   Files   ·   pv name   Preview\nvol 40   ·   song   ·   awake   ·   lock\naliases   List typed commands\nCtrl ,   Settings\nEsc   Dismiss\n\n12 x (9 + 1)    ·    240 + 15%\nsqrt(81)    ·    sin(pi/2) in radians\n10 km to miles    ·    100 EUR to DKK\ntime Istanbul    ·    count hello\nclean https://example.com/?utm_source=chat\nupper text    ·    lower text\nai your prompt\ng, gm, yt or wiki followed by a search\n\ntr da Good morning   ·   tasks paste notes here\ncase weekly update   ·   today + 3 weeks\n\nUse Permissions to check storage and assistant access. ECB rates refresh automatically by default. AI prompts require your approval.");
+        show("Keyboard and commands","↑ ↓   Select a result\nEnter   Run or copy\nTab   Switch category\nCtrl 1–4   Jump to category\nCtrl L   Select input\nCtrl Shift V   Clipboard\nCtrl P   Pin or unpin\nCtrl K   Actions (or long press)\nCtrl+J   Open or resume AI chat\nCtrl+Enter   Preview selected file\nf name   Files   ·   pv name   Preview\nvol 40   ·   song   ·   awake   ·   lock\naliases   List typed commands\nCtrl ,   Settings\nEsc   Dismiss\n\n12 x (9 + 1)    ·    240 + 15%\nsqrt(81)    ·    sin(pi/2) in radians\n10 km to miles    ·    100 EUR to DKK\ntime Istanbul    ·    count hello\nclean https://example.com/?utm_source=chat\nupper text    ·    lower text\nai your prompt\ng, gm, yt or wiki followed by a search\n\ntr da Good morning   ·   tasks paste notes here\ncase weekly update   ·   today + 3 weeks\n\nUse Permissions to check storage and assistant access. ECB rates refresh automatically by default. Enter sends an ai question to your connected provider.");
     }
     LinearLayout form(String tip){
         LinearLayout l=bar(true);l.setPadding(dp(22),dp(12),dp(22),dp(6));
@@ -986,7 +978,7 @@ public class Palette extends Activity {
         ScrollView sc=new ScrollView(this);sc.addView(form);
         AlertDialog.Builder builder=dialog(name).setView(sc).setNegativeButton("Cancel",null).setPositiveButton("Save",null);
         if(remove)builder.setNeutralButton("Disconnect",(a,i)->{
-            prefs.edit().remove("url").remove("model").remove("key").apply();answer="";update();redraw();});
+            prefs.edit().remove("url").remove("model").remove("key").apply();update();redraw();});
         AlertDialog d=builder.create();d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);d.show();return d;
     }
     String val(EditText v){return v.getText().toString().trim();}

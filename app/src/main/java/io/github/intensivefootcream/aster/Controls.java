@@ -39,7 +39,7 @@ final class Controls {
                 add(active?"Lock device now":"Enable screen locking",active?"May require a PIN, pattern or password to unlock":"Approve lock-only access in Android, then run lock again",active?"Lock":"Set up",lock,5,()->ScreenLock.lock(a));
                 add("Manage permissions","Disable lock access before uninstalling","Open",sliders,0,()->a.settings(8));break;
             case "help":
-                for(String[] pair:new String[][]{{"f ","Search files by name or use ext:pdf"},{"pv ","Preview a file inside Aster"},{"a ","Search installed apps"},{"vol ","Change media volume"},{"awake ","Control Stay Awake"},{"song ","Send a music link to SongHop"},{"lock","Lock this device"},{"clip ","Find saved clips"},{"clean","Clean a copied link"},{"tr da","Translate clipboard to Danish"},{"ai ","Ask your AI provider"}})
+                for(String[] pair:new String[][]{{"f ","Search files by name or use ext:pdf"},{"pv ","Preview a file inside Aster"},{"a ","Search installed apps"},{"vol ","Change media volume"},{"awake ","Control Stay Awake"},{"song ","Send a music link to SongHop"},{"lock","Lock this device"},{"clip ","Find saved clips"},{"clean","Clean a copied link"},{"tr da","Translate clipboard to Danish"},{"ai ","Open chat or send a question  ·  Ctrl+J"}})
                     add(pair[0].trim(),pair[1],"Try",bolt,0,()->a.set(pair[0]));
                 add("Edit aliases","Pick an app or command and use Ctrl K","Open",sliders,1,()->a.settings(5));break;
             default:return false;

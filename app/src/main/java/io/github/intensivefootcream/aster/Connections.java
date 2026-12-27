@@ -52,11 +52,15 @@ final class Connections {
         return Engine.web(s) && s.startsWith("https://") && !s.contains("#") && !s.contains("?");
     }
     static String fetch(String url,String body,String key) throws Exception {
+        return fetch(url,body,key,null);
+    }
+    static String fetch(String url,String body,String key,Dialogue chat) throws Exception {
         if(!endpoint(url)) throw new IOException();
         HttpsURLConnection c=(HttpsURLConnection)new URL(url).openConnection();
         c.setConnectTimeout(10000); c.setReadTimeout(45000);
         c.setInstanceFollowRedirects(false);c.setUseCaches(false);
         try {
+            if(chat!=null)chat.attach(c);
             // GET /models and POST requests both need credentials. Never forward them on redirects.
             if(!key.isEmpty())c.setRequestProperty("Authorization","Bearer "+key);
             if(body!=null) {
@@ -101,10 +105,8 @@ final class Connections {
         c.updateAAD(url.getBytes(StandardCharsets.UTF_8));
         return new String(c.doFinal(Base64.decode(parts[1],2)),StandardCharsets.UTF_8);
     }
-    static String ask(String prompt,String url,String model,String encrypted) throws Exception {
-        JSONObject msg=new JSONObject().put("role","user").put("content",prompt);
-        JSONObject request=new JSONObject().put("model",model).put("messages",new JSONArray().put(msg));
-        JSONObject answer=new JSONObject(fetch(url,request.toString(),unwrap(encrypted,url)));
+    static String ask(Dialogue chat) throws Exception {
+        JSONObject answer=new JSONObject(fetch(chat.url,chat.payload(false).toString(),unwrap(chat.key,chat.url),chat));
         String result=answer.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content").trim();
         if(result.isEmpty() || result.equals("null"))throw new IOException();
         return result;

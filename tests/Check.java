@@ -83,6 +83,24 @@ public class Check {
         same(null,Command.linkInText("no URL here"));
         same(null,Command.linkInText("javascript:alert(1)"));
         same("https://example.org/a(b)",Command.linkInText("https://example.org/a(b)"));
+        Conversation c=new Conversation();
+        same("[hello]",Arrays.toString(c.input("hello")));
+        c.add("hello","Hi!");
+        String[] outgoing=c.input("again");
+        same("[hello, Hi!, again]",Arrays.toString(outgoing));
+        c.add("again","Welcome back.");
+        same("[hello, Hi!, again]",Arrays.toString(outgoing));
+        same(5,c.input("another").length);
+        same(1,c.input("x".repeat(60000)).length);
+        same(3,c.input("x".repeat(59982)).length);
+        c.clear();same(1,c.input("new").length);
+        for(int i=0;i<15;i++)c.add("q"+i,"a"+i);
+        same(12,c.turns.size());same("q3",c.input("last")[0]);
+        same(true,c.shortened);c.clear();same(false,c.shortened);
+        c.add("old","A".repeat(60000));c.add("q","a");
+        same("[q, a, follow]",Arrays.toString(c.input("follow")));
+        same(true,Conversation.GUIDE.contains("Aster"));
+        same(true,Conversation.GUIDE.contains("no tools"));
         System.out.println(checks+" checks passed");
     }
 }
