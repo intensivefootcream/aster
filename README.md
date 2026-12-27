@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download-APK-BCACFF?style=for-the-badge&logo=android&logoColor=171525"></a>
   <a href="#compatibility"><img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-31304B?style=for-the-badge"></a>
-  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 214 KiB" src="https://img.shields.io/badge/Size-214%20KiB-31304B?style=for-the-badge"></a>
+  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 222 KiB" src="https://img.shields.io/badge/Size-222%20KiB-31304B?style=for-the-badge"></a>
   <a href="#permissions-and-privacy"><img alt="Local tools work offline" src="https://img.shields.io/badge/Local%20tools-Offline-71DBDF?style=for-the-badge"></a>
   <a href="https://github.com/intensivefootcream/aster/actions/workflows/android.yml"><img alt="Android build" src="https://github.com/intensivefootcream/aster/actions/workflows/android.yml/badge.svg"></a>
 </p>
@@ -46,6 +46,16 @@ Aster uses a floating Android activity. Android handles focus, dismissal and inp
 
 ## Screens
 
+| Minimal mode with your day ahead | Hourly rain and wind |
+| --- | --- |
+| ![Your next events, weather and tasks without tool suggestions](docs/images/minimalDay.jpg) | ![Selectable 12-hour precipitation chart](docs/images/forecastDetails.jpg) |
+
+**Choose what stays on Home.** Turn on **Settings → Appearance → Minimal mode** to keep just your cards, tasks and pins. The window shrinks to fit. Type to search, or open **Tools** for the full list.
+
+| A quiet start | First launch |
+| --- | --- |
+| ![Minimal mode without personal cards](docs/images/minimal.jpg) | ![Aster’s quick tour](docs/images/welcome.jpg) |
+
 | Your next events and daily brief | Review a new event |
 | --- | --- |
 | ![Agenda, daily brief, weather and tasks in Aster](docs/images/agendaHome.jpg) | ![Aster’s calendar event editor](docs/images/eventForm.jpg) |
@@ -74,7 +84,7 @@ Aster uses a floating Android activity. Android handles focus, dismissal and inp
 
 **Preview files in place.** Select a document and press **Ctrl+Enter**. Keep the pane open and use **↑ ↓** to compare files. Press **Esc** to return to the search.
 
-These screenshots come from Aster 1.2–1.8 on an Android 15 tablet emulator. The example documents contain synthetic text. Window decorations and keyboards vary by device.
+These screenshots come from Aster 1.2–1.10 on an Android 15 tablet emulator. The example documents contain synthetic text. Window decorations and keyboards vary by device.
 
 | Quick actions | App search |
 | --- | --- |
@@ -92,7 +102,7 @@ These screenshots come from Aster 1.2–1.8 on an Android 15 tablet emulator. Th
 
 1. Download **Aster.apk** from the [latest release](https://github.com/intensivefootcream/aster/releases/latest) on your Android device. The APK is signed for updates. Check its SHA-256 against the release notes.
 2. Open it in My Files. If prompted, allow that installer to install unknown apps only for this installation, then revoke the permission. [Samsung Auto Blocker](https://www.samsung.com/us/support/answer/ANS10003636/) and managed-device policies can restrict sideloading.
-3. Launch Aster. Press **Ctrl+,** or use the sliders. Open **Permissions** to see current access. You can also type `permissions` in the palette and press Enter. There is no required first-run grant.
+3. Launch Aster from its app icon for a short, skippable tour. Replay it in **Settings → Discover → Quick tour**. Press **Ctrl+,** or use the sliders. Open **Permissions** to see current access. You can also type `permissions` in the palette and press Enter. There is no required first-run grant.
 4. To search shared internal storage and mounted SD cards on Android 11+, select **All files access → Enable**, turn the Android switch on for Aster, then return. Choose **Selected folders** instead if you prefer limited access. On Android 10 use the folder option.
 5. For [Samsung’s default assistant](https://www.samsung.com/us/support/answer/ANS10001575/), choose **Default digital assistant**. In Android, tap **Digital assistant app** twice and select **Aster**. Return to check for **Active**. This changes your existing assistant. If needed, try **Launch & keys → Request assistant role**. For a separate shortcut add the Quick Settings tile or pin Aster to the DeX taskbar.
 6. In **Appearance**, try a theme. Settings stays open. Use **Ctrl+1–9** to change sections. **Discover** loads examples directly into the palette.
@@ -156,6 +166,21 @@ There is no background clipboard monitor. Aster cannot import Samsung Keyboard�
 The generated brief is encrypted on the device. Aster falls back to local text when its inputs change, including the day, task edits or an event crossing its start or end time. Use **Remove AI brief** to clear it. **Settings → Calendar** lets you hide the agenda or brief, or disconnect. Aster does not upload the event index. The calendar account you choose may sync saved events to a server and other calendar users may be able to read them.
 
 ## Home and weather
+
+**Prefer a quieter start?** Turn on **Settings → Appearance → Minimal mode**. This hides automatic tool suggestions on the **All** tab while search is empty. Your agenda, brief, configured weather and open tasks stay in place. If there are no cards, tasks or pins, the window shrinks to the search field and category tabs.
+
+- Type a calculation, conversion or command as usual. Clear the query to return to the smaller window.
+- Open **Tools** to browse the full list. Select a tool or app and press **Ctrl+P** to pin it to Home. Use the same shortcut to unpin it.
+- Type `wx` to set up weather. Minimal mode hides the initial weather setup prompt.
+- Turn Minimal mode off to restore suggestions. **Compact results** only changes row spacing.
+
+### Weather setup
+
+The card shows the current forecast and a 12-hour precipitation chart when there is room. Tap the card or type `wx` and press Enter. Tap or drag across the larger chart to see the temperature, precipitation and wind for that hour. With the chart focused, use ← or →. The chart continues past midnight even though the summary covers the rest of today.
+
+- Bar height represents forecast precipitation in millimetres for each hour. The tallest bar sets the scale, with a minimum scale of 1 mm.
+- A dot means at least a 50% chance of precipitation. Some providers omit probabilities. A faint dash means zero forecast precipitation. × marks missing hours.
+- Weather icons animate briefly. Turn off **Settings → Weather → Animate weather** to keep them still.
 
 1. Tap **Set up local weather** or type `wx` and press Enter. Choose **Forecast provider** in Weather settings.
 2. Choose **Current location → Use** to allow approximate location while Aster is open. Alternatively, choose **Fixed city**, enter a city and country or a latitude and longitude, and select the match. Android’s geocoder may use the network to look up a city.
@@ -233,7 +258,7 @@ Web mode runs the provider’s own website. Its session, input and history are s
 | `lock` | Enable lock-only access once, then run again to lock |
 | `song`, `sh` | Read a copied music link on Enter and pass only the recognised URL to SongHop |
 | `song` followed by a URL | Send a pasted link without reading the clipboard |
-| `awake`, `sa` | Show controls for Stay Awake 1.3 or open 1.2 for its manual switch |
+| `awake`, `sa` | Keep the screen on with Stay Awake 1.3, open 1.2 for its manual switch or see the optional download |
 
 **Your own aliases.** Select an app or tool in All, press Ctrl+K and choose Set alias. Assign `docs` to Search files and type `docs contract` directly. Prefix commands such as Count text also accept a custom alias with arguments. A custom alias for Ask AI also opens chat with Space. Review saved keywords under Settings → Shortcuts.
 
@@ -241,7 +266,7 @@ Web mode runs the provider’s own website. Its session, input and history are s
 
 Results show an extension or MIME type and size, when supplied. Text previews show up to 12 KiB, images and videos use thumbnails, PDFs use an isolated first-page renderer. Other formats can be opened in an external viewer. Some providers cannot supply a thumbnail or seekable file.
 
-**Stay Awake.** Install the [signed 1.3 pre-release](https://github.com/intensivefootcream/stay-awake/releases/tag/v1.3) over 1.2 and check its permissions. Try `awake 30`, `awake 2h`, `awake toggle`, `awake off` or `awake status`. Stay Awake checks the caller and signing certificate. Aster displays a returned failure reason when available. With 1.2 installed, `awake` still opens the manual switch. [See the device test plan](docs/Device-checks.md).
+**Stay Awake** is an optional Android app that keeps your screen on while you follow a recipe, read a document or give a presentation. Type `awake` or open **Settings → Launch & keys → Stay Awake** for the download or update option. [Download the compatible APK](https://github.com/intensivefootcream/stay-awake/releases/download/v1.3/StayAwake.apk) · [Read the 1.3 pre-release notes](https://github.com/intensivefootcream/stay-awake/releases/tag/v1.3). Install it separately, or over 1.2, and check its permissions. Try `awake 30`, `awake 2h`, `awake toggle`, `awake off` or `awake status`. Stay Awake checks the caller and signing certificate. Aster displays a returned failure reason when available. With 1.2 installed, `awake` still opens the manual switch. [See the device test plan](docs/Device-checks.md).
 
 ### More commands
 
@@ -339,12 +364,12 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 | `Palette.java` | Window, matching, command routing and keyboard actions |
 | `Engine.java` | Expression parser, units, text, clock, URL handling |
 | `Agenda.java`, `Day.java`, `EventForm.java`, `Brief.java` | Calendar provider, occurrence timing, event editor and daily brief |
-| `Weather.java`, `Forecast.java` | Foreground location, forecast providers, hourly intervals and cycling wind |
+| `Weather.java`, `Forecast.java`, `RainChart.java`, `SkyIcon.java` | Foreground location, forecast providers, hourly intervals and cycling wind |
 | `Reminders.java` | Schedule local reminders, restore after restart and post notifications |
 | `Book.java`, `Organizer.java`, `CloudTasks.java` | Encrypted local storage, editors, AI actions, sharing and task providers |
 | `Connections.java` | ECB XML, HTTPS requests and Android Keystore |
 | `Files.java`, `OpenFile.java` | Mounted volumes, selected folders, in-memory filename index and individual read grants |
-| `Preferences.java` | Settings, access checks, visual guides and theme previews |
+| `Preferences.java`, `Tour.java` | First launch, settings, access checks, visual guides and theme previews |
 | `RatesJob.java` | Scheduled and foreground ECB updates |
 | `Command.java`, `Controls.java`, `ScreenLock.java` | Alias parsing, media controls, app integrations and lock-only policy |
 | `Preview.java`, `PdfPage.java` | File metadata, bounded previews and isolated PDF rendering |
@@ -359,11 +384,11 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 
 Android 10+ (API 29). Compiled and targeted against Android 15 (API 35).
 
-The 141 Java checks and five HTTPS request checks passed. The [Android 15 tablet run](https://github.com/intensivefootcream/aster/actions/runs/52155693379) tested a signed upgrade from 1.7 to 1.8 and covered note creation, search after restart, task title focus, both save shortcuts, Enter to complete and reopen, reminder presets, weather settings, file previews, clipboard commands, Google Translate, web chat navigation, sending a sample link to SongHop and launching Stay Awake.
+The 148 Java checks and five HTTPS request checks passed. The [Android 15 tablet run](https://github.com/intensivefootcream/aster/actions/runs/52164714110) tested a signed upgrade from 1.8 to 1.10 and covered note creation, search after restart, task title focus, both save shortcuts, Enter to complete and reopen, reminder presets, weather settings, file previews, clipboard commands, Google Translate, web chat navigation, sending a sample link to SongHop and launching Stay Awake.
 
-The debug test used two disposable Android calendars. It checked the agenda, filtering, search, a saved event with a 15-minute reminder, isolation of the daily brief and validation of AI draft dates. The AI transport was simulated.
+The emulator checked first launch, skipping and replaying the tour, the optional Stay Awake prompt, Minimal mode across a restart, tool access, manual pins and reading a selected precipitation bar. The debug test used two disposable Android calendars. It checked the agenda, filtering, search, a saved event with a 15-minute reminder, isolation of the daily brief and validation of AI draft dates. The AI transport was simulated.
 
-The same run verified the package, version and signing certificates of Stay Awake 1.2 and 1.3, then installed 1.3 over 1.2. The signed Aster 1.8 APK exercised on, off, toggle, status, a 30-minute session shortened to one minute, expiry and a fresh status request after reboot. The service stayed off after an untrusted ADB request and after reboot. [Physical device checklist](docs/Device-checks.md).
+The same run verified the package, version and signing certificates of Stay Awake 1.2 and 1.3, then installed 1.3 over 1.2. The signed Aster 1.10 APK exercised on, off, toggle, status, a 30-minute session shortened to one minute, expiry and a fresh status request after reboot. The service stayed off after an untrusted ADB request and after reboot. [Physical device checklist](docs/Device-checks.md).
 
 The separate [native chat test](app/src/androidTest/java/io/github/intensivefootcream/aster/ChatTest.java) runs on the debug app with a simulated provider. It checks both request formats, the Aster instructions, message order, keyboard input, preserving a draft across Esc and Ctrl+J, retry after failure, a late reply after Stop and clearing context when the model changes. It also tests AI aliases, encrypted note storage, stale-write rejection and sample Google and Microsoft task payloads, forecast parsing for both providers and cancellation of a task reminder upon completion. No real AI provider or personal account is used by this test.
 

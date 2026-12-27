@@ -1,10 +1,10 @@
-# Aster 1.8 on a phone, tablet or external display
+# Aster 1.10 on a phone, tablet or external display
 
 These checks use the official signed Aster and Stay Awake releases. Use a disposable calendar or an account you control. Do not clear the data of an everyday installation or share signing backups.
 
 ## Install and verify
 
-- [Aster release](https://github.com/intensivefootcream/aster/releases/tag/v1.8) · [Stay Awake 1.3 pre-release](https://github.com/intensivefootcream/stay-awake/releases/tag/v1.3) · [Stay Awake 1.2](https://github.com/intensivefootcream/stay-awake/releases/tag/v1.2)
+- [Aster release](https://github.com/intensivefootcream/aster/releases/tag/v1.10) · [Stay Awake 1.3 pre-release](https://github.com/intensivefootcream/stay-awake/releases/tag/v1.3) · [Stay Awake 1.2](https://github.com/intensivefootcream/stay-awake/releases/tag/v1.2)
 - Use the 1.3 tag directly while it is a pre-release. Record the current timeout, Stay Awake’s duration and the display being used.
 - On a development computer with the Android SDK, run the following for each APK. Compare the package, version and signer before installing.
 
@@ -17,8 +17,16 @@ aapt2 dump badging StayAwake.apk
 
 | Application | Package and version | SHA-256 signing certificate |
 | --- | --- | --- |
-| Aster | `io.github.intensivefootcream.aster`, 1.8 (9) | `bd109951a69bafdbd0519cc65bd67c799b021e79f4a006190193fabab8a1daf3` |
+| Aster | `io.github.intensivefootcream.aster`, 1.10 (11) | `bd109951a69bafdbd0519cc65bd67c799b021e79f4a006190193fabab8a1daf3` |
 | Stay Awake | `app.stayawake`, 1.3 (4) and original 1.2 | `6cd93cf6a6c533b42735358ef0167084c2bd6fd15d0062056ad1e996124635be` |
+
+## Home and weather
+
+1. On a fresh install, launch Aster from its app icon. Check the three tour steps and Back. Skip and reopen to check that the tour stays dismissed. Replay from Settings → Discover. Existing installations with saved settings should start in search.
+2. In Appearance, enable Minimal mode. Pin and unpin a tool with Ctrl+P. Clear the query, try a calculation, then open Tools. With no pins, cards or tasks the window should collapse to the search field and tabs.
+3. Set a city in Weather. Try both forecast providers. Check that the icon settles after a few seconds. Disable animation, then reopen. Check both the light and AMOLED themes.
+4. Type `wx`, press Enter and tap or drag over the 12-hour chart. Focus the chart and use the arrow keys. Compare the selected hour with the list, including a period that crosses midnight. Test in a narrow split-screen window.
+5. Without Stay Awake installed, type `awake` and review the description. Check that Cancel leaves the app unchanged. On the download screen, verify the release before installing.
 
 ## Stay Awake
 
