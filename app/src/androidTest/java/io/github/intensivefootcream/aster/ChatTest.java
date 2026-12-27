@@ -142,6 +142,29 @@ public class ChatTest extends Instrumentation {
                 boolean stale=false;
                 try{b2.change(null,java.util.Collections.singletonList(t));}catch(Exception e){stale=true;}
                 check(stale,"Reject stale writes");
+                JSONObject met=new JSONObject("{properties:{timeseries:[{time:'2026-09-10T12:00:00Z',data:{instant:{details:{air_temperature:10,wind_speed:6,wind_speed_of_gust:11}},next_1_hours:{details:{precipitation_amount:0.6},summary:{symbol_code:'rain'}}}}]}}");
+                Forecast.Hour hour=Weather.parse(0,met).get(0);
+                check(hour.wet()&&hour.windy(25)&&Math.round(hour.wind)==22,"MET wind and rain");
+                JSONObject om=new JSONObject("{hourly:{time:[3600,7200],temperature_2m:[12,13],wind_speed_10m:[8,9],precipitation:[0,1],precipitation_probability:[0,70],wind_gusts_10m:[2,40],weather_code:[0,61]}}");
+                Forecast.Hour next=Weather.parse(1,om).get(0);
+                check(next.time==3600&&next.mm==1&&next.gust==40&&next.wind==8,"Open-Meteo preceding hour");
+                long base=System.currentTimeMillis()/3600000*3600;
+                Weather w=a.weatherPanel;
+                w.place="Copenhagen";w.fetched=System.currentTimeMillis();
+                for(int i=0;i<24;i++)w.hours.add(new Forecast.Hour(base+i*3600,11,18,i<2?39:28,i==0?.4:0,i==0?70:5,i==0?"Rain":"Cloudy"));
+                long alarm=System.currentTimeMillis()+1800000;
+                Book.Item call=Book.Item.fresh(true,"Call Alex").remind(alarm);
+                b.change(null,java.util.Arrays.asList(Book.Item.fresh(true,"Review the workshop agenda"),call));
+                check(new Book(a).items.get(1).alarm==alarm,"Persist alarm");
+                a.set("");check(a.rows.get(0).name.equals("Call Alex"),"Upcoming first");
+                Reminders.sync(a,b);
+            }catch(Exception e){throw new AssertionError(e);}
+        });
+        photo("today");
+        ui(()->{
+            try{
+                a.activate();
+                check(a.organizer.book.items.get(0).done&&a.organizer.book.items.get(0).alarm==0,"Remove reminder on completion");
                 a.set("notes plan");a.activate();
             }catch(Exception e){throw new AssertionError(e);}
         });

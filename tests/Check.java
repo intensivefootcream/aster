@@ -1,5 +1,6 @@
 package io.github.intensivefootcream.aster;
 import java.util.*;
+import java.time.*;
 
 public class Check {
     static int checks;
@@ -104,6 +105,18 @@ public class Check {
         same("[Call Alex, Book tickets, Prepare slides]",Arrays.toString(Command.taskLines("Actions:\n- [ ] Call Alex\n• Book tickets\n1. Prepare slides\n- Call Alex")));
         same("[Email team]",Arrays.toString(Command.taskLines("# Today\r\n* Email team")));
         same(0,Command.taskLines("   ").length);
+        Instant at=Instant.parse("2026-02-11T19:24:00Z");
+        ZoneId zone=ZoneId.of("Europe/Copenhagen");
+        long hourStart=Instant.parse("2026-02-11T19:00:00Z").getEpochSecond();
+        List<Forecast.Hour> data=new ArrayList<>();
+        for(int i=-1;i<=5;i++)data.add(new Forecast.Hour(hourStart+i*3600,9,i==3?25:10,i==2?38:-1,i==1||i==4?.1:0,i==0?50:5,"Cloudy"));
+        Forecast f=new Forecast(data,at,zone,25);
+        same(4,f.hours.size());same(hourStart,f.first().time);same("Rain  now–22:00",f.rain());
+        same("Bike · strong wind  22:00–00:00",f.bike());same("Bike · below wind limit",new Forecast(data,at,zone,30).bike());
+        same("No rain expected today",new Forecast(data,at.plusSeconds(7200),zone,30).rain());
+        same("Rain · partial forecast",new Forecast(Collections.emptyList(),at,zone,25).rain());
+        same(23L,new Forecast(data,Instant.parse("2026-03-28T23:00:00Z"),zone,25).end/3600-Instant.parse("2026-03-28T23:00:00Z").getEpochSecond()/3600);
+        same(25L,new Forecast(data,Instant.parse("2026-10-24T22:00:00Z"),zone,25).end/3600-Instant.parse("2026-10-24T22:00:00Z").getEpochSecond()/3600);
         System.out.println(checks+" checks passed");
     }
 }

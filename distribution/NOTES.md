@@ -1,14 +1,15 @@
-### Aster 1.6 · Notes, tasks and chat for Android
+### Aster 1.7 · Today, at a glance
 
-Install **Aster.apk** over 1.5 or use **Settings → Updates → Check now**.
+Install **Aster.apk** over 1.6 or choose **Settings → Updates → Check now**.
 
-- Type **ai** then **Space** to open chat. Custom aliases for Ask AI work too. Space never sends a message.
-- Type **n Meeting notes** or **t Call Alex** and press Enter. Save with Ctrl+S or Save. Find local notes and tasks by title or content right in search. Use **notes** or **tasks** to browse. Dates do not set alarms.
-- In chat, use **+** to pick a note or task. Use **Save** under a reply to add or update an item. Select individual tasks from a reply before adding them. Typed **extract** replaces the old **tasks** writing shortcut.
-- Use **organizer** for available connections. Google Tasks and Microsoft To Do can connect to one list at a time with user-owned setup. Samsung Reminder can use a synced Microsoft list on supported devices. Samsung Notes and Keep sharing creates independent copies. Aster has no access to their private databases.
+- See up to three upcoming tasks first on home. Enter or a checkbox completes a task. Tap its title or use Ctrl+Enter to edit. Enter on a completed task reopens it.
+- New tasks focus the title. Enter saves from the task title. Ctrl+S or Ctrl+Enter saves notes and tasks from the editor.
+- For local tasks, choose **Remind me** for presets or a custom time. Enable notifications. Android can delay approximate reminders unless Alarms & reminders access is allowed. A date by itself does not notify.
+- Choose **Set up local weather** or type **wx**. Pick MET Norway (Yr forecast data) or Open-Meteo. Use approximate foreground location or a fixed city. The provider receives rounded coordinates and your IP address. Hide weather to clear its location and forecast.
+- See estimated precipitation windows and cycling wind on home. Adjust the alert threshold in Settings → Weather. Tap the forecast for hourly detail. Times follow the device. Forecasts are estimates and gusts may be unavailable.
 
-Read the [connection guide](https://github.com/intensivefootcream/aster/blob/main/docs/Connections.md). Local data stays encrypted on your device. Export important notes before uninstalling. Live account access, third-party sharing destinations and Samsung hardware have not been verified.
+Aster summarises data from [MET Norway](https://www.met.no/en) or [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Use Open-Meteo’s free endpoint for non-commercial purposes. Provider response formats were tested with fixtures. Physical Samsung devices, delivery under power saving and live location still need testing.
 
 **APK SHA-256**
 
-`77a4a6d27cfd08fd7980270edff5a1e61fcd032f402cfd3d41947cd0e600f427`
+`d943d419fbad4f842ec3bcb510dd639a82e50f4e23eb4058986bc988d1ca6a7e`

@@ -11,7 +11,12 @@ final class Book {
         final String id,title,body,date;
         final boolean task,done;
         final int source;
+        final long alarm;
         Item(String id,String t,String b,String date,boolean task,boolean done,int source){
+            this(id,t,b,date,task,done,source,0);
+        }
+        Item(String id,String t,String b,String date,boolean task,boolean done,int source,long when){
+            alarm=task&&!done&&source==0?when:0;
             this.id=id;title=t;body=b;this.date=date;this.task=task;this.done=done;this.source=source;
         }
         static Item fresh(boolean task,String text){
@@ -20,8 +25,9 @@ final class Book {
             return new Item("",longTitle?"":lines[0],longTitle?text:lines.length>1?lines[1]:"","",task,false,0);
         }
         Item values(String title,String body,String due,boolean done){
-            return new Item(id,title,body,due,task,done,source);
+            return new Item(id,title,body,due,task,done,source,alarm);
         }
+        Item remind(long when){return new Item(id,title,body,date,task,done,source,when);}
         Item remote(int provider){return new Item("",title,body,date,true,done,provider);}
         String plain(){return title+(body.isEmpty()?"":"\n"+body)+(date.isEmpty()?"":"\nDue "+date)+(done?"\nCompleted":"");}
         boolean matches(String term){
@@ -29,6 +35,7 @@ final class Book {
         }
         String info(){
             String state=task?(done?"Done":date.isEmpty()?"Open task":(date.compareTo(LocalDate.now().toString())<0?"Overdue · ":"Due ")+date):"Note";
+            if(alarm>0)state=Reminders.when(alarm)+"  ·  "+state;
             return state+"  ·  "+CloudTasks.names[source]+(body.isEmpty()?"":"  ·  "+body.replace('\n',' '));
         }
     }
@@ -47,7 +54,7 @@ final class Book {
                 JSONArray list=new JSONArray(Connections.unwrap(value,AAD));
                 for(int i=0;i<list.length();i++){
                     JSONArray j=list.getJSONArray(i);
-                    fresh.add(new Item(j.getString(0),j.getString(1),j.getString(2),j.getString(3),j.getBoolean(4),j.getBoolean(5),0));
+                    fresh.add(new Item(j.getString(0),j.getString(1),j.getString(2),j.getString(3),j.getBoolean(4),j.getBoolean(5),0,j.optLong(6,0)));
                 }
             }
             items=fresh;loaded=value;failed=false;
@@ -61,10 +68,10 @@ final class Book {
             int pos=0;
             for(Item t:add){
                 if(t.source!=0||t.title.trim().isEmpty())throw new Exception("Enter a title.");
-                next.add(pos++,new Item(t.id.isEmpty()?UUID.randomUUID().toString():t.id,t.title,t.body,t.date,t.task,t.done,0));
+                next.add(pos++,new Item(t.id.isEmpty()?UUID.randomUUID().toString():t.id,t.title,t.body,t.date,t.task,t.done,0,t.alarm));
             }
             JSONArray list=new JSONArray();
-            for(Item t:next)list.put(new JSONArray().put(t.id).put(t.title).put(t.body).put(t.date).put(t.task).put(t.done));
+            for(Item t:next)list.put(new JSONArray().put(t.id).put(t.title).put(t.body).put(t.date).put(t.task).put(t.done).put(t.alarm));
             String data=list.toString();
             if(data.length()>1000000||next.size()>1500)throw new Exception("Storage limit reached. Export older items before adding more.");
             String value=Connections.wrap(data,AAD);

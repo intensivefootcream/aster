@@ -10,9 +10,9 @@ android {
         applicationId 'io.github.intensivefootcream.aster'
         minSdk 29
         targetSdk 35
-        versionCode 7
+        versionCode 8
         testInstrumentationRunner 'io.github.intensivefootcream.aster.ChatTest'
-        versionName "1.6"
+        versionName "1.7"
     }
     signingConfigs {
         if (store && secret) {

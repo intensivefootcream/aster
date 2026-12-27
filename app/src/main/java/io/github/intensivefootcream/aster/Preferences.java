@@ -23,10 +23,10 @@ final class Preferences extends Dialog {
     LinearLayout root,body,nav;
     ScrollView scroll;
     HorizontalScrollView strip;
-    final String[] pages={"Appearance","File search","Launch & keys","Currency","AI & Translate","Shortcuts","Updates","Discover","Permissions","Notes & tasks"};
-    final int[] icons={star,folder,bolt,money,ai,link,sliders,box,pin,text};
-    final int[] colours={0,2,4,1,3,5,0,1,2,2};
-    final String[] captions={"Preview a theme and apply it instantly.","Choose where Aster looks for filenames.","Choose how to open Aster on your device.","Use dated reference rates, even when offline.","Control where your text goes.","Customise your search bar without leaving Settings.","Choose how to receive new versions.","Try a command directly in the search bar.","Aster checks these settings again when you return from Android.","Local items are encrypted on this device. Choose what to share."};
+    final String[] pages={"Appearance","File search","Launch & keys","Currency","AI & Translate","Shortcuts","Updates","Discover","Permissions","Notes & tasks","Weather"};
+    final int[] icons={star,folder,bolt,money,ai,link,sliders,box,pin,text,weather};
+    final int[] colours={0,2,4,1,3,5,0,1,2,2,5};
+    final String[] captions={"Preview a theme and apply it instantly.","Choose where Aster looks for filenames.","Choose how to open Aster on your device.","Use dated reference rates, even when offline.","Control where your text goes.","Customise your search bar without leaving Settings.","Choose how to receive new versions.","Try a command directly in the search bar.","Aster checks these settings again when you return from Android.","Local items are encrypted on this device. Choose what to share.","Show today’s rain and cycling wind when you open Aster."};
     Preferences(Palette a,int page){
         super(a,android.R.style.Theme_Material_Dialog_NoActionBar);
         this.a=a;this.p=a.prefs;this.page=page;
@@ -95,17 +95,17 @@ final class Preferences extends Dialog {
         LinearLayout main=a.bar(compact);root.addView(main,a.lp(MATCH_PARENT,0,1));
         nav=a.bar(!compact);nav.setGravity(Gravity.TOP);pad(nav,compact?9:13,compact?6:15);
         for(int i=0;i<pages.length;i++){
-            int pos=new int[]{0,8,1,2,3,4,5,6,7,9}[i];boolean current=page==pos;
+            int pos=new int[]{0,8,10,9,1,2,3,4,5,6,7}[i];boolean current=page==pos;
             LinearLayout row=a.bar(false);pad(row,12,0);
             if(current)row.setBackground(a.bg(a.selected,12,a.tint(a.accent,55)));
             insert(row,a.glyph(icons[pos],current?a.accent:a.muted,1),20,20);space(row,10);
             row.addView(title(pages[pos],14,current?a.fg:a.muted),a.lp(compact?WRAP_CONTENT:0,44,compact?0:1));
-            if(!compact){TextView n=a.label(""+((i+1)%10),11,a.muted,false);row.addView(n);}
+            if(!compact){TextView n=a.label(pos==10?"":""+(pos==0?1:pos==8?2:pos==9?0:pos+2),11,a.muted,false);row.addView(n);}
             select(row,pages[pos],()->go(pos));row.setSelected(current);insert(nav,row,compact?WRAP_CONTENT:MATCH_PARENT,47);space(nav,compact?3:5);
         }
         if(compact){
             strip=new HorizontalScrollView(a);strip.setHorizontalScrollBarEnabled(false);strip.addView(nav);
-            insert(main,strip,MATCH_PARENT,60);strip.post(()->{int item=page==8?1:page==9?9:page==0?0:page+1; if(item*2<nav.getChildCount())strip.scrollTo(Math.max(0,nav.getChildAt(item*2).getLeft()-d(22)),0);});
+            insert(main,strip,MATCH_PARENT,60);strip.post(()->{int item=page==8?1:page==10?2:page==9?3:page==0?0:page+3; if(item*2<nav.getChildCount())strip.scrollTo(Math.max(0,nav.getChildAt(item*2).getLeft()-d(22)),0);});
         }else{
             LinearLayout rail=a.bar(true);rail.setBackgroundColor(a.tint(a.fg,5));
             ScrollView left=new ScrollView(a);left.addView(nav);left.setVerticalScrollBarEnabled(false);rail.addView(left,a.lp(MATCH_PARENT,0,1));
@@ -119,7 +119,7 @@ final class Preferences extends Dialog {
         fill(body,title(pages[page],23,a.fg));space(body,5);fill(body,copyText(captions[page],14));space(body,17);
         switch(page){
             case 0:themes();break;case 1:files();break;case 2:launch();break;case 3:currency();break;
-            case 4:ai();break;case 5:shortcuts();break;case 6:updates();break;case 7:discover();break;case 8:permissions();break;case 9:organizer();break;
+            case 4:ai();break;case 5:shortcuts();break;case 6:updates();break;case 7:discover();break;case 8:permissions();break;case 9:organizer();break;case 10:forecast();break;
         }
         space(body,12);setContentView(root);getWindow().setLayout(d(width),d(height));
         ScrollView target=scroll;target.post(()->target.scrollTo(0,offset));
@@ -239,6 +239,9 @@ final class Preferences extends Dialog {
         item(sliders,install?1:0,"Install updates",install?"Allowed by Android. Only verified Aster releases qualify.":"Optional. Manual downloads still work without it.",install?"Granted":"Manage",a.updates::permission);
         boolean canLock=ScreenLock.active(a);
         item(lock,canLock?1:4,"Lock screen",canLock?"Lock only. Disable before uninstalling Aster.":"Optional device admin access for the lock command. Unlocking may require a PIN.",canLock?"Disable":"Enable",()->ScreenLock.manage(a));
+        section("Weather and reminders");
+        item(weather,5,"Approximate location",a.weatherPanel.allowed()?"Allowed while using Aster":"Optional · You can set a fixed city instead.","Weather",()->go(10));
+        alerts();
         note("Internet access is built in. Aster reads clipboard text only on request.");
     }
     void launch(){
@@ -286,11 +289,37 @@ final class Preferences extends Dialog {
         }));
         note("Only send text you can share with your provider. Google Translate runs in this window. Google receives the selected text. Web panels have their own cookies and may restrict sign-in.");
     }
+    void forecast(){
+        Weather w=a.weatherPanel;
+        item(weather,5,"Weather on home",w.visible()?"Tap the forecast for hourly details. Type wx from anywhere in search.":"Disabled. No weather requests.",w.visible()?"Hide":"Show",()->{
+            boolean show=!w.visible();p.edit().putBoolean("wxShow",show).apply();
+            if(!show){w.reset();w.place=w.point="";p.edit().remove("wxFixed").remove("wxEnabled").apply();}else w.resume();
+            w.refresh();
+        });
+        item(globe,2,"Forecast provider",Weather.names[w.source()],"Change",w::provider);
+        item(bolt,4,"Cycling wind limit",w.limit()+" km/h sustained or "+(w.limit()*1.5)+" km/h gusts when available.","Change",w::threshold);
+        section("Location");
+        note("Your provider receives your IP address and coordinates rounded to two decimals. Aster checks location only while open. Hiding weather clears the saved area and forecast.");
+        item(pin,1,"Current location",w.manual()?"Switch from a fixed city to approximate location.":!w.status.isEmpty()?w.status:w.allowed()&&p.getBoolean("wxEnabled",false)?"On · approximate location":"Allow approximate location while using Aster.","Use",w::useDevice);
+        item(globe,0,"Fixed city",w.manual()?w.place:"Search by city or enter latitude, longitude. No location permission needed.","Choose",w::city);
+        section("Forecast data");
+        note("Aster groups hourly forecasts into rain and wind windows. The cycling limit is a personal preference. Gust data varies by area. Times follow your device clock.");
+        item(link,2,w.credit(),"Hourly data adapted by Aster · CC BY 4.0","Source",()->a.open(w.source()==0?"https://www.met.no/en":"https://open-meteo.com/"));
+        item(link,2,"CC BY 4.0","Creative Commons Attribution","Licence",()->a.open("https://creativecommons.org/licenses/by/4.0/"));
+    }
+    void alerts(){
+        item(clock,1,"Reminder notifications",Reminders.enabled(a)?"Allowed · Local tasks can notify you.":"Off · Tasks still appear in Aster.",Reminders.enabled(a)?"Manage":"Allow",()->Reminders.enable(a));
+        if(Build.VERSION.SDK_INT>=31)item(clock,4,"Alarms & reminders",Reminders.precise(a)?"Exact timing allowed.":"Approximate · Android may delay reminders.",Reminders.precise(a)?"Manage":"Allow",()->Reminders.timing(a));
+    }
     void organizer(){
         Organizer o=a.organizer;CloudTasks c=o.cloud;
         item(text,2,"Notes","n title to capture  ·  notes to search","Open",()->{dismiss();a.set("notes ");});
         item(bolt,1,"Tasks","t title to capture  ·  tasks to search","Open",()->{dismiss();a.set("tasks ");});
         item(folder,4,"Import text file","Choose a UTF-8 text file, including an export from Samsung Notes.","Import",()->{dismiss();o.pickFile();});
+        boolean home=p.getBoolean("homeTasks",true);
+        item(bolt,1,"Tasks on home","Show up to three open tasks, earliest reminders first.",home?"Hide":"Show",()->{p.edit().putBoolean("homeTasks",!home).apply();a.update();refresh();});
+        note("Enter toggles completion. Tap the title or press Ctrl+Enter to edit. Save with Ctrl+S or Ctrl+Enter. A due date alone does not send an alert. Choose Remind me on a local task.");
+        alerts();
         section("Task accounts");
         for(int i=1;i<=2;i++){int j=i;
             item(globe,i,CloudTasks.names[i],c.source==i?c.label():i==1?"Optional Google account and Tasks API access.":"Use a public app ID. Can include synced Samsung reminders.",c.source==i?"Manage":"Connect",()->c.connect(j));

@@ -231,20 +231,20 @@ final class CloudTasks {
         if(writing)return;
         if(source!=item.source||token.isEmpty()||old!=null&&!items.contains(old)){a.toast("Reconnect and open this task again");return;}
         int g=generation;String url=base(source,listId)+(old==null?"":"/"+Uri.encode(item.id)),access=token,key=googleKey,etag=versions.getOrDefault(item.id,"");
-        writing=true;d.setCancelable(false);for(int i=0;i<buttons.getChildCount();i++)buttons.getChildAt(i).setEnabled(false);
+        writing=true;if(d!=null)d.setCancelable(false);if(buttons!=null)for(int i=0;i<buttons.getChildCount();i++)buttons.getChildAt(i).setEnabled(false);
         a.pool.execute(()->{
             try{
                 JSONObject payload=patch(old,item);
                 JSONObject result=payload.length()==0?null:request(url,old==null?"POST":"PATCH",payload.toString(),access,key,etag);
                 Item saved=result==null?item:parse(item.source,result);
                 a.post(()->{
-                    writing=false;d.dismiss();if(g!=generation)return;
+                    writing=false;if(d!=null)d.dismiss();if(g!=generation)return;
                     if(old!=null)items.remove(old);items.add(0,saved);
                     if(result!=null)versions.put(saved.id,result.optString(source==1?"etag":"@odata.etag"));
                     a.update();a.toast("Saved to "+label());
                 });
             }catch(Exception e){a.post(()->{
-                writing=false;d.setCancelable(true);for(int i=0;i<buttons.getChildCount();i++)buttons.getChildAt(i).setEnabled(true);
+                writing=false;if(d!=null)d.setCancelable(true);if(buttons!=null)for(int i=0;i<buttons.getChildCount();i++)buttons.getChildAt(i).setEnabled(true);
                 if(g==generation)trouble(e);
             });}
         });

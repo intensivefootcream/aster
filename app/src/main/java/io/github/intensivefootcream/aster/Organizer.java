@@ -10,6 +10,7 @@ import android.widget.*;
 import java.util.*;
 import java.util.function.Consumer;
 import java.time.*;
+import android.view.inputmethod.EditorInfo;
 import static android.view.ViewGroup.LayoutParams.*;
 import static io.github.intensivefootcream.aster.R.drawable.*;
 import io.github.intensivefootcream.aster.Book.Item;
@@ -21,9 +22,10 @@ final class Organizer {
     final String[] targets={"Samsung Notes","Google Keep","Google Tasks","Samsung Reminder","Microsoft To Do","Todoist","OneNote"};
     final String[] packages={"com.samsung.android.app.notes","com.google.android.keep","com.google.android.apps.tasks","com.samsung.android.app.reminder","com.microsoft.todos","com.todoist","com.microsoft.office.onenote"};
     final List<String> aliases=Arrays.asList("snote","keep","gtask","remind","mstask","todoist","onenote");
-    static final List<String> words=Arrays.asList("note","notes","task","tasks","todo","todos","organizer","gtasks","msdo","n","t","extract","snote","keep","gtask","remind","mstask","todoist","onenote");
+    static final List<String> words=Arrays.asList("weather","forecast","wx","note","notes","task","tasks","todo","todos","organizer","gtasks","msdo","n","t","extract","snote","keep","gtask","remind","mstask","todoist","onenote");
     Organizer(Palette a){this.a=a;book=new Book(a);cloud=new CloudTasks(this);}
     void commands(){
+        a.commands.add(new Palette.Row("Weather","Local rain and cycling wind  ·  wx","View",weather,5,a.weatherPanel::show).id("weather"));
         a.tool("Notes","Search or write a note  ·  n followed by a title",text,2,"notes ");
         a.tool("Tasks","Search, edit or complete  ·  t followed by a title",bolt,1,"tasks ");
         a.commands.add(new Palette.Row("Notes & tasks settings","Connect apps or import text","Open",sliders,2,()->a.settings(9)));
@@ -36,18 +38,44 @@ final class Organizer {
         all.sort(Comparator.comparingInt((Item x)->x.done?2:x.date.isEmpty()?1:0).thenComparing(x->x.date));
         return all;
     }
+    Palette.Row entry(Item i){
+        Palette.Row r=new Palette.Row(i.title,i.info(),i.task?(i.done?"Reopen":"Complete"):"Edit",i.task?bolt:text,i.task?1:2,()->edit(i,i));
+        r.entry=i;return r;
+    }
+    void toggle(Item i){
+        Item after=i.values(i.title,i.body,i.date,!i.done);
+        if(i.source==0){
+            if(commit(i,Collections.singletonList(after)))a.toast(i.done?"Task reopened":"Completed · "+i.title);
+        }else cloud.write(i,after,null,null);
+    }
+    long order(Item i){
+        long due=Long.MAX_VALUE;
+        if(!i.date.isEmpty())try{due=LocalDate.parse(i.date).plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();}catch(DateTimeException|ArithmeticException ignored){}
+        return i.alarm==0?due:Math.min(due,i.alarm);
+    }
+    int home(){
+        if(!a.prefs.getBoolean("homeTasks",true))return 0;
+        List<Item> open=all();
+        open.removeIf(i->!i.task||i.done);
+        open.sort(Comparator.comparingLong(this::order));
+        for(int i=0;i<Math.min(3,open.size());i++)a.rows.add(entry(open.get(i)));
+        return open.size();
+    }
     void matches(List<Palette.Row> out,String term,int type,int source){
         int count=0;
         for(Item i:all()){
             if((type==1&&i.task)||(type==2&&!i.task)||source>0&&i.source!=source||!i.matches(term))continue;
-            Palette.Row r=new Palette.Row((i.done?"✓  ":"")+i.title,i.info(),"Edit",i.task?bolt:text,i.task?1:2,()->edit(i,i));
-            r.entry=i;r.rank=i.title.equalsIgnoreCase(term)?0:1;out.add(r);
+            Palette.Row r=entry(i);r.rank=i.title.equalsIgnoreCase(term)?0:1;out.add(r);
             if(++count==100)break;
         }
     }
     boolean handle(String s){
         String key=Command.key(s),q=Command.tail(s);
         if(!words.contains(key)||key.equals("extract"))return false;
+        if(key.equals("weather")||key.equals("wx")||key.equals("forecast")){
+            row("Weather today","Rain, wind and hourly details",weather,5,"View",a.weatherPanel::show);
+            row("Weather settings","Location, provider and cycling wind threshold",sliders,2,"Open",()->a.settings(10));return true;
+        }
         int app=aliases.indexOf(key);
         if(app>=0){
             if(!q.isEmpty()){
@@ -129,15 +157,43 @@ final class Organizer {
         w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         return d;
     }
+    void chooseTime(LocalDate date,Consumer<Long> use){
+        ZonedDateTime soon=ZonedDateTime.now().plusHours(1);
+        new DatePickerDialog(a,(v,y,m,d)->new TimePickerDialog(a,(p,h,min)->{
+            ZonedDateTime dt=LocalDate.of(y,m+1,d).atTime(h,min).atZone(ZoneId.systemDefault());
+            if(!dt.isAfter(ZonedDateTime.now())){a.toast("Choose a future time");return;}
+            use.accept(dt.toInstant().toEpochMilli());
+        },soon.getHour(),soon.getMinute(),true).show(),date.getYear(),date.getMonthValue()-1,date.getDayOfMonth()).show();
+    }
+    void presets(EditText day,Consumer<Long> use){
+        LinkedHashMap<String,Runnable> m=new LinkedHashMap<>();
+        ZonedDateTime now=ZonedDateTime.now();
+        for(int n:new int[]{10,30,60})m.put(n==60?"In 1 hour":"In "+n+" minutes",()->use.accept(System.currentTimeMillis()+n*60000L));
+        LocalDate today=now.toLocalDate(),base;
+        try{base=LocalDate.parse(a.val(day));}catch(Exception e){base=today;}
+        LocalDate selected=base.isBefore(today)?today:base;
+        for(LocalDate date:new LinkedHashSet<>(Arrays.asList(selected,today,today.plusDays(1)))){
+            for(int hour:new int[]{9,18}){
+                long time=date.atTime(hour,0).atZone(now.getZone()).toInstant().toEpochMilli();
+                if(time>System.currentTimeMillis())m.put(Reminders.when(time),()->use.accept(time));
+            }
+        }
+        m.put("Choose date and time…",()->chooseTime(selected,use));
+        m.put("No reminder",()->use.accept(0L));
+        a.menu("Remind me",m);
+    }
     void edit(Item before,Item initial){
         boolean task=initial.task;
         String kind=task?"task":"note";
         LinearLayout l=a.form(initial.source==0?"Aster   ·   On this device":"Save directly to "+cloud.label());
+        TextView keys=a.label("Save   Ctrl+S  ·  Ctrl+Enter"+(task?"  ·  Enter in title":""),12,a.accent,true);
+        keys.setSingleLine(false);l.addView(keys);a.gap(l,8);
         EditText title=a.field(l,task?"Task title":"Note title",initial.title,false);title.setTextSize(18);
         EditText body=a.field(l,task?"Details (optional)":"Write your note…",initial.body,false);
         body.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         body.setSingleLine(false);body.setGravity(Gravity.TOP|Gravity.START);
         body.setLayoutParams(a.lp(MATCH_PARENT,task?94:158,0));body.setLineSpacing(a.dp(3),1f);
+        final long[] at={initial.alarm};
         EditText date=null;
         CheckBox done=new CheckBox(a);
         if(task){
@@ -149,15 +205,33 @@ final class Organizer {
                 DatePickerDialog picker=new DatePickerDialog(a,(p,y,m,d)->day.setText(LocalDate.of(y,m+1,d).toString()),base.getYear(),base.getMonthValue()-1,base.getDayOfMonth());
                 picker.setButton(-3,"Clear",(x,i)->day.setText(""));picker.show();
             });
+            if(initial.source==0){
+                final TextView reminder=button("",false,()->{});
+                Runnable refresh=()->reminder.setText(at[0]==0?"Remind me   ·   Choose a time":Reminders.when(at[0])+
+                    (!Reminders.enabled(a)?"   ·   Notifications off":!Reminders.precise(a)?"   ·   Approximate":"   ·   Change"));
+                refresh.run();reminder.setOnClickListener(v->presets(day,ms->{
+                    at[0]=ms;
+                    if(ms>0){
+                        done.setChecked(false);
+                        if(a.val(day).isEmpty())day.setText(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalDate().toString());
+                        if(!Reminders.enabled(a))Reminders.enable(a);
+                    }
+                    refresh.run();
+                }));
+                reminder.getViewTreeObserver().addOnWindowFocusChangeListener(f->{if(f)refresh.run();});
+                l.addView(reminder,a.lp(MATCH_PARENT,46,0));
+                done.setOnCheckedChangeListener((btn,on)->{reminder.setEnabled(!on);reminder.setAlpha(on?.45f:1f);});
+                reminder.setEnabled(!initial.done);reminder.setAlpha(initial.done?.45f:1f);
+            }
             done.setText("Completed");done.setTextColor(a.fg);done.setChecked(initial.done);l.addView(done,a.lp(MATCH_PARENT,44,0));
         }
         final EditText due=date;
         LinearLayout actions=a.bar(false);a.gap(l,9);l.addView(actions);
         AlertDialog d=card((before==null?"New ":"Edit ")+kind,l);
-        java.util.function.Supplier<Item> current=()->initial.values(a.val(title),a.val(body),task?a.val(due):"",task&&done.isChecked());
+        java.util.function.Supplier<Item> current=()->initial.values(a.val(title),a.val(body),task?a.val(due):"",task&&done.isChecked()).remind(at[0]);
         Runnable cancel=()->{
             Item now=current.get();
-            if(!now.title.equals(initial.title)||!now.body.equals(initial.body)||!now.date.equals(initial.date)||now.done!=initial.done)
+            if(!now.title.equals(initial.title)||!now.body.equals(initial.body)||!now.date.equals(initial.date)||now.done!=initial.done||now.alarm!=initial.alarm)
                 a.confirm("Discard your changes?",d::dismiss);
             else d.dismiss();
         };
@@ -166,8 +240,9 @@ final class Organizer {
             if(now.title.isEmpty()&&!now.body.isEmpty()){title.setText(now.body.split("\n",2)[0].substring(0,Math.min(54,now.body.split("\n",2)[0].length())));now=current.get();}
             if(now.title.isEmpty()){title.setError("Add a title");title.requestFocus();return;}
             if(!now.date.isEmpty())try{LocalDate.parse(now.date);}catch(Exception e){due.setError("Use YYYY-MM-DD");return;}
+            if(now.alarm>0&&now.alarm!=initial.alarm&&now.alarm<=System.currentTimeMillis()){a.toast("Choose a future reminder time");return;}
             if(now.source>0){cloud.write(before,now,d,actions);return;}
-            if(commit(before,Collections.singletonList(now))){d.dismiss();a.toast(task?"Task saved":"Note saved");if(a.inline==null)a.set(task?"tasks":"notes");}
+            if(commit(before,Collections.singletonList(now))){d.dismiss();a.toast(now.alarm>0&&!Reminders.enabled(a)?"Saved · Allow notifications for reminders":task?"Task saved":"Note saved");if(a.inline==null)a.set(task?"tasks":"notes");}
         };
         actions.addView(button("Cancel",false,cancel),a.lp(0,46,1));a.gap(actions,7);
         actions.addView(button("More",false,()->{
@@ -182,15 +257,25 @@ final class Organizer {
             a.menu("Actions",m);
         }),a.lp(0,46,1));a.gap(actions,7);
         actions.addView(button("Save",true,save),a.lp(0,46,1));
+        title.setImeOptions(task?EditorInfo.IME_ACTION_DONE:EditorInfo.IME_ACTION_NEXT);
+        title.setOnEditorActionListener((v,id,event)->{
+            if(event==null||event.getAction()==0&&event.getRepeatCount()==0){
+                if(task)save.run();else body.requestFocus();
+            }
+            return true;
+        });
         d.setOnKeyListener((x,k,e)->{
             if(cloud.writing)return k==KeyEvent.KEYCODE_BACK||k==KeyEvent.KEYCODE_ESCAPE;
             boolean close=k==KeyEvent.KEYCODE_ESCAPE||k==KeyEvent.KEYCODE_BACK;
-            if(!close&&!(e.isCtrlPressed()&&(k==KeyEvent.KEYCODE_S||k==KeyEvent.KEYCODE_ENTER)))return false;
-            if(e.getAction()==0&&e.getRepeatCount()==0){if(close)cancel.run();else save.run();}
+            boolean enter=k==KeyEvent.KEYCODE_ENTER||k==KeyEvent.KEYCODE_NUMPAD_ENTER;
+            boolean saveKey=(e.isCtrlPressed()||e.isMetaPressed())&&(k==KeyEvent.KEYCODE_S||enter);
+            if(!close&&!saveKey&&!(enter&&title.hasFocus()&&e.hasNoModifiers()))return false;
+            if(e.getAction()==0&&e.getRepeatCount()==0){if(close)cancel.run();else if(!saveKey&&!task)body.requestFocus();else save.run();}
             return true;
         });
         d.setOnDismissListener(x->{if(a.inline==null)a.query.requestFocus();});
-        if(initial.title.isEmpty())title.requestFocus();else{body.requestFocus();body.setSelection(body.length());}
+        EditText first=initial.title.isEmpty()||task&&before==null?title:body;
+        first.requestFocus();first.setSelection(first.length());
 
     }
     void fromEditor(AlertDialog d,Item before,Item now,String action){
@@ -209,7 +294,7 @@ final class Organizer {
         a.chat.open(draft,false);
     }
     boolean commit(Item old,List<Item> add){
-        try{book.change(old,add);a.update();return true;}
+        try{book.change(old,add);Reminders.sync(a,book);a.update();return true;}
         catch(Exception e){a.toast(e.getMessage()!=null?e.getMessage():"Couldn’t save securely");return false;}
     }
     void pick(String term,int type,String heading,Consumer<Item> use){

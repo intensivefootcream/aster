@@ -32,7 +32,8 @@ assert_screen() {
 }
 start_palette
 sleep 3
-assert_screen home 'Convert currency'
+assert_screen home 'Set up local weather'
+grep -q 'Calculator' screens/current.xml
 adb shell input text '100%sEUR%sto%sDKK'
 assert_screen currency ' DKK'
 grep -Eq 'text="[0-9,.]+ DKK"' screens/current.xml
@@ -294,7 +295,7 @@ adb shell input text 'n%sDesign%sreview'
 adb shell input keyevent 66
 assert_screen newnote 'Design review'
 adb shell input text 'Share%sthe%sprototype%swith%sthe%steam'
-tap Save
+adb shell input keycombination 113 47
 assert_screen notes 'Design review'
 adb shell am force-stop "$pkg"
 start_palette
@@ -304,10 +305,42 @@ start_palette
 adb shell input text 't%sPrepare%sthe%sworkshop'
 adb shell input keyevent 66
 assert_screen newtask 'Completed'
-tap Save
+grep -q 'text="Prepare the workshop".*focused="true"' screens/current.xml
+adb shell input keycombination 113 66
 assert_screen tasks 'Prepare the workshop'
 tap 'Prepare the workshop'
 assert_screen edittask 'Completed'
 tap Completed
 tap Save
 assert_screen taskdone 'Done  ·  Aster'
+
+adb shell input keyevent 66
+assert_screen reopened 'Open task'
+start_palette
+assert_screen homeTask 'Prepare the workshop'
+grep -q 'android.widget.CheckBox' screens/current.xml
+adb shell input keyevent 66
+assert_screen homeClear 'Calculator'
+if grep -q 'Prepare the workshop' screens/current.xml; then exit 1;fi
+start_palette
+adb shell input text 'wx'
+adb shell input keyevent 66
+assert_screen weatherSettings 'Forecast provider'
+tap 'Forecast provider'
+assert_screen weatherProviders 'Open-Meteo'
+adb shell input keyevent 4
+adb shell input keyevent 4
+start_palette
+adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
+adb shell input text 't%sCall%sAlex'
+adb shell input keyevent 66
+assert_screen reminderEdit 'Remind me'
+tap 'Remind me   ·   Choose a time'
+assert_screen timeChoices 'In 30 minutes'
+tap 'In 30 minutes'
+assert_screen preset 'Completed'
+tap Save
+assert_screen upcoming 'Call Alex'
+start_palette
+assert_screen planned 'Call Alex'
+adb shell dumpsys alarm | grep 'aster/.Reminders' > screens/alarm.txt || true

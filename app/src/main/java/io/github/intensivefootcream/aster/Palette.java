@@ -23,7 +23,7 @@ import static io.github.intensivefootcream.aster.R.drawable.*;
 public class Palette extends Activity {
     SharedPreferences prefs;
     Updates updates;
-    Controls controls; Organizer organizer; boolean filling;
+    Weather weatherPanel; LinearLayout sky; Controls controls; Organizer organizer; boolean filling;
     FrameLayout host; Inline inline; Preview preview; int windowWidth;
     LinearLayout panel,tabs,foot;
     EditText query;
@@ -94,7 +94,7 @@ public class Palette extends Activity {
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         prefs=getSharedPreferences("aster",MODE_PRIVATE);
-        updates=new Updates(this);controls=new Controls(this);organizer=new Organizer(this);
+        updates=new Updates(this);controls=new Controls(this);weatherPanel=new Weather(this);organizer=new Organizer(this);
         pinned.addAll(prefs.getStringSet("pinned",Collections.emptySet()));
         colors();
         init(b);
@@ -150,11 +150,12 @@ public class Palette extends Activity {
         panel.addView(top,lp(MATCH_PARENT,74,0));
         tabs=bar(false);tabs.setPadding(dp(14),0,dp(14),0);panel.addView(tabs,lp(MATCH_PARENT,48,0));
         gap(panel,5);rule();
+        sky=bar(true);sky.setPadding(dp(13),dp(7),dp(13),0);panel.addView(sky,lp(MATCH_PARENT,WRAP_CONTENT,0));
         title=label("",12,muted,true);title.setLetterSpacing(.08f);title.setPadding(dp(21),0,dp(14),0);
         panel.addView(title,lp(MATCH_PARENT,37,0));
         list=new ListView(this);list.setDivider(null);list.setSelector(new ColorDrawable(0));list.setVerticalScrollBarEnabled(false);
         list.setPadding(dp(10),0,dp(10),dp(6));list.setClipToPadding(false);
-        list.setAdapter(adapter=new Results());list.setOnItemClickListener((p,v,i,id)->{focus=i;activate();});
+        list.setAdapter(adapter=new Results());list.setOnItemClickListener((p,v,i,id)->{focus=i;rows.get(i).run.run();});
         list.setOnItemLongClickListener((p,v,i,id)->{focus=i;actions();return true;});
         panel.addView(list,lp(MATCH_PARENT,0,1));rule();
         foot=bar(false);foot.setPadding(dp(18),0,dp(14),0);foot.setBackgroundColor(tint(fg,5));
@@ -265,6 +266,11 @@ public class Palette extends Activity {
     String raw(){return query.getText().toString();}
     void incoming(Intent it){
         String action=it.getAction();
+        if("aster.TASK".equals(action)){
+            organizer.book.read();set("tasks");
+            for(Book.Item i:organizer.book.items)if(i.task&&i.id.equals(it.getStringExtra("task"))){organizer.edit(i,i);break;}
+            return;
+        }
         CharSequence t=null;
         if(Intent.ACTION_SEND.equals(action)){
             t=it.getCharSequenceExtra(Intent.EXTRA_TEXT);
@@ -305,6 +311,7 @@ public class Palette extends Activity {
                 case KeyEvent.KEYCODE_ENTER:case KeyEvent.KEYCODE_NUMPAD_ENTER:
                     if(e.getRepeatCount()==0){
                         if(preview!=null)preview.close();
+                        else if(!rows.isEmpty()&&rows.get(focus).entry!=null)rows.get(focus).run.run();
                         else if(!rows.isEmpty()&&rows.get(focus).doc!=null)Preview.show(this,rows.get(focus).doc);
                     }
                     return true;
@@ -332,7 +339,12 @@ public class Palette extends Activity {
         }
         return super.dispatchKeyEvent(e);
     }
-    void activate(){if(focus>=0 && focus<rows.size())rows.get(focus).run.run();}
+    void activate(){
+        if(focus<0||focus>=rows.size())return;
+        Row r=rows.get(focus);
+        if(r.entry!=null&&r.entry.task){organizer.toggle(r.entry);return;}
+        r.run.run();
+    }
     void footer(){runLabel.setText(rows.isEmpty()?"—":rows.get(focus).action);}
     final class Results extends BaseAdapter {
         public int getCount(){return rows.size();}
@@ -350,9 +362,16 @@ public class Palette extends Activity {
             }else{
                 icon=glyph(r.icon,c,8);icon.setBackground(bg(tint(c,dark?33:26),11,0));
             }
-            line.addView(icon,lp(37,37,0));gap(line,13);
+            if(r.entry!=null&&r.entry.task){
+                CheckBox mark=new CheckBox(Palette.this);mark.setChecked(r.entry.done);mark.setFocusable(false);
+                mark.setButtonTintList(android.content.res.ColorStateList.valueOf(color(1)));
+                mark.setContentDescription((r.entry.done?"Reopen ":"Complete ")+r.name);
+                mark.setOnClickListener(v->{mark.setChecked(r.entry.done);organizer.toggle(r.entry);});
+                line.addView(mark,lp(44,44,0));gap(line,6);
+            }else{line.addView(icon,lp(37,37,0));gap(line,13);}
             LinearLayout text=bar(true);
             TextView top=label(r.name,r.hero?(narrow?19:24):16,r.hero?c:fg,true);
+            if(r.entry!=null&&r.entry.done){top.setPaintFlags(top.getPaintFlags()|Paint.STRIKE_THRU_TEXT_FLAG);top.setTextColor(muted);}
             text.addView(top,lp(MATCH_PARENT,WRAP_CONTENT,0));
             if(!r.sub.isEmpty()){
                 gap(text,3);text.addView(label(r.sub,12.5f,muted,false),lp(MATCH_PARENT,WRAP_CONTENT,0));
@@ -368,7 +387,11 @@ public class Palette extends Activity {
                 preview.setBackground(bg(tint(accent,27),10,0));click(preview,"Preview "+r.name,()->Preview.show(Palette.this,r.doc));
                 line.addView(preview,lp(69,42,0));gap(line,7);
             }
-            if(pinned.contains(r.id))line.addView(glyph(pin,accent,3),lp(22,22,0));
+            if(on&&r.entry!=null&&r.entry.task&&!narrow){
+                TextView pencil=label("Edit   Ctrl+↵",12,accent,true);pencil.setGravity(Gravity.CENTER);
+                pencil.setBackground(bg(tint(accent,27),10,0));click(pencil,"Edit task",r.run);
+                line.addView(pencil,lp(91,42,0));
+            }else if(pinned.contains(r.id))line.addView(glyph(pin,accent,3),lp(22,22,0));
             else if(on)line.addView(glyph(arrow,accent,3),lp(25,25,0));
             else if(!narrow){TextView action=label(r.action,12,muted,false);line.addView(action);gap(line,6);}
             return line;
@@ -555,9 +578,19 @@ public class Palette extends Activity {
         if(inSettings())b.putInt("prefsPage",preferences.page);
         super.onSaveInstanceState(b);
     }
+    @Override protected void onPause(){weatherPanel.pause();super.onPause();}
+    @Override public void onRequestPermissionsResult(int code,String[] names,int[] results){
+        super.onRequestPermissionsResult(code,names,results);
+        if(code==83||code==84){
+            if(code==83&&!weatherPanel.allowed())toast("Location off · Choose a fixed city instead");
+            if(code==84&&!Reminders.enabled(this))toast("Reminders need notification access");
+            redraw();update();
+        }
+    }
     @Override protected void onResume(){
         super.onResume();
-        if(organizer!=null)organizer.book.read();
+        if(organizer!=null){organizer.book.read();Reminders.sync(this,organizer.book);}
+        if(weatherPanel!=null)weatherPanel.resume();
         if(prefs==null)return;
         if(!lastScope.equals(Files.scope(this)) || (index!=null&&SystemClock.elapsedRealtime()-index.finished>=300000L))scan();
         if(RatesJob.due(prefs))refresh(false);
@@ -896,8 +929,10 @@ public class Palette extends Activity {
                 fileRows(hits,q,scope==2,cmd.equals("preview"));
             }
             hits.sort(Comparator.comparingInt((Row r)->r.rank).thenComparingInt(r->pinned.contains(r.id)?0:1));
+            int upcoming=scope==0&&q.isEmpty()?organizer.home():0;
             rows.addAll(hits);
-            if(!q.isEmpty())header="Matches";
+            if(upcoming>0)header=upcoming+" open task"+(upcoming==1?"":"s")+"   ·   Enter to complete";
+            else if(!q.isEmpty())header="Matches";
             else if(scope==0 && !hits.isEmpty()&&pinned.contains(hits.get(0).id)) header="Pinned first";
             else if(scope!=0)header=filters[scope];
             if(scope==2){
@@ -919,6 +954,7 @@ public class Palette extends Activity {
             }
             if(rows.isEmpty())rows.add(new Row("No matches","Clear to see everything","Clear",search,2,()->set("")));
         }
+        weatherPanel.render(sky);
         title.setText(header.toUpperCase(Locale.ROOT));
         int height=226;
         for(int i=0;i<Math.min(rows.size(),8);i++)height+=rows.get(i).hero?83:prefs.getBoolean("dense",false)?49:58;
@@ -943,10 +979,12 @@ public class Palette extends Activity {
         Row r=rows.get(focus);
         if(r.id.equals("saved-clip")){clipMenu(r.value);return;}
         LinkedHashMap<String,Runnable> menu=new LinkedHashMap<>();
-        menu.put(r.action+"    ↵",r.run);
+        if(r.entry!=null&&r.entry.task){
+            menu.put(r.action+"    ↵",()->organizer.toggle(r.entry));
+            menu.put("Edit task    Ctrl+Enter",r.run);
+        }else menu.put(r.action+"    ↵",r.run);
         if(r.entry!=null){
             Book.Item t=r.entry;
-            if(t.task&&t.source==0)menu.put(t.done?"Reopen task":"Mark complete",()->organizer.commit(t,Collections.singletonList(t.values(t.title,t.body,t.date,!t.done))));
             menu.put("Share a copy…",()->organizer.share(t.plain()));
             menu.put("Ask AI about this",()->organizer.attach(t,""));
             if(!t.task)menu.put("Turn note into tasks",()->organizer.attach(t,"List one task per line. Include only stated owners and dates."));
@@ -1004,7 +1042,7 @@ public class Palette extends Activity {
         });
     }
     void help(){
-        show("Keyboard and commands","↑ ↓   Select a result\nEnter   Run or copy\nTab   Switch category\nCtrl 1–4   Jump to category\nCtrl L   Select input\nCtrl Shift V   Clipboard\nCtrl P   Pin or unpin\nCtrl K   Actions (or long press)\nai + Space   Start chat\nCtrl+J   Open or resume AI chat\nn title   New note   ·   t title   New task\nnotes / tasks   Search your items\nCtrl+Enter   Preview selected file\nf name   Files   ·   pv name   Preview\nvol 40   ·   song   ·   awake   ·   lock\naliases   List typed commands\nCtrl ,   Settings\nEsc   Dismiss\n\n12 x (9 + 1)    ·    240 + 15%\nsqrt(81)    ·    sin(pi/2) in radians\n10 km to miles    ·    100 EUR to DKK\ntime Istanbul    ·    count hello\nclean https://example.com/?utm_source=chat\nupper text    ·    lower text\nai your prompt\ng, gm, yt or wiki followed by a search\n\ntr da Good morning   ·   extract paste notes here\ncase weekly update   ·   today + 3 weeks\n\nUse Permissions to check storage and assistant access. ECB rates refresh automatically by default. Enter sends an ai question to your connected provider.");
+        show("Keyboard and commands","↑ ↓   Select a result\nEnter   Run or copy\nTab   Switch category\nCtrl 1–4   Jump to category\nCtrl L   Select input\nCtrl Shift V   Clipboard\nCtrl P   Pin or unpin\nCtrl K   Actions (or long press)\nai + Space   Start chat\nCtrl+J   Open or resume AI chat\nn title   New note   ·   t title   New task\nCtrl+S or Ctrl+Enter   Save\nTask row   Enter to complete   ·   Ctrl+Enter to edit\nwx   Weather and cycling wind\nnotes / tasks   Search your items\nCtrl+Enter   Preview selected file\nf name   Files   ·   pv name   Preview\nvol 40   ·   song   ·   awake   ·   lock\naliases   List typed commands\nCtrl ,   Settings\nEsc   Dismiss\n\n12 x (9 + 1)    ·    240 + 15%\nsqrt(81)    ·    sin(pi/2) in radians\n10 km to miles    ·    100 EUR to DKK\ntime Istanbul    ·    count hello\nclean https://example.com/?utm_source=chat\nupper text    ·    lower text\nai your prompt\ng, gm, yt or wiki followed by a search\n\ntr da Good morning   ·   extract paste notes here\ncase weekly update   ·   today + 3 weeks\n\nUse Permissions to check storage and assistant access. ECB rates refresh automatically by default. Enter sends an ai question to your connected provider.");
     }
     LinearLayout form(String tip){
         LinearLayout l=bar(true);l.setPadding(dp(22),dp(12),dp(22),dp(6));
