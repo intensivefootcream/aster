@@ -262,12 +262,20 @@ final class Preferences extends Dialog {
     }
     void ai(){
         item(ai,3,"AI provider",Providers.description(a),Providers.selected(a)<0?"Choose":"Change",a::configure);
+        if(!p.getStringSet("planAccounts",Collections.emptySet()).isEmpty()){
+            item(star,1,"ChatGPT accounts",ChatPlan.active(a)?p.getString("planName."+p.getString("plan",""),"ChatGPT"):"Pick a model, switch account or sign out.","Manage",()->ChatPlan.choose(a));
+            item(link,0,"Plan usage","Review your ChatGPT limits and connected apps.","View",()->ChatPlan.usage(a));
+        }
         item(globe,2,"Google Translate","Default target  ·  "+Extras.language(p.getString("target","en")),"Change",()->Extras.languages(a));
         section("Writing actions");
         example("summary ","Summarise text into key points",ai,0);example("reply ","Draft a response without sending it",link,1);
         example("tasks ","Extract actions, owners and deadlines",bolt,4);
         example("rewrite ","Rewrite for clarity",text,2);example("explain ","Explain in plain language",star,3);
-        note("Aster shows the prompt first. Only send text you can share with that provider. Google Translate opens separately and may save URLs in browser history.");
+        item(sliders,2,"Clear web sessions","Remove website cookies and local web storage for Aster panels.","Clear",()->a.confirm("Clear web sessions?",()->{
+            android.webkit.CookieManager.getInstance().removeAllCookies(null);
+            android.webkit.WebStorage.getInstance().deleteAllData();a.toast("Web sessions cleared");
+        }));
+        note("Aster shows the prompt first. Only send text you can share with that provider. Google Translate runs in this window. Google receives the selected text. Web panels have their own cookies and may restrict sign-in.");
     }
     void shortcuts(){
         item(bolt,0,"Command aliases","Type f report, pv invoice, a maps, vol 40 or song.","Explore",()->{dismiss();a.set("aliases");});

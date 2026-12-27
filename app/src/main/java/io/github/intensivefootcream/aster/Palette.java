@@ -24,6 +24,7 @@ public class Palette extends Activity {
     SharedPreferences prefs;
     Updates updates;
     Controls controls;
+    FrameLayout host; Inline inline;
     LinearLayout panel,tabs,foot;
     EditText query;
     TextView title,runLabel;
@@ -153,7 +154,7 @@ public class Palette extends Activity {
         list.setOnItemLongClickListener((p,v,i,id)->{focus=i;actions();return true;});
         panel.addView(list,lp(MATCH_PARENT,0,1));rule();
         foot=bar(false);foot.setPadding(dp(18),0,dp(14),0);foot.setBackgroundColor(tint(fg,5));
-        panel.addView(foot,lp(MATCH_PARENT,54,0));setContentView(panel);
+        panel.addView(foot,lp(MATCH_PARENT,54,0));host=new FrameLayout(this);host.addView(panel,MATCH_PARENT,MATCH_PARENT);setContentView(host);
         resize();
         query.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int a,int b,int c){}
@@ -245,11 +246,16 @@ public class Palette extends Activity {
         if(Intent.ACTION_PROCESS_TEXT.equals(action))t=it.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT);
         String s=t==null?"":t.toString();set(s.isEmpty()||Engine.web(s.trim())?s.trim():"count "+s);
     }
-    @Override protected void onNewIntent(Intent i){super.onNewIntent(i);if(inSettings())preferences.dismiss();setIntent(i);incoming(i);}
-    @Override public void onDestroy(){prefs.unregisterOnSharedPreferenceChangeListener(observer);if(inSettings())preferences.dismiss();pool.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
+    @Override protected void onNewIntent(Intent i){super.onNewIntent(i);if(inline!=null)inline.close();if(inSettings())preferences.dismiss();setIntent(i);incoming(i);}
+    @Override public void onDestroy(){if(inline!=null)inline.close();prefs.unregisterOnSharedPreferenceChangeListener(observer);if(inSettings())preferences.dismiss();pool.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
+    @Override public void onBackPressed(){if(inline!=null)inline.close();else super.onBackPressed();}
     @Override public boolean dispatchKeyEvent(KeyEvent e){
         if(e.getAction()!=KeyEvent.ACTION_DOWN)return super.dispatchKeyEvent(e);
         int k=e.getKeyCode();
+        if(inline!=null){
+            if(k==KeyEvent.KEYCODE_ESCAPE){inline.close();return true;}
+            return super.dispatchKeyEvent(e);
+        }
         if(e.isCtrlPressed()) {
             if(k>=KeyEvent.KEYCODE_1 && k<=KeyEvent.KEYCODE_4){choose(k-KeyEvent.KEYCODE_1);return true;}
             switch(k){
@@ -683,7 +689,7 @@ public class Palette extends Activity {
     }
     void aiRows(String prompt){
         if(sending) rows.add(new Row("Waiting for your provider…","You can keep searching","View",ai,3,()->set("ai "+question)));
-        if(!answer.isEmpty())rows.add(new Row("Read last response",answer,"Read",ai,3,()->show("AI response",answer)));
+        if(!answer.isEmpty())rows.add(new Row("Read last response",answer,"Read",ai,3,()->new Inline(this,"AI response").answer(answer)));
         if(!prompt.isEmpty()){
             if(!sending)rows.add(0,new Row("Review prompt",Providers.description(this),"Review",ai,3,()->Providers.review(this,prompt)));
             rows.add(new Row("Share prompt…","Choose an app in Android","Share",ai,2,()->share(prompt)));
@@ -691,15 +697,28 @@ public class Palette extends Activity {
         rows.add(new Row("Choose AI provider",Providers.description(this),"Set up",sliders,0,this::configure));
     }
     void ask(String prompt){
-        if(sending)return;
+        if(sending){toast("Wait for the current response");return;}
         String url=prefs.getString("url",""),model=prefs.getString("model",""),key=prefs.getString("key","");
-        String origin=raw();sending=true;question=prompt;answer="";update();
+        String account=prefs.getString("plan","");
+        Inline page=new Inline(this,Providers.description(this));
+        page.message("Waiting for "+Providers.label(this)+"…");
+        sending=true;question=prompt;answer="";update();
         pool.execute(()->{
             try {
-                String s=Connections.ask(prompt,url,model,key);
-                post(()->{answer=s;sending=false;update();
-                    if(raw().equals(origin)&&hasWindowFocus())show("AI response",s);else toast("Response ready in Ask AI");});
-            }catch(Exception e){post(()->{sending=false;update();toast((e instanceof Connections.HttpFailure?e.getMessage()+" · ":"")+"Check your AI connection, model and key");});}
+                String s=account.isEmpty()?Connections.ask(prompt,url,model,key):ChatPlan.ask(prefs,account,prompt);
+                post(()->{
+                    answer=s;sending=false;update();
+                    if(inline==page)page.answer(s);else toast("Response ready in Ask AI");
+                });
+            }catch(Exception e){post(()->{
+                sending=false;update();
+                String reason=e instanceof ChatPlan.Problem?e.getMessage():e instanceof Connections.HttpFailure?
+                    "Provider returned "+e.getMessage()+". Check your model, access and usage limits.":"Could not reach the provider. Check your connection and account.";
+                if(inline==page){
+                    page.message(reason);
+                    page.bar.addView(page.button("Settings",()->{page.close();settings(4);}));
+                }else toast(reason);
+            });}
         });
     }
     void share(String value){
@@ -836,6 +855,7 @@ public class Palette extends Activity {
         for(int i=0;i<Math.min(rows.size(),8);i++)height+=rows.get(i).hero?83:prefs.getBoolean("dense",false)?49:58;
         int target=dp(Math.min(maxHeight,height));
         WindowManager.LayoutParams params=getWindow().getAttributes();
+        if(inline!=null)target=dp(maxHeight);
         if(params.height!=target || params.width!=panelWidth)getWindow().setLayout(panelWidth,target);
         focus=Math.max(0,Math.min(focus,rows.size()-1));
         footer();adapter.notifyDataSetChanged();
@@ -938,7 +958,7 @@ public class Palette extends Activity {
             if(!Connections.endpoint(next)||val(model).isEmpty()){toast("Use HTTPS without a query and specify the model");return;}
             try{
                 String blob=val(key).isEmpty()&&old.equals(next)?prefs.getString("key",""):Connections.wrap(val(key),next);
-                prefs.edit().remove("webProvider").putString("url",next).putString("model",val(model)).putString("key",blob).apply();
+                prefs.edit().remove("plan").remove("webProvider").putString("url",next).putString("model",val(model)).putString("key",blob).apply();
                 d.dismiss();update();redraw();toast("AI connection saved");
             }catch(Exception e){toast("Cannot save the key securely");}
         });

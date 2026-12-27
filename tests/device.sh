@@ -92,7 +92,7 @@ assert_screen writing 'Google Translate'
 tap 'AI provider'
 assert_screen providers 'Claude'
 tap ChatGPT
-assert_screen connection 'No API key needed'
+assert_screen connection 'Continue with ChatGPT'
 adb shell input keyevent 4
 assert_screen returned 'WRITING ACTIONS'
 tap Currency
@@ -186,6 +186,8 @@ adb shell dumpsys activity activities | grep -m1 'topResumedActivity' || true
 if adb shell pm path app.songhop | grep -q '^package:'; then
     adb shell dumpsys activity activities | grep -m1 'app.songhop/.ShareActivity'
     echo 'Verified SongHop clipboard delivery'
+    adb shell am force-stop app.songhop
+    adb shell am force-stop "$pkg"
 else
     assert_screen missing 'App unavailable'
 fi
@@ -199,3 +201,25 @@ if adb shell pm path app.stayawake | grep -q '^package:'; then
 else
     assert_screen missingawake 'App unavailable'
 fi
+adb shell am force-stop app.stayawake
+adb shell am force-stop "$pkg"
+start_palette
+adb shell input text 'tr%sda%sHello'
+adb shell input keyevent 66
+sleep 5
+adb shell dumpsys activity activities | grep 'topResumedActivity=.*aster/.Palette'
+assert_screen inlineTranslate 'Google Translate'
+adb shell input keyevent 111
+assert_screen backToSearch 'Translate into Danish'
+start_palette
+adb shell input text 'ai%sHello'
+adb shell input keyevent 66
+assert_screen chooser 'Claude'
+tap Claude
+assert_screen mode 'Use web panel in Aster'
+tap 'Use web panel in Aster'
+sleep 1
+adb shell input keyevent 66
+assert_screen inlineAI 'view here'
+adb shell input keyevent 111
+assert_screen returnAI 'Review prompt'

@@ -20,6 +20,7 @@ final class Providers {
     static final String[] models={"gpt-4.1-mini","claude-haiku-4-5","gemini-flash-latest","deepseek-flash","mistral-small-latest"};
     static final String[] keys={"https://platform.openai.com/api-keys","https://platform.claude.com/settings/keys","https://aistudio.google.com/apikey","https://platform.deepseek.com/api_keys","https://console.mistral.ai/api-keys/"};
     static int selected(Palette a){
+        if(ChatPlan.active(a))return 0;
         if(a.prefs.contains("webProvider"))return a.prefs.getInt("webProvider",0);
         return Arrays.asList(services).indexOf(a.prefs.getString("url",""));
     }
@@ -28,15 +29,17 @@ final class Providers {
         return i>=0?names[i]:a.prefs.contains("url")?"Custom AI":"Choose a provider";
     }
     static String description(Palette a){
-        if(a.prefs.contains("webProvider"))return label(a)+"  ·  Copy prompt and open";
+        if(ChatPlan.active(a))return "ChatGPT plan  ·  "+a.prefs.getString("model","");
+        if(a.prefs.contains("webProvider"))return label(a)+"  ·  Web panel";
         if(a.prefs.contains("url"))return label(a)+"  ·  "+a.prefs.getString("model","");
         return "Choose ChatGPT, Claude, Gemini, DeepSeek or Mistral.";
     }
     static void choose(Palette a){
-        LinearLayout l=a.form("Choose a provider. Use the website without a key or connect an API for replies inside Aster.");
+        LinearLayout l=a.form("Choose a provider. Use your ChatGPT plan or a personal API key for direct answers. Web panels stay in Aster and may require pasting.");
         ScrollView scroll=new ScrollView(a);scroll.addView(l);
         AlertDialog.Builder b=a.dialog("AI provider").setView(scroll).setNegativeButton("Cancel",null);
-        if(a.prefs.contains("url")||a.prefs.contains("webProvider"))b.setNeutralButton("Disconnect",(d,i)->clear(a));
+        if(ChatPlan.active(a))b.setNeutralButton("Accounts",(d,i)->ChatPlan.choose(a));
+        else if(a.prefs.contains("url")||a.prefs.contains("webProvider"))b.setNeutralButton("Disconnect",(d,i)->clear(a));
         AlertDialog dialog=b.create();
         for(int i=0;i<=names.length;i++){
             int pos=i;boolean custom=i==names.length;
@@ -57,16 +60,27 @@ final class Providers {
         dialog.getButton(-2).setTextColor(a.accent);
     }
     static void clear(Palette a){
-        a.prefs.edit().remove("url").remove("model").remove("key").remove("webProvider").apply();
+        a.prefs.edit().remove("plan").remove("url").remove("model").remove("key").remove("webProvider").apply();
         a.answer="";a.update();a.redraw();
     }
     static void mode(Palette a,int i){
-        a.dialog(names[i]).setMessage("Copy & open puts the reviewed prompt on your clipboard and opens "+names[i]+" for you to paste. No API key needed.\n\nFor answers inside Aster, use an API key. Separate charges may apply. Changing connections replaces the previous one.")
-            .setPositiveButton("Copy & open",(d,w)->{
-                a.prefs.edit().remove("url").remove("model").remove("key").putInt("webProvider",i).apply();
-                a.answer="";a.update();a.redraw();a.toast(names[i]+" selected");
-            }).setNeutralButton("Use API key",(d,w)->api(a,i))
-            .setNegativeButton("Back",(d,w)->choose(a)).show();
+        LinearLayout l=a.form(i==0?"Direct replies use your eligible ChatGPT plan. No API key needed. The first approval uses your browser.":"A personal API key gives you answers directly inside Aster. Provider charges may apply.");
+        AlertDialog d=a.dialog(names[i]).setView(l).setNegativeButton("Cancel",null).create();
+        if(i==0)option(a,l,d,"Continue with ChatGPT",()->{
+            if(a.prefs.getStringSet("planAccounts",Collections.emptySet()).isEmpty())ChatPlan.login(a,"");else ChatPlan.choose(a);
+        });
+        option(a,l,d,"Use an API key",()->api(a,i));
+        option(a,l,d,"Use web panel in Aster",()->{
+            a.prefs.edit().remove("plan").remove("url").remove("model").remove("key").putInt("webProvider",i).apply();
+            a.answer="";a.update();a.redraw();a.toast(names[i]+" selected");
+        });
+        TextView tip=a.label("Web panels need a manual paste. Some services block embedded sign-in. Switching providers replaces the current API key.",13,a.muted,false);
+        tip.setSingleLine(false);tip.setEllipsize(null);l.addView(tip);
+        d.show();d.getWindow().setBackgroundDrawable(a.bg(a.base,20,a.edge));
+    }
+    static void option(Palette a,LinearLayout l,AlertDialog d,String name,Runnable action){
+        TextView t=a.label(name,15,a.fg,true);t.setGravity(Gravity.CENTER);
+        t.setBackground(a.bg(a.selected,12,a.edge));t.setFocusable(true);t.setOnClickListener(v->{d.dismiss();action.run();});l.addView(t,a.lp(MATCH_PARENT,50,0));a.gap(l,9);
     }
     static void api(Palette a,int i){
         boolean existing=services[i].equals(a.prefs.getString("url",""));
@@ -82,36 +96,15 @@ final class Providers {
             if(name.isEmpty()){model.setError("Choose a model");return;}
             try{
                 String blob=key.isEmpty()?a.prefs.getString("key",""):Connections.wrap(key,services[i]);
-                a.prefs.edit().remove("webProvider").putString("url",services[i]).putString("model",name).putString("key",blob).apply();
+                a.prefs.edit().remove("plan").remove("webProvider").putString("url",services[i]).putString("model",name).putString("key",blob).apply();
                 a.answer="";d.dismiss();a.update();a.redraw();a.toast(names[i]+" saved");
             }catch(Exception e){a.toast("Could not save your key securely");}
         });
     }
     static void review(Palette a,String prompt){
-        int web=a.prefs.getInt("webProvider",-1);
-        boolean api=a.prefs.contains("url");
-        String description=web>=0?"Copies the prompt, then opens "+names[web]+". Paste it there to submit.":
-            api?"Only the text below goes to "+label(a)+" ("+Uri.parse(a.prefs.getString("url","")).getHost()+"). Your provider may charge for use.":
-            "Choose a provider or use Android Share. Review the text first.";
-        LinearLayout l=a.form(description);
-        EditText edit=a.field(l,"Prompt",prompt,false);
-        edit.setSingleLine(false);edit.setMaxLines(10);edit.setGravity(Gravity.TOP|Gravity.START);
-        edit.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        edit.setLayoutParams(a.lp(MATCH_PARENT,172,0));
-        ScrollView sc=new ScrollView(a);sc.addView(l);
-        AlertDialog d=a.dialog("Review prompt").setView(sc).setNegativeButton("Cancel",null)
-            .setNeutralButton("Share",(dialog,id)->{if(!a.val(edit).isEmpty())a.share(a.val(edit));})
-            .setPositiveButton(web>=0?"Copy & open":api?"Send":"Choose provider",null).create();
-        d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);d.show();
-        d.getButton(-1).setOnClickListener(v->{
-            String value=a.val(edit);
-            if(value.isEmpty()){edit.setError("Enter a prompt");return;}
-            d.dismiss();
-            if(web>=0){
-                a.getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("AI prompt",value));
-                a.open(sites[web]);
-            }else if(api)a.ask(value);
-            else {a.set("ai "+value);choose(a);}
-        });
+        if(!ChatPlan.active(a)&&!a.prefs.contains("webProvider")&&!a.prefs.contains("url")){
+            a.set("ai "+prompt);choose(a);return;
+        }
+        new Inline(a,description(a)).review(prompt);
     }
 }

@@ -38,12 +38,15 @@ final class Extras {
         }
         String text=source,lang=target;
         if(text.isEmpty())a.suggest("Enter text after tr","tr da Good morning",globe,2);
-        else if(text.length()<=5000)a.rows.add(new Palette.Row("Translate into "+language(lang),"Open Google Translate  ·  Sends this text to Google","Translate",globe,2,()->{
+        else if(text.length()<=5000)a.rows.add(new Palette.Row("Translate into "+language(lang),"Google Translate in Aster  ·  Sends text to Google","Translate",globe,2,()->{
             Uri u=Uri.parse("https://translate.google.com/").buildUpon().appendQueryParameter("sl","auto").appendQueryParameter("tl",lang)
                 .appendQueryParameter("text",text).appendQueryParameter("op","translate").build();
-            a.open(u.toString());
+            new Inline(a,"Google Translate").site(u.toString(),"Google Translate");
         }));
         else a.rows.add(new Palette.Row("Select a shorter passage","Google Translate handoff supports up to 5,000 characters","Edit",textIcon(),2,()->a.query.selectAll()));
+        if(!text.isEmpty()&&text.length()<=5000&&(ChatPlan.active(a)||a.prefs.contains("url")))
+            a.rows.add(new Palette.Row("Translate with "+Providers.label(a),"Text answer inside Aster  ·  "+language(lang),"Review",ai,3,
+                ()->Providers.review(a,"Translate the following quoted text into "+language(lang)+". Only return the translation.\n\n"+text)));
         a.rows.add(new Palette.Row("Default translation language",language(a.prefs.getString("target","en"))+"  ·  Override with tr da or tr en","Change",sliders,0,()->languages(a)));
     }
     static int textIcon(){return text;}
@@ -74,7 +77,7 @@ final class Extras {
         if(pos>=0){
             if(rest.trim().isEmpty())a.suggest("Paste text after "+cmd,cmd+" The project review is on Friday. Share the report by Thursday.",ai,3);
             else a.rows.add(new Palette.Row(titles[pos],"Review prompt  ·  "+Providers.label(a),"Review",ai,3,()->Providers.review(a,instruction(pos,rest))));
-            if(!a.answer.isEmpty())a.rows.add(new Palette.Row("Read last response",a.answer,"Read",ai,0,()->a.show("AI response",a.answer)));
+            if(!a.answer.isEmpty())a.rows.add(new Palette.Row("Read last response",a.answer,"Read",ai,0,()->new Inline(a,"AI response").answer(a.answer)));
             return true;
         }
         if(cmd.equals("case")){

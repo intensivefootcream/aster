@@ -1,17 +1,15 @@
-### Aster 1.2 for Android and Samsung DeX
+### Aster 1.3 for Samsung DeX and Android
 
-Install **Aster.apk** over the previous version to keep your preferences. Android 10 or later.
+Install **Aster.apk** over 1.2. Your existing app settings and clips stay in place.
 
-- Use **Settings → Permissions** or type `permissions` to check storage, assistant, Quick Settings and installation access.
-- On Android 11+, enable **All files access** once for shared internal storage and mounted SD cards. Android grants broad access. Aster only reads file information and opens or shares files you choose. Selected folders are still available.
-- On Samsung, open **Default digital assistant**, tap **Digital assistant app** twice and select Aster. Return to see the status.
-- Preview themes and explore examples in a Settings panel that stays open.
-- ECB rates refresh automatically by default. Change this in **Currency**. App updates remain opt-in in **Updates**.
-- Choose ChatGPT, Claude, Gemini, DeepSeek or Mistral. Use **Copy & open** without a key or enter a personal API key for in-app answers. Provider charges may apply.
-- Try `tr da Good morning` for Google Translate, `tasks` followed by notes for an action list, or `today + 2 weeks` for date arithmetic. Use Ctrl+K for app aliases and file actions.
+- **Stay in Aster** for translation, prompt review and direct AI replies. Type `tr da Good morning` to see Google Translate inside the palette. Press Esc to return.
+- Choose **AI & Translate → AI provider → ChatGPT → Continue with ChatGPT**. Eligible accounts authorise plan use in the system browser and choose a model in Aster. Live sign-in and replies still need account testing. Personal API keys remain optional for supported providers. Embedded websites can require pasting and may restrict sign-in.
+- **Type commands directly**. Try `f report`, `pv report`, `a maps`, `vol 40`, `mute`, `lock`, or `aliases`. File results show type and size when available. Ctrl+Space previews the selected file. PDF previews use an isolated renderer.
+- Copy a music URL, type `song` and press Enter to send the link to SongHop. Type `awake` to open Stay Awake 1.2 and use its switch. Direct toggling needs the compatible Stay Awake 1.3 source build signed with its original key.
+- Screen locking uses optional lock-only device administrator access. Disable it in Permissions before uninstalling. A PIN or password may be needed after locking. Volume commands target the media stream only.
 
-Test target is an Android 15 tablet emulator. Physical Samsung DeX, SD card hardware and live provider replies still need verification.
+Hardware verification on One UI 8 and physical DeX displays is pending.
 
 **APK SHA-256**
 
-`ba3238987216365e907267d27930de9a3164d2ff729178ee9787a95afa512337`
+`d651f5a6f9689adc616d55d684fb4743a59456e3a2943376e4cc84ed3d3f601b`
