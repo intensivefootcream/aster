@@ -17,6 +17,7 @@ final class Inline {
     final TextView title;
     final FrameLayout body;
     WebView web;
+    ProgressBar progress;
     boolean closed;
     Inline(Palette a,String heading){
         this.a=a;
@@ -25,8 +26,9 @@ final class Inline {
         a.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(a.query.getWindowToken(),0);
         root=a.bar(true);root.setBackground(a.bg(a.base,22,a.edge));root.setClipToOutline(true);
         bar=a.bar(false);bar.setPadding(a.dp(16),a.dp(8),a.dp(16),a.dp(8));
-        bar.addView(button("‹  Back",this::close));a.gap(bar,10);
-        title=a.label(heading,15,a.fg,true);bar.addView(title,a.lp(0,48,1));
+        TextView back=button("‹  Back",this::close);back.setContentDescription("Back to search");bar.addView(back);a.gap(bar,12);
+        title=a.label(heading,15,a.fg,true);title.setAccessibilityHeading(true);
+        title.setSingleLine(false);title.setMaxLines(2);bar.addView(title,a.lp(0,48,1));a.gap(bar,8);
         root.addView(bar,a.lp(MATCH_PARENT,64,0));
         View line=new View(a);line.setBackgroundColor(a.edge);root.addView(line,MATCH_PARENT,1);
         body=new FrameLayout(a);root.addView(body,a.lp(MATCH_PARENT,0,1));
@@ -45,7 +47,8 @@ final class Inline {
         if(!a.isFinishing()&&!a.isDestroyed()){a.update();a.query.requestFocus();a.query.setSelection(a.query.length());}
     }
     TextView message(String value){
-        body.removeAllViews();ScrollView scroll=new ScrollView(a);TextView text=a.label(value,16,a.fg,false);
+        body.removeAllViews();if(progress!=null)progress.setVisibility(View.GONE);
+        ScrollView scroll=new ScrollView(a);Ui.scroll(a,scroll);TextView text=a.label(value,16,a.fg,false);
         text.setSingleLine(false);text.setMaxLines(Integer.MAX_VALUE);text.setEllipsize(null);
         text.setLineSpacing(a.dp(5),1);text.setTextIsSelectable(true);
         text.setPadding(a.dp(22),a.dp(20),a.dp(22),a.dp(20));scroll.addView(text);
@@ -59,7 +62,18 @@ final class Inline {
         if("chatgpt.com".equals(origin))hosts.add("auth.openai.com");
         if("claude.ai".equals(origin))hosts.add("platform.claude.com");
         try{
+            progress=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);
+            progress.setMax(100);progress.setProgressTintList(android.content.res.ColorStateList.valueOf(a.accent));
+            progress.setContentDescription("Loading "+label);
+            root.addView(progress,2,a.lp(MATCH_PARENT,3,0));
             web=new WebView(a);
+            web.setWebChromeClient(new WebChromeClient(){
+                @Override public void onProgressChanged(WebView view,int n){
+                    if(closed||view!=web)return;
+                    progress.setVisibility(n<100&&view.getParent()!=null?View.VISIBLE:View.GONE);
+                    progress.setProgress(n);
+                }
+            });
             WebSettings w=web.getSettings();
             w.setAllowFileAccess(false);w.setAllowContentAccess(false);w.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
             w.setDomStorageEnabled(true);w.setJavaScriptEnabled(true);w.setJavaScriptCanOpenWindowsAutomatically(false);
@@ -88,7 +102,11 @@ final class Inline {
                     if(!closed){body.removeView(v);v.destroy();web=null;message("The web panel closed. Press Back to try again.");}return true;
                 }
             });
-            bar.addView(button("Retry",()->{if(web!=null){body.removeAllViews();body.addView(web,MATCH_PARENT,MATCH_PARENT);web.loadUrl(url);}}));
+            TextView retry=button("Retry",()->{
+                if(web==null){close();new Inline(a,label).site(url,label);return;}
+                body.removeAllViews();body.addView(web,MATCH_PARENT,MATCH_PARENT);web.loadUrl(url);web.requestFocus();
+            });
+            bar.addView(retry);
             body.removeAllViews();body.addView(web,MATCH_PARENT,MATCH_PARENT);web.loadUrl(url);web.requestFocus();
         }catch(RuntimeException e){message("Enable Android System WebView to use "+label+" here.");}
     }

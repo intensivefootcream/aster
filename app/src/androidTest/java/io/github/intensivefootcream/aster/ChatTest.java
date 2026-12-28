@@ -21,7 +21,10 @@ public class ChatTest extends Instrumentation {
     Chat chat;
     final AtomicInteger count=new AtomicInteger();
     volatile String problem;
-    @Override public void onCreate(Bundle args){super.onCreate(args);start();}
+    String layout;
+    @Override public void onCreate(Bundle args){
+        super.onCreate(args);layout=args==null?null:args.getString("layout");start();
+    }
     static void check(boolean ok,String name){if(!ok)throw new AssertionError(name);}
     void ui(Runnable r){
         AtomicReference<Throwable> fail=new AtomicReference<>();
@@ -215,6 +218,30 @@ public class ChatTest extends Instrumentation {
         ui(()->{a.agenda.disconnect();a.set("");});
         report("Verified two Android calendars, filtering, search, editor, insert, reminder, AI isolation and draft validation");
     }
+    void layouts()throws Exception{
+        Context ctx=getTargetContext();
+        a=(Palette)startActivitySync(new Intent(ctx,Palette.class).setAction(Intent.ACTION_ASSIST).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        boolean phone="phone".equals(layout);
+        ui(()->{
+            a.prefs.edit().putBoolean("minimalHome",true).putBoolean("homeTasks",false)
+                    .putBoolean("wxShow",true).remove("agendaEnabled").apply();
+            Weather w=a.weatherPanel;
+            w.hours.clear();w.point="55.68,12.57";w.place="Copenhagen";w.fetched=System.currentTimeMillis();
+            long base=System.currentTimeMillis()/3600000*3600;
+            for(int i=0;i<24;i++)w.hours.add(new Forecast.Hour(base+i*3600,5,21,39,
+                    i<5?.8:0,i<5?70:5,i<5?"Rain":"Cloudy").humidity(80));
+            a.set(phone?"":"12x4");a.update();
+        });
+        photo(phone?"phoneHome":"shortResult");
+        ui(()->{
+            if(!phone)check(a.list.getHeight()>0&&a.list.isShown(),"Result in short window");
+            a.settings(0);
+        });
+        photo(layout+"Settings");
+        ui(()->{a.preferences.dismiss();a.organizer.edit(null,Book.Item.fresh(true,"Plan the next design review"));});
+        photo(layout+"Editor");
+        ui(()->a.finish());
+    }
     void verify()throws Exception{
         Context ctx=getTargetContext();
         a=(Palette)startActivitySync(new Intent(ctx,Palette.class).setAction(Intent.ACTION_ASSIST).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -388,7 +415,7 @@ public class ChatTest extends Instrumentation {
     }
     @Override public void onStart(){
         Bundle out=new Bundle();
-        try{verify();out.putString("result","ASTER_CHAT_OK");finish(Activity.RESULT_OK,out);}
+        try{if(layout==null)verify();else layouts();out.putString("result","ASTER_CHAT_OK");finish(Activity.RESULT_OK,out);}
         catch(Throwable e){out.putString("result",android.util.Log.getStackTraceString(e));finish(Activity.RESULT_CANCELED,out);}
     }
 }

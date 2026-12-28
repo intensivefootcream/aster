@@ -44,5 +44,21 @@ for image in keyboardGuide quietDay chatHome chat noteEdit today agendaHome mini
 done
 grep -q ASTER_CHAT_OK chat-test.log
 echo 'Verified native conversation, follow-up context, provider payloads, draft, retry, stop and isolation'
+# Also exercise a phone and a shallow desktop window using the same emulator.
+layout_check(){
+    adb shell am force-stop "$pkg"
+    adb shell wm size "$2"
+    sleep 2
+    adb shell am instrument -w -e layout "$1" "$pkg.test/$pkg.ChatTest" | tee "$1.log"
+    grep -q ASTER_CHAT_OK "$1.log"
+    for image in "$3" "$1Settings" "$1Editor";do
+        adb exec-out run-as "$pkg" cat "files/$image.png" > "screens/$image.png"
+        test -s "screens/$image.png"
+    done
+}
+layout_check phone 450x960 phoneHome
+layout_check short 940x430 shortResult
+adb shell wm size 1600x1050
+sleep 2
 adb uninstall "$pkg.test"
 adb uninstall "$pkg"

@@ -34,7 +34,7 @@ final class Preview {
     Page page;
     java.util.concurrent.Future<?> loader;
     Preview(Palette a,Files.Doc doc){
-        this.a=a;this.doc=doc;pane=a.bar(true);scroll=new ScrollView(a);
+        this.a=a;this.doc=doc;pane=a.bar(true);scroll=new ScrollView(a);Ui.scroll(a,scroll);
         pane.setBackground(a.bg(a.base,22,a.edge));pane.setClipToOutline(true);
     }
     boolean live(){return a.preview==this&&!a.isFinishing()&&!a.isDestroyed();}
@@ -62,7 +62,7 @@ final class Preview {
     void fit(WindowManager.LayoutParams attrs){
         int space=a.windowWidth-a.dp(26);
         boolean split=space>=a.dp(744);
-        int gutter=split?a.dp(8):0;
+        int gutter=split?a.dp(12):0;
         int left=split?Math.min(a.panelWidth,Math.round(space*.56f)):0;
         int right=split?Math.min(space-left-gutter,a.dp(440)):a.panelWidth;
         int width=left+gutter+right;
@@ -89,7 +89,9 @@ final class Preview {
     }
     void content(){
         LinearLayout header=a.bar(false);header.setPadding(a.dp(18),0,a.dp(16),0);
-        header.addView(a.glyph(R.drawable.file,a.accent,3),a.lp(26,26,0));a.gap(header,9);
+        ImageView icon=a.glyph(R.drawable.file,a.accent,7);
+        icon.setBackground(a.bg(a.tint(a.accent,25),11,0));
+        header.addView(icon,a.lp(34,34,0));a.gap(header,11);
         header.addView(a.label("File preview",16,a.fg,true),a.lp(0,46,1));
         TextView close=action("Close",false,this::close);close.setContentDescription("Close preview");
         header.addView(close,a.lp(68,40,0));pane.addView(header,a.lp(MATCH_PARENT,64,0));
@@ -97,16 +99,27 @@ final class Preview {
         LinearLayout l=a.bar(true);l.setGravity(Gravity.TOP);l.setPadding(a.dp(18),a.dp(18),a.dp(18),a.dp(12));
         TextView label=a.label(doc.name,19,a.fg,true);label.setSingleLine(false);label.setMaxLines(3);
         l.addView(label,a.lp(MATCH_PARENT,WRAP_CONTENT,0));a.gap(l,6);
-        l.addView(a.label(details(doc),14,a.accent,true));a.gap(l,9);
-        TextView path=a.label(doc.path,13,a.muted,false);path.setSingleLine(false);path.setMaxLines(3);l.addView(path);
+        TextView meta=a.label(details(doc),13,a.color(1),true);
+        meta.setPadding(a.dp(9),a.dp(5),a.dp(9),a.dp(5));
+        meta.setBackground(a.bg(a.tint(a.color(1),20),8,0));l.addView(meta,a.lp(WRAP_CONTENT,WRAP_CONTENT,0));a.gap(l,9);
+        TextView path=a.label(doc.path,13,a.muted,false);path.setSingleLine(false);path.setMaxLines(3);path.setTextIsSelectable(true);path.setLineSpacing(a.dp(2),1);l.addView(path);
         a.gap(l,16);
         FrameLayout surface=new FrameLayout(a);
         surface.setBackground(a.bg(a.tint(a.fg,11),15,a.edge));
         l.addView(surface,a.lp(MATCH_PARENT,WRAP_CONTENT,0));
         TextView t=a.label("Loading preview…",15,a.fg,false);
-        t.setSingleLine(false);t.setEllipsize(null);t.setMaxLines(180);t.setTextIsSelectable(true);
+        ProgressBar spinner=new ProgressBar(a);Ui.loading(a,spinner);
+        FrameLayout.LayoutParams center=new FrameLayout.LayoutParams(a.dp(19),a.dp(19),Gravity.CENTER_VERTICAL|Gravity.END);
+        center.rightMargin=a.dp(15);surface.addView(spinner,center);
+        t.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){}
+            public void afterTextChanged(android.text.Editable text){spinner.setVisibility(View.GONE);}
+        });
+        t.setSingleLine(false);t.setEllipsize(null);t.setMaxLines(Integer.MAX_VALUE);t.setTextIsSelectable(true);
         t.setPadding(a.dp(15),a.dp(15),a.dp(15),a.dp(15));t.setLineSpacing(a.dp(4),1f);surface.addView(t);
         scroll.addView(l);pane.addView(scroll,a.lp(MATCH_PARENT,0,1));
+        pane.addView(Ui.rule(a),MATCH_PARENT,1);
         LinearLayout buttons=a.bar(false);buttons.setPadding(a.dp(16),a.dp(10),a.dp(16),a.dp(16));
         buttons.addView(action("Share",false,()->a.openDoc(doc,true)),a.lp(0,48,1));a.gap(buttons,10);
         buttons.addView(action("Open file",true,()->a.openDoc(doc,false)),a.lp(0,48,1));
@@ -133,8 +146,8 @@ final class Preview {
                         while(n<b.length&&(r=in.read(b,n,b.length-n))>0)n+=r;
                         str=new String(b,0,Math.min(12288,n),StandardCharsets.UTF_8);
                         if(str.indexOf(0)>=0)throw new IOException();
-                        if(n==0)str="Empty file";
-                        else if(n>12288)str+="\n…";
+                        if(n==0)str="This file is empty.";
+                        else if(n>12288)str+="\n\nPreview ends here. Open the file to read the rest.";
                     }
                     String value=str;
                     a.post(()->{if(live())t.setText(value);});

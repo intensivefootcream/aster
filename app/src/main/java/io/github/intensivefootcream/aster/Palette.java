@@ -37,6 +37,9 @@ public class Palette extends Activity {
     int maxHeight,panelWidth,availableHeight;
     int fg,muted,edge,selected,accent,base,shade,focus,filter;
     boolean dark,narrow,scanning,refreshing;
+    int homeTasks;
+    String afterTasks="";
+    LinearLayout runButton;
     String note="";
     final HomeKeys home=new HomeKeys(this);
     final Chat chat=new Chat(this);
@@ -114,8 +117,8 @@ public class Palette extends Activity {
         dark=mode==1 || mode==2 || mode==0 && (getResources().getConfiguration().uiMode&48)==32;
         base=mode==2?Color.BLACK:dark?0xff191923:0xfffdfdff;
         shade=mode==2?Color.BLACK:dark?0xff29243e:0xfff1eeff;
-        fg=dark?0xfff6f5ff:0xff201c32;muted=dark?0xffb1b0c6:0xff625d76;
-        accent=color(0);edge=tint(fg,dark?29:32); selected=dark?0xff34304d:0xffebe6ff;
+        fg=dark?0xfff6f5ff:0xff201c32;muted=dark?0xffbbb9ce:0xff59546b;
+        accent=color(0);edge=tint(fg,dark?29:32); selected=dark?0xff353251:0xffeae5ff;
     }
     final SharedPreferences.OnSharedPreferenceChangeListener observer=(store,key)->{
         if("url".equals(key)||"key".equals(key)||"plan".equals(key)||"model".equals(key)||"webProvider".equals(key)){
@@ -147,8 +150,8 @@ public class Palette extends Activity {
         LinearLayout top=bar(false);top.setPadding(dp(16),dp(4),dp(6),dp(4));
         ImageView logo=glyph(aster,0,0);top.addView(logo,lp(40,40,0));gap(top,12);
         query=new EditText(this);
-        query.setBackground(null);query.setTextColor(fg);query.setHintTextColor(muted);query.setTextSize(20);
-        query.setSingleLine(true);query.setPadding(0,0,0,0);
+        Ui.cursor(this,query);query.setBackground(null);query.setTextColor(fg);query.setHintTextColor(muted);query.setTextSize(20);
+        query.setSingleLine(true);query.setContentDescription("Search Aster");query.setPadding(0,0,0,0);
         query.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS|InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
         query.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));
         query.setImeOptions(EditorInfo.IME_ACTION_GO|EditorInfo.IME_FLAG_NO_EXTRACT_UI|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
@@ -162,14 +165,17 @@ public class Palette extends Activity {
         gap(panel,6);rule();
         horizon=bar(true);panel.addView(horizon,lp(MATCH_PARENT,WRAP_CONTENT,0));
         sky=bar(true);sky.setPadding(dp(14),dp(10),dp(14),0);panel.addView(sky,lp(MATCH_PARENT,WRAP_CONTENT,0));
-        title=label("",12,muted,true);title.setLetterSpacing(.08f);title.setPadding(dp(21),0,dp(14),0);
+        title=label("",11.5f,muted,true);title.setAccessibilityHeading(true);title.setLetterSpacing(.09f);title.setPadding(dp(21),0,dp(14),0);
         panel.addView(title,lp(MATCH_PARENT,37,0));
-        list=new ListView(this);list.setDivider(null);list.setSelector(new ColorDrawable(0));list.setVerticalScrollBarEnabled(false);
-        list.setPadding(dp(14),0,dp(14),dp(8));list.setClipToPadding(false);
+        list=new ListView(this);list.setDivider(null);list.setSelector(new ColorDrawable(0));list.setVerticalScrollBarEnabled(true);
+        list.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);list.setScrollBarSize(dp(3));
+        list.setVerticalScrollbarThumbDrawable(bg(tint(muted,130),2,0));
+        list.setVerticalFadingEdgeEnabled(true);list.setFadingEdgeLength(dp(9));
+        list.setPadding(dp(14),0,dp(14),dp(10));list.setClipToPadding(true);
         list.setFocusable(false);list.setAdapter(adapter=new Results());list.setOnItemClickListener((p,v,i,id)->{focus=i;rows.get(i).run.run();});
         list.setOnItemLongClickListener((p,v,i,id)->{focus=i;actions();return true;});
         panel.addView(list,lp(MATCH_PARENT,0,1));footerRule=rule();
-        foot=bar(false);foot.setPadding(dp(20),dp(6),dp(16),dp(10));foot.setBackgroundColor(tint(fg,5));
+        foot=bar(false);foot.setPadding(dp(14),dp(6),dp(14),dp(10));foot.setBackgroundColor(tint(fg,5));
         panel.addView(foot,lp(MATCH_PARENT,64,0));host=new FrameLayout(this);host.addView(panel,MATCH_PARENT,MATCH_PARENT);setContentView(host);
         resize();
         query.addTextChangedListener(new TextWatcher(){
@@ -218,11 +224,14 @@ public class Palette extends Activity {
         }
         if(availableHeight>0) h=Math.min(h,Math.round(availableHeight/getResources().getDisplayMetrics().density));
         windowWidth=dp(w);
-        int width=Math.min(606,w-(w<460?16:44));
-        narrow=width<480;
+        int width=Math.min(606,w-(w<460?20:44));
+        narrow=width<510||c.fontScale>1.18f;
         int height=Math.max(210,Math.min(agenda.home()?716:574,h-56));
         if(h<340)height=Math.max(200,h-20);
         roomForTitle=h>=340;
+        panel.getChildAt(0).getLayoutParams().height=dp(h<340?58:70);
+        foot.getLayoutParams().height=dp(h<340?52:64);
+        foot.setPadding(dp(width<390?10:14),dp(h<340?2:6),dp(width<390?10:14),dp(h<340?2:10));
         tabs.setVisibility(h<280?View.GONE:View.VISIBLE);
         panelWidth=dp(Math.max(210,width));maxHeight=height;
         WindowManager.LayoutParams attr=getWindow().getAttributes();
@@ -232,36 +241,42 @@ public class Palette extends Activity {
         getWindow().setAttributes(attr);
         query.setTextSize(narrow?17:20);
         foot.removeAllViews();
-        TextView name=label(narrow?"F1  Keys":"F1  Keys    ·    ↑ ↓  Move",13,muted,true);
-        click(name,"Keyboard shortcuts",this::help);foot.addView(name,lp(0,48,1));
-        if(!narrow){
-            TextView chatKey=label("Chat   Ctrl J",13,accent,true);
-            click(chatKey,"Open chat  •  Ctrl+J",()->chat.open("",false));
-            foot.addView(chatKey,lp(WRAP_CONTENT,48,0));gap(foot,18);
+        boolean tiny=width<340||c.fontScale>1.3f;
+        LinearLayout help=Ui.shortcut(this,narrow?"":"Keys","F1");
+        click(help,"Keyboard shortcuts",this::help);foot.addView(help,lp(WRAP_CONTENT,44,0));
+        if(!narrow&&width>=560){
+            gap(foot,12);foot.addView(label("↑ ↓  Move",12,muted,false));
         }
-        TextView a=label(narrow?"Actions":"Actions   Ctrl K",13,muted,true);click(a,"Actions",this::actions);
-        foot.addView(a,lp(WRAP_CONTENT,48,0));gap(foot,14);
-        LinearLayout go=bar(false);go.setPadding(dp(13),0,dp(10),0);go.setBackground(bg(accent,11,0));
-        runLabel=label("Open",14,dark?0xff211934:Color.WHITE,true);runLabel.setMaxWidth(dp(narrow?82:124));go.addView(runLabel);gap(go,8);
+        foot.addView(new View(this),lp(0,1,1));
+        if(!tiny){
+            LinearLayout chatKey=Ui.shortcut(this,"Chat",narrow?"":"Ctrl J");
+            click(chatKey,"Open chat  •  Ctrl+J",()->chat.open("",false));
+            foot.addView(chatKey,lp(WRAP_CONTENT,44,0));gap(foot,narrow?10:13);
+        }
+        LinearLayout actions=Ui.shortcut(this,"Actions",narrow?"":"Ctrl K");click(actions,"Actions",this::actions);
+        foot.addView(actions,lp(WRAP_CONTENT,44,0));gap(foot,narrow?9:14);
+        LinearLayout go=runButton=bar(false);go.setPadding(dp(13),0,dp(10),0);go.setBackground(bg(accent,11,0));
+        runLabel=label("Open",14,dark?0xff211934:Color.WHITE,true);runLabel.setMaxWidth(dp(narrow?78:110));go.addView(runLabel);gap(go,8);
         go.addView(glyph(arrow,runLabel.getCurrentTextColor(),0),lp(17,17,0));click(go,"Run selected action",this::activate);
-        foot.addView(go,lp(WRAP_CONTENT,42,0));drawTabs();update();
+        foot.addView(go,lp(WRAP_CONTENT,44,0));drawTabs();update();
     }
     @Override public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);availableHeight=0;keyboardMode();panel.post(this::resize);redraw();}
     void drawTabs(){
         tabs.removeAllViews();
         for(int i=0;i<4;i++){
             int f=i;boolean on=i==filter;
-            TextView t=label(filters[i],14,on?accent:muted,true);t.setGravity(Gravity.CENTER);
+            TextView t=label(filters[i],14,on?accent:muted,true);t.setGravity(Gravity.CENTER);t.setSelected(on);
+            t.setAutoSizeTextTypeUniformWithConfiguration(11,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
             t.setBackground(bg(on?tint(accent,dark?38:27):0,17,on?tint(accent,70):0));
             click(t,filters[i]+"  •  Ctrl+"+(i+1),()->choose(f));
-            tabs.addView(t,lp(narrow?0:i==0?56:70,34,narrow?1:0));gap(tabs,4);
+            tabs.addView(t,lp(narrow?0:i==0?56:70,38,narrow?1:0));gap(tabs,4);
         }
         if(!narrow) {
             TextView t=label("Calendar    Ctrl G",13,accent,true);t.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
             click(t,"Open calendar",agenda::open);
             tabs.addView(t,lp(0,44,1));gap(tabs,7);
         }else{
-            ImageView cal=glyph(calendar,accent,10);click(cal,"Calendar",agenda::open);tabs.addView(cal,lp(40,42,0));
+            ImageView cal=glyph(calendar,accent,10);click(cal,"Calendar",agenda::open);tabs.addView(cal,lp(42,44,0));
         }
         query.setHint(new String[]{narrow?"Search or calculate…":"Search apps, files, events and more…","Search apps…","Search by filename…","Find a tool…"}[filter]);
     }
@@ -419,7 +434,13 @@ public class Palette extends Activity {
         if(r.entry!=null&&r.entry.task){organizer.toggle(r.entry);return;}
         r.run.run();
     }
-    void footer(){runLabel.setText(home.active()?home.action():rows.isEmpty()?"—":rows.get(focus).action);}
+    void footer(){
+        if(focus<0||focus>=rows.size())focus=0;
+        boolean waiting=!home.active()&&(rows.isEmpty()||"Wait".equals(rows.get(focus).action));
+        String label=home.active()?home.action():waiting?"Searching…":rows.get(focus).action;
+        runLabel.setText(label);runButton.setContentDescription(label+" · Enter");
+        runButton.setEnabled(!waiting);runButton.setAlpha(waiting?.55f:1f);
+    }
     final class Results extends BaseAdapter {
         public int getCount(){return rows.size();}
         public Row getItem(int i){return rows.get(i);}
@@ -436,7 +457,11 @@ public class Palette extends Activity {
             }else{
                 icon=glyph(r.icon,c,8);icon.setBackground(bg(tint(c,dark?33:26),11,0));
             }
-            if(r.entry!=null&&r.entry.task){
+            if("Wait".equals(r.action)){
+                ProgressBar p=new ProgressBar(Palette.this);Ui.loading(Palette.this,p);
+                p.setPadding(dp(7),dp(7),dp(7),dp(7));
+                line.addView(p,lp(37,37,0));gap(line,13);
+            }else if(r.entry!=null&&r.entry.task){
                 CheckBox mark=new CheckBox(Palette.this);mark.setChecked(r.entry.done);mark.setFocusable(false);
                 mark.setButtonTintList(android.content.res.ColorStateList.valueOf(color(1)));
                 mark.setContentDescription((r.entry.done?"Reopen ":"Complete ")+r.name);
@@ -445,18 +470,35 @@ public class Palette extends Activity {
             }else{line.addView(icon,lp(37,37,0));gap(line,13);}
             LinearLayout text=bar(true);
             TextView top=label(r.name,r.hero?(narrow?19:24):16,r.hero?c:fg,true);
+            if(r.hero||r.entry!=null||r.doc!=null){top.setSingleLine(false);top.setMaxLines(2);}
+            if(!r.hero&&!raw().isEmpty()){
+                String term=raw().trim();
+                if(r.doc!=null||r.entry!=null||r.info!=null){
+                    String command=Command.key(term);
+                    if(Command.names.containsKey(command)&&!Command.tail(term).isEmpty())term=Command.tail(term).trim();
+                }
+                if(term.length()>1&&term.length()<=80)for(int j=0;j<=r.name.length()-term.length();j++){
+                    if(!r.name.regionMatches(true,j,term,0,term.length()))continue;
+                    SpannableString match=new SpannableString(r.name);
+                    match.setSpan(new android.text.style.ForegroundColorSpan(color(1)),j,j+term.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    top.setText(match);break;
+                }
+            }
             if(r.entry!=null&&r.entry.done){top.setPaintFlags(top.getPaintFlags()|Paint.STRIKE_THRU_TEXT_FLAG);top.setTextColor(muted);}
             text.addView(top,lp(MATCH_PARENT,WRAP_CONTENT,0));
             if(!r.sub.isEmpty()){
-                gap(text,3);text.addView(label(r.sub,12.5f,muted,false),lp(MATCH_PARENT,WRAP_CONTENT,0));
+                gap(text,3);TextView subtitle=label(r.sub,12.5f,muted,false);
+                if(r.doc!=null)subtitle.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+                else if(narrow&&!prefs.getBoolean("dense",false)){subtitle.setSingleLine(false);subtitle.setMaxLines(2);}
+                text.addView(subtitle);
             }
             line.addView(text,lp(0,WRAP_CONTENT,1));gap(line,6);
             String alias=prefs.getString("alias:"+r.id,"");
-            if(!alias.isEmpty()){
+            if(!alias.isEmpty()&&!narrow){
                 TextView badge=label("  "+alias+"  ",12,accent,true);
                 badge.setBackground(bg(tint(accent,30),7,0));line.addView(badge,lp(WRAP_CONTENT,24,0));gap(line,7);
             }
-            if(r.doc!=null){
+            if(r.doc!=null&&(!narrow||panelWidth>=dp(320))){
                 TextView preview=label("Preview",12,accent,true);preview.setGravity(Gravity.CENTER);
                 preview.setBackground(bg(tint(accent,27),10,0));click(preview,"Preview "+r.name,()->Preview.show(Palette.this,r.doc));preview.setFocusable(false);
                 line.addView(preview,lp(69,42,0));gap(line,7);
@@ -466,8 +508,15 @@ public class Palette extends Activity {
                 pencil.setBackground(bg(tint(accent,27),10,0));click(pencil,"Edit task",r.run);pencil.setFocusable(false);
                 line.addView(pencil,lp(91,42,0));
             }else if(pinned.contains(r.id))line.addView(glyph(pin,accent,3),lp(22,22,0));
-            else if(on)line.addView(glyph(arrow,accent,3),lp(25,25,0));
+            else if(on&&!"Wait".equals(r.action))line.addView(glyph(arrow,accent,3),lp(25,25,0));
             else if(!narrow){TextView action=label(r.action,12,muted,false);line.addView(action);gap(line,6);}
+            line.setSelected(on);
+            if(i==homeTasks&&!afterTasks.isEmpty()){
+                LinearLayout section=bar(true);
+                TextView h=label(afterTasks.toUpperCase(Locale.ROOT),11.5f,muted,true);
+                h.setAccessibilityHeading(true);h.setLetterSpacing(.09f);h.setPadding(dp(7),0,0,0);
+                section.addView(h,lp(MATCH_PARENT,36,0));section.addView(line);return section;
+            }
             return line;
         }
     }
@@ -796,7 +845,11 @@ public class Palette extends Activity {
         getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Aster",s));
         if(Build.VERSION.SDK_INT<33)toast("Copied");finish();
     }
-    void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
+    Toast feedback;
+    void toast(String s){
+        if(feedback!=null)feedback.cancel();
+        feedback=Toast.makeText(this,s,Toast.LENGTH_SHORT);feedback.show();
+    }
     void tool(String name,String hint,int icon,int hue,String prefix) {
         boolean clip=prefix.equals("clean ")||prefix.equals("tr ");
         Row command=new Row(name,hint,clip?"Read":"Use",icon,hue,()->{
@@ -990,9 +1043,15 @@ public class Palette extends Activity {
         int scope=direct?(cmd.equals("app")?1:2):filter;
         final String s=direct?tail:input.trim(),q=s.toLowerCase(Locale.ROOT);
         boolean minimal=scope==0&&q.isEmpty()&&prefs.getBoolean("minimalHome",false);
+        homeTasks=0;afterTasks="";
         String header="Quick actions";
         boolean active=!direct&&main&&!s.isEmpty()&&(controls.command(cmd,tail)||tools(input));
-        if(active)header=q.matches("(?s)clip(board)?( .*|$)")?"Clipboard":"Result";
+        if(active){
+            if(q.matches("(?s)clip(board)?( .*|$)"))header="Clipboard";
+            else if(cmd.equals("tasks")||cmd.equals("notes"))header=cmd;
+            else if(cmd.equals("agenda"))header="Agenda";
+            else header=rows.size()==1?"Result":"Results";
+        }
         else {
             ArrayList<Row> hits=new ArrayList<>();
             if(scope==0||scope==3){
@@ -1013,8 +1072,10 @@ public class Palette extends Activity {
             }
             hits.sort(Comparator.comparingInt((Row r)->r.rank).thenComparingInt(r->pinned.contains(r.id)?0:1));
             int upcoming=scope==0&&q.isEmpty()?organizer.home():0;
+            homeTasks=upcoming>0?rows.size():0;
+            if(homeTasks>0&&!hits.isEmpty())afterTasks=minimal?"Pinned":"Quick actions";
             rows.addAll(hits);
-            if(upcoming>0)header=upcoming+" open task"+(upcoming==1?"":"s")+"   ·   Enter to complete";
+            if(upcoming>0)header=(upcoming>homeTasks?homeTasks+" of ":"")+upcoming+" open task"+(upcoming==1?"":"s")+(narrow?"":"   ·   Enter to complete");
             else if(!q.isEmpty())header="Matches";
             else if(scope==0 && !hits.isEmpty()&&pinned.contains(hits.get(0).id)) header=minimal?"Pinned":"Pinned first";
             else if(scope!=0)header=filters[scope];
@@ -1037,6 +1098,7 @@ public class Palette extends Activity {
             }
             if(!minimal&&rows.isEmpty())rows.add(new Row("No matches","Clear to see everything","Clear",search,2,()->set("")));
         }
+        focus=Math.max(0,Math.min(focus,rows.size()-1));
         String anchor=home.current()==null?null:(String)home.current().getTag();
         home.reset();
         agenda.render(horizon);
@@ -1050,9 +1112,7 @@ public class Palette extends Activity {
         foot.setVisibility(empty?View.GONE:View.VISIBLE);
         footerRule.setVisibility(foot.getVisibility());
         title.setText(header.toUpperCase(Locale.ROOT));
-        int height=240;
-        for(int i=0;i<Math.min(rows.size(),8);i++)height+=rows.get(i).hero?83:prefs.getBoolean("dense",false)?49:58;
-        int target=minimal?minimalHeight():dp(Math.min(maxHeight,height));
+        int target;
         // Reserve room for results on small windows. Prefer a compact forecast
         // over a clipped card or a selected task hidden below the fold.
         if(horizon.getVisibility()==View.VISIBLE||sky.getVisibility()==View.VISIBLE){
@@ -1063,15 +1123,14 @@ public class Palette extends Activity {
                 if(cardsHeight()+need>room)sky.setVisibility(View.GONE);
             }
             if(cardsHeight()+need>room)horizon.setVisibility(View.GONE);
-            target=minimal?minimalHeight():Math.min(dp(maxHeight),dp(height)+cardsHeight());
         }
+        target=rows.size()>12?dp(maxHeight):contentHeight();
         WindowManager.LayoutParams params=getWindow().getAttributes();
         if(inline!=null)target=dp(maxHeight);
         if(preview!=null)preview.fit(params);
         else if(params.height!=target||params.width!=panelWidth||params.x!=0){
             params.width=panelWidth;params.height=target;params.x=0;getWindow().setAttributes(params);
         }
-        focus=Math.max(0,Math.min(focus,rows.size()-1));
         home.bind(anchor);
         footer();adapter.notifyDataSetChanged();
     }
@@ -1086,7 +1145,7 @@ public class Palette extends Activity {
         }
         return h;
     }
-    int minimalHeight(){
+    int contentHeight(){
         int width=View.MeasureSpec.makeMeasureSpec(panelWidth,View.MeasureSpec.EXACTLY);
         int free=View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED);
         int height=0;
@@ -1104,7 +1163,10 @@ public class Palette extends Activity {
             for(int i=0;i<rows.size()&&height<dp(maxHeight);i++){
                 View row=adapter.getView(i,null,list);
                 row.measure(rowWidth,free);
-                height+=row.getMeasuredHeight();
+                int next=height+row.getMeasuredHeight();
+                // Avoid ending a short list on half a row. A scrollbar signals more.
+                if(next>dp(maxHeight)&&i>0&&height>dp(maxHeight-56))break;
+                height=next;
             }
         }
         return Math.min(dp(maxHeight),height);
@@ -1162,9 +1224,9 @@ public class Palette extends Activity {
         dialog(question).setNegativeButton("Cancel",null).setPositiveButton("Confirm",(d,i)->r.run()).show();
     }
     void show(String name,String s){
-        ScrollView scroll=new ScrollView(this);
+        ScrollView scroll=new ScrollView(this);Ui.scroll(this,scroll);
         TextView t=label(s,16,fg,false);t.setSingleLine(false);t.setEllipsize(null);t.setMaxLines(Integer.MAX_VALUE);
-        t.setTextIsSelectable(true);t.setPadding(dp(24),dp(16),dp(24),dp(16));scroll.addView(t);
+        t.setTextIsSelectable(true);t.setPadding(dp(20),dp(5),dp(20),dp(18));scroll.addView(t);
         dialog(name).setView(scroll).setPositiveButton("Copy",(d,i)->copy(s)).setNegativeButton("Close",null).show();
     }
     void alias(Row r){
@@ -1185,14 +1247,15 @@ public class Palette extends Activity {
     }
     void help(){new ShortcutGuide(this).show();}
     LinearLayout form(String tip){
-        LinearLayout l=bar(true);l.setPadding(dp(22),dp(12),dp(22),dp(18));
+        LinearLayout l=bar(true);l.setPadding(dp(19),dp(5),dp(19),dp(17));
+        if(tip.isEmpty())return l;
         TextView t=label(tip,14,muted,false);t.setSingleLine(false);t.setLineSpacing(dp(2),1);l.addView(t);gap(l,12);return l;
     }
     EditText field(LinearLayout l,String hint,String value,boolean password){
         EditText v=new EditText(this);
-        v.setTextColor(fg);v.setHintTextColor(muted);v.setHint(hint);v.setSingleLine(true);v.setTextSize(15);
+        Ui.cursor(this,v);v.setContentDescription(hint);v.setTextColor(fg);v.setHintTextColor(muted);v.setHint(hint);v.setSingleLine(true);v.setTextSize(15);
         v.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS|(password?InputType.TYPE_TEXT_VARIATION_PASSWORD:InputType.TYPE_TEXT_VARIATION_NORMAL));
-        v.setText(value);v.setBackground(bg(tint(fg,12),10,edge));v.setPadding(dp(10),dp(9),dp(10),dp(9));
+        v.setText(value);v.setBackground(bg(tint(fg,12),12,edge));v.setPadding(dp(13),dp(10),dp(13),dp(10));
         Keys.ring(this,v);v.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         l.addView(v,lp(MATCH_PARENT,50,0));gap(l,9);return v;
     }

@@ -20,17 +20,17 @@ final class Panels {
         LinearLayout header=a.bar(false);
         header.setPadding(a.dp(19),a.dp(17),a.dp(19),a.dp(12));
         String key=title.toLowerCase(Locale.ROOT);
-        int icon=key.contains("forecast")||key.contains("wind")||key.contains("weather")?weather:
+        int icon=key.contains("welcome")?aster:key.contains("forecast")||key.contains("wind")||key.contains("weather")?weather:
             key.contains("remind")||key.contains("time")||key.contains("date")?clock:
             key.contains("calendar")||key.contains("event")?calendar:
             key.contains("keyboard")||key.contains("shortcut")||key.contains("action")?bolt:
             key.contains("task")||key.contains("note")?text:
             key.contains("ai ")||key.contains("chat")||key.contains("model")?ai:sliders;
         int hue=icon==weather?5:icon==clock?4:icon==calendar?2:icon==text?1:0;
-        ImageView mark=a.glyph(icon,a.color(hue),7);mark.setBackground(a.bg(a.tint(a.color(hue),30),11,0));
+        ImageView mark=a.glyph(icon,icon==aster?0:a.color(hue),icon==aster?0:7);mark.setBackground(a.bg(a.tint(a.color(hue),30),11,0));
         header.addView(mark,a.lp(34,34,0));a.gap(header,11);
         TextView heading=a.label(title,19,a.fg,true);
-        heading.setId(headingId);heading.setAccessibilityHeading(true);heading.setSingleLine(false);
+        heading.setId(headingId);heading.setAccessibilityHeading(true);heading.setSingleLine(false);heading.setMaxLines(3);heading.setAccessibilityPaneTitle(title);
         header.addView(heading,a.lp(0,WRAP_CONTENT,1));
         return new AlertDialog.Builder(a,style){
             @Override public AlertDialog create(){
@@ -38,7 +38,9 @@ final class Panels {
                 Keys.bind(dialog,null);
                 Window w=dialog.getWindow();
                 w.setDimAmount(.46f);
-                w.setBackgroundDrawable(a.bg(a.base,22,a.edge));
+                GradientDrawable surface=a.bg(a.base,22,a.edge);
+                surface.setColors(new int[]{a.shade,a.base,a.base,a.base});
+                w.setBackgroundDrawable(surface);
                 w.setLayout(Math.min(a.panelWidth,a.dp(496)),WRAP_CONTENT);
                 dialog.setOnShowListener(x->decorate(a,dialog));
                 return dialog;
@@ -46,6 +48,9 @@ final class Panels {
         }.setTitle(title).setCustomTitle(header);
     }
     static void decorate(Palette a,AlertDialog d){
+        d.getWindow().getDecorView().setClipToOutline(true);
+        ScrollView viewport=Keys.scroll(d.getWindow().getDecorView());
+        if(viewport!=null)Ui.scroll(a,viewport);
         TextView message=d.findViewById(android.R.id.message);
         if(message!=null){
             message.setTextColor(a.fg);message.setTextSize(15);
@@ -63,7 +68,8 @@ final class Panels {
         ListView list=d.getListView();
         if(list==null)return;
         list.setSelector(new ColorDrawable(0));list.setDivider(new ColorDrawable(0));list.setDividerHeight(a.dp(5));
-        list.setPadding(a.dp(15),a.dp(3),a.dp(15),a.dp(16));
+        list.setPadding(a.dp(16),a.dp(4),a.dp(16),a.dp(12));list.setClipToPadding(true);
+        list.setVerticalFadingEdgeEnabled(true);list.setFadingEdgeLength(a.dp(9));
         list.setOnScrollListener(new AbsListView.OnScrollListener(){
             public void onScrollStateChanged(AbsListView v,int state){}
             public void onScroll(AbsListView v,int first,int count,int size){styleRows(a,list);}

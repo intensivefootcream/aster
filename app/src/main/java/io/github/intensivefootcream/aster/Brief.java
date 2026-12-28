@@ -81,7 +81,10 @@ final class Brief {
         return text.toString().trim();
     }
     void review(){
-        LinearLayout l=a.form(current());
+        LinearLayout l=a.form("");
+        TextView summary=a.label(current(),16,a.fg,true);
+        summary.setSingleLine(false);summary.setEllipsize(null);summary.setLineSpacing(a.dp(3),1f);
+        l.addView(summary);a.gap(l,8);
         TextView source=a.label(generated()?"AI summary · saved for today":"On-device summary",13,a.accent,true);l.addView(source);
         a.gap(l,10);
         AlertDialog d=a.organizer.card("Daily brief",l);
@@ -95,6 +98,8 @@ final class Brief {
             CheckBox tasks=check(l,"Open task titles and due dates",true);
             List<Item> notes=new ArrayList<>();
             TextView sample=a.label("",13,a.fg,false);sample.setSingleLine(false);sample.setTextIsSelectable(true);
+            sample.setBackground(a.bg(a.tint(a.color(1),15),14,a.tint(a.color(1),50)));
+            sample.setPadding(a.dp(12),a.dp(12),a.dp(12),a.dp(12));sample.setLineSpacing(a.dp(3),1);
             Runnable update=()->sample.setText(context(events.isChecked(),tasks.isChecked(),notes));
             events.setOnCheckedChangeListener((b,v)->update.run());tasks.setOnCheckedChangeListener((b,v)->update.run());
             LinearLayout pick=a.bar(false);
@@ -102,7 +107,7 @@ final class Brief {
                 if(!notes.contains(i)&&notes.size()<3)notes.add(i);else a.toast("Choose up to three different notes");update.run();
             })),a.lp(0,45,1));a.gap(pick,8);
             pick.addView(a.organizer.button("Clear notes",false,()->{notes.clear();update.run();}),a.lp(0,45,1));
-            l.addView(pick);a.gap(l,9);update.run();l.addView(sample);a.gap(l,12);
+            l.addView(pick);a.gap(l,9);update.run();Ui.caption(a,l,"Text to send");l.addView(sample);a.gap(l,12);
             l.addView(a.organizer.button("Generate with "+Providers.label(a),true,()->{
                 String signature=stamp();String body=sample.getText().toString();
                 if(!body.equals(context(events.isChecked(),tasks.isChecked(),notes))){update.run();a.toast("Details refreshed · Review and generate again");return;}
@@ -124,7 +129,7 @@ final class Brief {
         a.gap(l,6);l.addView(a.organizer.button("Done",false,d::dismiss),a.lp(MATCH_PARENT,44,0));
     }
     CheckBox check(LinearLayout l,String text,boolean on){
-        CheckBox b=new CheckBox(a);b.setText(text);b.setTextColor(a.fg);b.setChecked(on);l.addView(b,a.lp(MATCH_PARENT,46,0));return b;
+        CheckBox b=new CheckBox(a);Ui.check(a,b);b.setText(text);b.setTextColor(a.fg);b.setChecked(on);b.setMinHeight(a.dp(46));l.addView(b,a.lp(MATCH_PARENT,WRAP_CONTENT,0));return b;
     }
     static JSONObject object(String reply)throws Exception{
         int start=reply.indexOf('{'),end=reply.lastIndexOf('}');

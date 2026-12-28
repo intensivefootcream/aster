@@ -189,7 +189,7 @@ final class Weather {
                 String url=provider==0?"https://api.met.no/weatherapi/locationforecast/2.0/complete?lat="+xy[0]+"&lon="+xy[1]:
                     "https://api.open-meteo.com/v1/forecast?latitude="+xy[0]+"&longitude="+xy[1]+"&forecast_days=3&timeformat=unixtime&wind_speed_unit=kmh&hourly=temperature_2m,apparent_temperature,wind_speed_10m,wind_gusts_10m,precipitation,precipitation_probability,weather_code";
                 HttpURLConnection con=(HttpURLConnection)new URL(url).openConnection();
-                con.setRequestProperty("User-Agent","AsterAndroid/1.12 https://github.com/intensivefootcream/aster");
+                con.setRequestProperty("User-Agent","AsterAndroid/1.13 https://github.com/intensivefootcream/aster");
                 con.setConnectTimeout(9000);con.setReadTimeout(12000);con.setInstanceFollowRedirects(false);
                 try{
                     if(con.getResponseCode()!=200)throw new java.io.IOException();
@@ -276,9 +276,11 @@ final class Weather {
         if(!h.feelsLike().isEmpty())temp.addView(a.label(h.feelsLike(),12,a.muted,true));
         row.addView(temp);a.gap(row,12);
         LinearLayout info=a.bar(true);
-        info.addView(a.label(location()+(h.sky.isEmpty()?"":"  ·  "+h.sky),14,a.fg,true));
+        TextView name=a.label(location()+(h.sky.isEmpty()?"":"  ·  "+h.sky),14,a.fg,true);
+        name.setSingleLine(false);name.setMaxLines(2);info.addView(name);
         if(sun!=null){a.gap(info,2);info.addView(sunTimes(f,sun));}
-        a.gap(info,2);info.addView(a.label(origin(f),11.5f,a.muted,false));
+        a.gap(info,2);TextView credit=a.label(origin(f),11.5f,a.muted,false);
+        credit.setSingleLine(false);credit.setMaxLines(2);info.addView(credit);
         row.addView(info,a.lp(0,WRAP_CONTENT,1));
         if(!full){
             a.gap(row,10);
@@ -319,7 +321,7 @@ final class Weather {
         LinearLayout plots=a.bar(true);
         plots.setBackground(a.bg(a.tint(a.color(2),14),16,a.edge));
         LinearLayout head=a.bar(false);head.setPadding(a.dp(12),a.dp(12),a.dp(12),a.dp(3));
-        TextView reading=wrap("",14,a.fg);
+        TextView reading=wrap("",14,a.fg);reading.setMaxLines(2);
         reading.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         head.addView(reading,a.lp(0,WRAP_CONTENT,1));
         head.addView(a.label("12 hours    ←  →",12,a.accent,true));
@@ -327,11 +329,10 @@ final class Weather {
         Outlook chart=new Outlook(a,report,report.timeline(hours),reading);
         plots.addView(chart,a.lp(MATCH_PARENT,Math.round(262*chart.scale),0));
         l.addView(plots);a.gap(l,8);
-        l.addView(wrap("Dashed lines show feels like and gusts. Dots above bars mean at least a 50% chance of precipitation.",12,a.muted));
+        l.addView(wrap("Dashed lines show feels like and gusts. A dot means a precipitation chance of 50% or more.",12,a.muted));
         a.gap(l,12);
         a.gap(l,5);
-        l.addView(a.label("Rest of today",15,a.fg,true));a.gap(l,7);
-        l.addView(wrap(report.rain()+"   ·   "+report.bike(),13,a.muted));a.gap(l,10);
+        Ui.caption(a,l,"Hourly forecast   ·   Today");
         LinearLayout table=a.bar(true);
         table.setBackground(a.bg(a.tint(a.fg,9),14,a.edge));
         table.setPadding(a.dp(10),a.dp(6),a.dp(10),a.dp(6));
@@ -341,7 +342,7 @@ final class Weather {
         l.addView(wrap("Times follow your device. Temperatures in °C, precipitation in mm and wind / gusts in km/h. Cycling limit "+limit()+
             " km/h or gusts of "+(limit()*1.5)+" km/h. "+(source()==0?"Feels like is estimated in shade from humidity and wind. ":"")+
             "Sun times are estimates for a flat horizon. Forecast from "+credit()+" · CC BY 4.0.",12,a.muted));
-        ScrollView scroll=new ScrollView(a);scroll.addView(l);
+        ScrollView scroll=new ScrollView(a);Ui.scroll(a,scroll);scroll.addView(l);
         AlertDialog d=a.dialog("Today’s forecast").setView(scroll)
             .setNegativeButton("Settings",(x,i)->a.settings(10)).setPositiveButton("Done",null).show();
         int safeHeight=a.getResources().getConfiguration().screenHeightDp-94;
@@ -381,16 +382,28 @@ final class Weather {
         }
         if(h==null){
             LinearLayout row=a.bar(false);
-            row.addView(a.glyph(weather,a.color(5),4),a.lp(34,34,0));a.gap(row,10);
+            if(busy){
+                ProgressBar progress=new ProgressBar(a);Ui.loading(a,progress);
+                progress.setPadding(a.dp(5),a.dp(5),a.dp(5),a.dp(5));
+                row.addView(progress,a.lp(34,34,0));
+            }else row.addView(a.glyph(weather,a.color(5),4),a.lp(34,34,0));
+            a.gap(row,10);
             label=status.isEmpty()?"Set up local weather":status;
-            lines.addView(a.label(label,14,a.fg,true));
-            lines.addView(a.label("Today’s rain and wind for cycling",12,a.muted,false));
+            TextView notice=a.label(label,14,a.fg,true);notice.setSingleLine(false);notice.setMaxLines(2);
+            lines.addView(notice);a.gap(lines,3);
+            String prompt=busy?"Checking the forecast…":status.isEmpty()?"Choose a city or use your location":"Open weather settings";
+            TextView detail=a.label(prompt,12,a.muted,false);detail.setSingleLine(false);lines.addView(detail);
             row.addView(lines,a.lp(0,WRAP_CONTENT,1));row.addView(a.glyph(sliders,a.color(5),3),a.lp(22,22,0));card.addView(row);
         }else{
             boolean small=a.panelWidth<a.dp(550)||a.getResources().getConfiguration().fontScale>1.1f;
             Sun sun=Sun.today(point,report);
             card.addView(current(report,sun,small));
-            if(small){a.gap(card,8);card.addView(outside(report,true));}
+            if(small&&!compact){a.gap(card,8);card.addView(outside(report,true));}
+            else if(small){
+                a.gap(card,5);
+                TextView wind=a.label("Wind   "+h.speed(),12,h.windy(report.limit)?a.color(4):a.color(1),true);
+                card.addView(wind);
+            }
             if(!compact&&a.maxHeight>=460){
                 a.gap(card,9);
                 LinearLayout strip=a.bar(false);

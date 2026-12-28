@@ -11,7 +11,7 @@ final class ShortcutGuide {
     final Palette a;
     final String[] pages={"Home","Plan","Files","Chat","Tools"};
     final String[][] items={
-        {"Move around","↑ ↓|Move through cards and results","← →|Calendar or new event from an event","Enter|Open, run or copy","Esc|Go back, clear search, then close",
+        {"Move around","↑ ↓|Move between cards and results","← →|From an event, focus the date or +","Enter|Open, run or copy","Esc|Go back, clear search, then close",
          "Search","Tab|Next category","Shift+Tab|Previous category","Ctrl+1–4|Jump to a category","Ctrl+L|Select the search text","Ctrl+K|Actions for a result","Ctrl+P|Pin or unpin","Ctrl+Shift+V|Clipboard",
          "Panels","F1|Keyboard shortcuts","F6|Cycle through Home controls","Tab|Next control in a panel","Space|Use a focused control","PgUp / PgDn|Scroll or jump through results","Ctrl+,|Settings","Ctrl+Tab|Next settings section","F6|Switch settings panes","← →|Switch settings panes on wide screens"},
         {"Tasks and notes","t Buy milk|Press Enter to save a short task","Enter|Complete or reopen a task","Ctrl+Z|Undo a local task toggle","Ctrl+Enter|Edit before saving, or edit a task","F2|Edit the selected task","Ctrl+T|Find tasks","Ctrl+N|Find notes","n Ideas|Start a note",
@@ -71,7 +71,7 @@ final class ShortcutGuide {
     View rule(){View v=new View(a);v.setBackgroundColor(a.edge);return v;}
     AlertDialog show(){
         LinearLayout shell=a.bar(true),rail=a.bar(false);
-        shell.setPadding(a.dp(16),a.dp(2),a.dp(16),0);
+        shell.setPadding(a.dp(16),a.dp(2),a.dp(16),a.dp(9));
         rail.setBackground(a.bg(a.tint(a.fg,10),14,0));rail.setPadding(a.dp(3),a.dp(3),a.dp(3),a.dp(3));
         for(int i=0;i<pages.length;i++){
             int n=i;TextView t=tabs[i]=a.label(pages[i],13,a.muted,true);t.setGravity(Gravity.CENTER);
@@ -79,7 +79,7 @@ final class ShortcutGuide {
             a.click(t,pages[i]+" shortcuts",()->render(n));rail.addView(t,a.lp(0,42,1));
         }
         shell.addView(rail);
-        scroll=new ScrollView(a);body=a.bar(true);scroll.addView(body);scroll.setFocusable(false);
+        scroll=new ScrollView(a);Ui.scroll(a,scroll);body=a.bar(true);body.setPadding(0,a.dp(2),a.dp(5),a.dp(12));scroll.addView(body);scroll.setFocusable(false);
         shell.addView(scroll,a.lp(MATCH_PARENT,WRAP_CONTENT,1));render(0);
         AlertDialog d=a.dialog("Keyboard shortcuts").setView(shell).setNegativeButton("Copy all",(x,i)->a.copy(copyText()))
             .setPositiveButton("Done",null).create();

@@ -1,14 +1,13 @@
-### Aster 1.12 · Arrow navigation and hourly weather
+### Aster 1.13 · A clearer workspace
 
-Install **Aster.apk** over your current copy. Your data and settings stay in place.
+Install **Aster.apk** over your current copy. No new permissions.
 
-- Use **↑ and ↓** to move between tasks, weather, the daily brief and events. From an event, use **←** for the calendar or **→** to add an event. Press **Enter** to open and **Esc** to return. F6 remains optional.
-- **F1** opens a grouped keyboard guide. Switch topics with **← and →**. Menus and editors follow your Aster theme.
-- See **Feels like**, sunrise and sunset on Home. A tiny cycling cat responds to the wind. Turn off weather animation in Settings for a still icon.
-- Open weather with **Ctrl+W** and use **← and →** or drag across the graphs. One hour is selected across temperature, rain, wind and gusts. Home and End go to the ends of the graph.
-
-Sun times are calculated on the device for a flat horizon. The forecast follows device time. An older cached forecast can lack feels-like data until its next refresh. No new permissions.
+- Home groups tasks and quick actions. Matching text stands out in search, and long file paths keep both ends visible.
+- Settings now fits more sections on a tablet and uses switches for on/off options. Keyboard hints and focus outlines follow the same style across Aster.
+- In task, note and calendar editors the action buttons stay in reach while you scroll.
+- Weather and agenda adapt to smaller windows. Chat, web results and file previews show when they are loading or need attention.
+- First launch, shortcut help and secondary dialogs use the same spacing and theme colours as the main window.
 
 **APK SHA-256**
 
-`c842dcb573459a5dde4cdea9ee97ef37e9b1ffc3052dda9eb4bb65327f3333f0`
+`81c861373d378ec5c0a5d6a65a54b6e9b6a9e2ff2e917d2397c9829814da1057`

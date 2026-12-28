@@ -34,6 +34,9 @@ final class Preferences extends Dialog {
             if(k==KeyEvent.KEYCODE_TAB&&Keys.command(e)){
                 go(sections[(position()+sections.length+(e.isShiftPressed()?-1:1))%sections.length]);return true;
             }
+            if(compact&&nav.hasFocus()&&e.hasNoModifiers()&&(k==KeyEvent.KEYCODE_DPAD_LEFT||k==KeyEvent.KEYCODE_DPAD_RIGHT)){
+                Keys.step(Keys.order(nav),current,k==KeyEvent.KEYCODE_DPAD_LEFT);return true;
+            }
             if(!compact&&e.hasNoModifiers()){
                 if(k==KeyEvent.KEYCODE_DPAD_LEFT&&body.hasFocus()){Keys.focus(nav.getChildAt(position()*2));return true;}
                 if(k==KeyEvent.KEYCODE_DPAD_RIGHT&&nav.hasFocus()){focusPage();return true;}
@@ -56,7 +59,7 @@ final class Preferences extends Dialog {
     final String[] pages={"Appearance","File search","Launch & keys","Currency","AI & Translate","Shortcuts","Updates","Discover","Permissions","Notes & tasks","Weather","Calendar"};
     final int[] icons={star,folder,bolt,money,ai,link,sliders,box,pin,text,weather,calendar};
     final int[] colours={0,2,4,1,3,5,0,1,2,2,5,0};
-    final String[] captions={"Preview a theme and apply it instantly.","Choose where Aster looks for filenames.","Choose how to open Aster on your device.","Use dated reference rates, even when offline.","Control where your text goes.","Customise your search bar without leaving Settings.","Choose how to receive new versions.","Try a command directly in the search bar.","Aster checks these settings again when you return from Android.","Local items are encrypted on this device. Choose what to share.","Show today’s rain and cycling wind when you open Aster.","See your next event and plan the rest of the day."};
+    final String[] captions={"Preview a theme and apply it instantly.","Choose where Aster looks for filenames.","Choose how to open Aster on your device.","Use dated reference rates, even when offline.","Control where your text goes.","Customise your search bar without leaving Settings.","Choose how to receive new versions.","Try a command directly in the search bar.","Aster checks these settings again when you return from Android.","Local items are encrypted on this device. Choose what to share.","Choose your location, forecast source and cycling preferences.","See your next event and plan the rest of the day."};
     Preferences(Palette a,int page){
         super(a,android.R.style.Theme_Material_Dialog_NoActionBar);
         this.a=a;this.p=a.prefs;this.page=page;
@@ -117,39 +120,44 @@ final class Preferences extends Dialog {
             w=Math.round(bounds.width()/density);h=Math.round(bounds.height()/density);
         }
         int width=Math.min(866,Math.max(260,w-(w<570?16:56))),height=Math.min(642,Math.max(236,h-64));
-        compact=width<690;
+        compact=width<690||height<435||a.getResources().getConfiguration().fontScale>1.3f;
+        boolean shortWindow=height<400;
+        int headerSize=shortWindow?52:64;
+        int rowHeight=compact?43:Math.max(41,Math.min(49,(height-headerSize-24)/pages.length-3));
         root=a.bar(true);root.setBackground(a.bg(a.base,23,a.edge));root.setClipToOutline(true);
         LinearLayout header=a.bar(false);pad(header,18,0);insert(header,a.glyph(aster,0,0),35,35);space(header,11);
         header.addView(title("Settings",20,a.fg),a.lp(0,50,1));
         if(!compact){header.addView(a.label("Aster  "+a.updates.current,13,a.muted,true));space(header,16);}
         TextView done=title("Done",14,a.accent);done.setGravity(Gravity.CENTER);done.setBackground(a.bg(a.tint(a.accent,30),12,a.tint(a.accent,60)));
-        select(done,"Done",this::dismiss);insert(header,done,76,42);insert(root,header,MATCH_PARENT,66);
+        select(done,"Done",this::dismiss);insert(header,done,76,42);insert(root,header,MATCH_PARENT,headerSize);
         View divider=new View(a);divider.setBackgroundColor(a.edge);root.addView(divider,MATCH_PARENT,1);
         LinearLayout main=a.bar(compact);root.addView(main,a.lp(MATCH_PARENT,0,1));
-        nav=a.bar(!compact);nav.setGravity(Gravity.TOP);pad(nav,compact?9:13,compact?6:15);
+        nav=a.bar(!compact);nav.setGravity(Gravity.TOP);pad(nav,compact?10:12,compact?5:12);
         for(int i=0;i<pages.length;i++){
             int pos=sections[i];boolean current=page==pos;
             LinearLayout row=a.bar(false);pad(row,12,0);
             if(current)row.setBackground(a.bg(a.selected,12,a.tint(a.accent,55)));
             insert(row,a.glyph(icons[pos],current?a.accent:a.muted,1),20,20);space(row,10);
-            row.addView(title(pages[pos],14,current?a.fg:a.muted),a.lp(compact?WRAP_CONTENT:0,44,compact?0:1));
-            if(!compact){TextView n=a.label(pos>=10?"":""+(pos==0?1:pos==8?2:pos==9?0:pos+2),11,a.muted,false);row.addView(n);}
-            select(row,pages[pos],()->go(pos));row.setSelected(current);insert(nav,row,compact?WRAP_CONTENT:MATCH_PARENT,47);space(nav,compact?3:5);
+            row.addView(title(pages[pos],14,current?a.fg:a.muted),a.lp(compact?WRAP_CONTENT:0,rowHeight,compact?0:1));
+            if(!compact&&current)insert(row,title("›",19,a.accent),12,32);
+            select(row,pages[pos],()->go(pos));row.setSelected(current);insert(nav,row,compact?WRAP_CONTENT:MATCH_PARENT,rowHeight);space(nav,3);
         }
         if(compact){
             strip=new HorizontalScrollView(a);strip.setHorizontalScrollBarEnabled(false);strip.addView(nav);
-            insert(main,strip,MATCH_PARENT,60);strip.post(()->{int item=page==8?1:page==11?2:page==10?3:page==9?4:page==0?0:page+4; if(item*2<nav.getChildCount())strip.scrollTo(Math.max(0,nav.getChildAt(item*2).getLeft()-d(22)),0);});
+            insert(main,strip,MATCH_PARENT,54);strip.post(()->{int item=position(); if(item*2<nav.getChildCount())strip.scrollTo(Math.max(0,nav.getChildAt(item*2).getLeft()-d(22)),0);});
         }else{
             LinearLayout rail=a.bar(true);rail.setBackgroundColor(a.tint(a.fg,5));
-            ScrollView left=new ScrollView(a);left.addView(nav);left.setVerticalScrollBarEnabled(false);rail.addView(left,a.lp(MATCH_PARENT,0,1));
-            if(height>540){TextView tip=a.label("Ctrl+Tab   ·   ← → panes",12,a.muted,false);pad(tip,23,0);insert(rail,tip,MATCH_PARENT,46);}
+            ScrollView left=new ScrollView(a);left.addView(nav);Ui.scroll(a,left);left.post(()->{View selected=nav.getChildAt(position()*2);if(selected!=null)left.scrollTo(0,Math.max(0,selected.getBottom()+d(12)-left.getHeight()));});rail.addView(left,a.lp(MATCH_PARENT,0,1));
             insert(main,rail,211,MATCH_PARENT);
             View line=new View(a);line.setBackgroundColor(a.edge);main.addView(line,1,MATCH_PARENT);
         }
-        scroll=new ScrollView(a);scroll.setFillViewport(false);body=a.bar(true);
-        body.setGravity(Gravity.TOP);pad(body,compact?17:28,compact?14:23);
+        scroll=new ScrollView(a);Ui.scroll(a,scroll);scroll.setFillViewport(false);body=a.bar(true);
+        body.setGravity(Gravity.TOP);pad(body,compact?14:24,compact?12:20);
         scroll.addView(body);main.addView(scroll,a.lp(compact?MATCH_PARENT:0,compact?0:MATCH_PARENT,1));
-        fill(body,title(pages[page],23,a.fg));space(body,5);fill(body,copyText(captions[page],14));space(body,17);
+        if(!shortWindow){
+            TextView heading=title(pages[page],compact?20:23,a.fg);heading.setAccessibilityHeading(true);
+            fill(body,heading);space(body,5);fill(body,copyText(captions[page],14));space(body,17);
+        }
         switch(page){
             case 0:themes();break;case 1:files();break;case 2:launch();break;case 3:currency();break;
             case 4:ai();break;case 5:shortcuts();break;case 6:updates();break;case 7:discover();break;case 8:permissions();break;case 9:organizer();break;case 10:forecast();break;case 11:calendarSettings();break;
@@ -158,20 +166,22 @@ final class Preferences extends Dialog {
         ScrollView target=scroll;target.post(()->target.scrollTo(0,offset));
     }
     void section(String text){
-        space(body,7);TextView t=title(text.toUpperCase(Locale.ROOT),11.5f,a.muted);t.setLetterSpacing(.10f);fill(body,t);space(body,9);
+        space(body,7);TextView t=title(text.toUpperCase(Locale.ROOT),11.5f,a.color(1));t.setAccessibilityHeading(true);t.setLetterSpacing(.09f);fill(body,t);space(body,9);
     }
     void note(String text){fill(body,copyText(text,13));space(body,12);}
     void item(int icon,int hue,String caption,String subtitle,String action,Runnable run){
         int ink=a.color(hue);
-        LinearLayout row=a.bar(false);pad(row,14,12);row.setMinimumHeight(d(64));
-        row.setBackground(a.bg(a.tint(a.fg,a.dark?10:7),14,a.edge));
+        LinearLayout row=a.bar(false);pad(row,compact?11:14,12);row.setMinimumHeight(d(62));
+        row.setBackground(a.bg(a.tint(a.fg,a.dark?11:6),15,a.tint(a.fg,a.dark?17:22)));
         ImageView symbol=a.glyph(icon,ink,8);symbol.setBackground(a.bg(a.tint(ink,29),11,0));
         if(!compact||a.getResources().getConfiguration().screenWidthDp>410){insert(row,symbol,35,35);space(row,12);}
         LinearLayout text=a.bar(true);TextView n=title(caption,15,a.fg);n.setSingleLine(false);n.setMaxLines(3);fill(text,n);
-        if(!subtitle.isEmpty()){space(text,4);fill(text,copyText(subtitle,12.5f));}
+        if(!subtitle.isEmpty()){space(text,4);fill(text,copyText(subtitle,13));}
         row.addView(text,a.lp(0,WRAP_CONTENT,1));space(row,8);
-        if(!action.isEmpty()){
-            TextView c=title(action,13,ink);c.setGravity(Gravity.CENTER);pad(c,10,5);c.setMaxWidth(d(compact?104:158));c.setSingleLine(false);c.setMaxLines(2);c.setMinHeight(d(34));c.setBackground(a.bg(a.tint(ink,24),10,0));
+        boolean toggle=run!=null&&(action.equals("On")||action.equals("Off")||action.equals("Show")||action.equals("Hide"));
+        if(toggle)Ui.switchRow(a,row,action.equals("On")||action.equals("Hide"));
+        else if(!action.isEmpty()){
+            TextView c=title(action,13,run==null?a.muted:a.accent);c.setGravity(Gravity.CENTER);pad(c,10,5);c.setMaxWidth(d(compact?104:158));c.setSingleLine(false);c.setMaxLines(2);c.setMinHeight(d(36));if(run!=null)c.setBackground(a.bg(a.tint(a.accent,24),11,0));
             insert(row,c,WRAP_CONTENT,WRAP_CONTENT);
         }
         if(run!=null)select(row,null,run);
@@ -191,27 +201,30 @@ final class Preferences extends Dialog {
     void themes(){
         String[] names={"System","Midnight","AMOLED","Light"};
         int mode=p.getInt("mode",1);
-        for(int i=0;i<4;i+=2){
+        int columns=compact?2:4;
+        for(int i=0;i<4;i+=columns){
             LinearLayout pair=a.bar(false);
-            for(int j=i;j<i+2;j++){
+            for(int j=i;j<i+columns;j++){
                 int m=j;boolean on=mode==j;
-                LinearLayout card=a.bar(true);pad(card,9,9);
+                LinearLayout card=a.bar(true);pad(card,7,8);
                 card.setBackground(a.bg(on?a.tint(a.accent,18):a.tint(a.fg,8),16,on?a.accent:a.edge));
-                card.addView(new Sample(j),a.lp(MATCH_PARENT,compact?81:95,0));space(card,7);
-                LinearLayout text=a.bar(false);pad(text,4,0);text.addView(title(names[j],compact?13:14,a.fg),a.lp(0,24,1));
+                card.addView(new Sample(j),a.lp(MATCH_PARENT,compact?62:58,0));space(card,7);
+                LinearLayout text=a.bar(false);pad(text,4,0);TextView name=title(names[j],13,a.fg);
+                name.setAutoSizeTextTypeUniformWithConfiguration(10,13,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+                text.addView(name,a.lp(0,24,1));
                 TextView check=title(on?"✓":"",13,a.dark?0xff201c32:Color.WHITE);check.setGravity(Gravity.CENTER);
                 check.setBackground(a.bg(on?a.accent:0,10,on?0:a.muted));insert(text,check,19,19);fill(card,text);
                 select(card,names[j],()->{if(!on)a.applyTheme(m);});card.setSelected(on);
-                pair.addView(card,a.lp(0,WRAP_CONTENT,1));if(j==i)space(pair,12);
+                pair.addView(card,a.lp(0,WRAP_CONTENT,1));if(j<i+columns-1)space(pair,9);
             }
             fill(body,pair);space(body,11);
         }
-        note(new String[]{"Follows the tablet’s system appearance.","Soft violet highlights on a charcoal background.","Pure black surfaces for OLED screens.","A bright surface with deep violet controls."}[mode]);
+        note(new String[]{"Follows your device’s system appearance.","Soft violet highlights on a charcoal background.","Pure black surfaces for OLED screens.","A bright surface with deep violet controls."}[mode]);
         boolean minimal=p.getBoolean("minimalHome",false);
-        item(search,1,"Minimal mode","Hide tool suggestions on Home. Keep your pins, tasks, calendar and weather. Type or open Tools to find any command.",minimal?"On":"Off",()->{
+        item(search,1,"Minimal mode","Keep your pins, tasks, calendar and weather. Find other commands in Tools.",minimal?"On":"Off",()->{
             p.edit().putBoolean("minimalHome",!minimal).apply();a.update();refresh();
         });
-        item(box,0,"Compact results","Show more matches with less space between rows.",p.getBoolean("dense",false)?"On":"Off",()->{
+        item(box,0,"Compact results","Reduce spacing between results.",p.getBoolean("dense",false)?"On":"Off",()->{
             p.edit().putBoolean("dense",!p.getBoolean("dense",false)).apply();a.update();refresh();
         });
     }
@@ -338,13 +351,13 @@ final class Preferences extends Dialog {
             item(plus,1,"New event","Choose a calendar, set a reminder or fill a draft with AI.","Create",()->{dismiss();g.create("");});
             item(clock,2,"Seven-day agenda","Ctrl+G or agenda · Type a title or place to search.","Open",()->{dismiss();g.open();});
             boolean home=p.getBoolean("agendaHome",true);
-            item(calendar,5,"Upcoming events on home","Hide event titles from the default screen when presenting.",home?"Hide":"Show",()->{
+            item(calendar,5,"Upcoming events on Home","Show the next events from your selected calendars.",home?"Hide":"Show",()->{
                 p.edit().putBoolean("agendaHome",!home).apply();if(home)g.brief.clear();a.resize();refresh();
             });
         }
         section("Daily brief");
         boolean show=p.getBoolean("briefShow",true);
-        item(ai,0,"Two sentences on home","Local by default. Check for overlaps, free time and due tasks. Hidden on short windows.",show?"Hide":"Show",()->{
+        item(ai,0,"Daily brief on Home","Local by default. Check for overlaps, free time and due tasks. Hidden on short windows.",show?"Hide":"Show",()->{
             p.edit().putBoolean("briefShow",!show).apply();if(show)g.brief.clear();g.refresh();});
         item(ai,3,"Personalise with AI","Select event titles, tasks and individual notes. Inspect the text before sending. The result is encrypted on this device.","Review",()->{dismiss();g.brief.review();});
         section("Privacy");
@@ -354,7 +367,7 @@ final class Preferences extends Dialog {
     }
     void forecast(){
         Weather w=a.weatherPanel;
-        item(weather,5,"Weather on home",w.visible()?"Tap the forecast for hourly details. Type wx from anywhere in search.":"Disabled. No weather requests.",w.visible()?"Hide":"Show",()->{
+        item(weather,5,"Weather on Home",w.visible()?"Open the full forecast with Ctrl+W. Turning this off clears your saved area.":"Disabled. No weather requests.",w.visible()?"Hide":"Show",()->{
             boolean show=!w.visible();p.edit().putBoolean("wxShow",show).apply();
             if(!show){w.reset();w.place=w.point="";p.edit().remove("wxFixed").remove("wxEnabled").apply();}else w.resume();
             w.refresh();
@@ -365,11 +378,11 @@ final class Preferences extends Dialog {
         });
         item(bolt,4,"Cycling wind limit",w.limit()+" km/h sustained or "+(w.limit()*1.5)+" km/h gusts when available.","Change",w::threshold);
         section("Location");
-        note("Your provider receives your IP address and coordinates rounded to two decimals. Aster checks location only while open. Hiding weather clears the saved area and forecast.");
+        note("While Aster is open, your provider receives your IP address and coordinates rounded to two decimals.");
         item(pin,1,"Current location",w.manual()?"Switch from a fixed city to approximate location.":!w.status.isEmpty()?w.status:w.allowed()&&p.getBoolean("wxEnabled",false)?"On · approximate location":"Allow approximate location while using Aster.","Use",w::useDevice);
         item(globe,0,"Fixed city",w.manual()?w.place:"Search by city or enter latitude, longitude. No location permission needed.","Choose",w::city);
         section("Forecast data");
-        note("Aster groups hourly forecasts into rain and wind windows. The cycling limit is a personal preference. Gust data varies by area. Times follow your device clock.");
+        note("Times use your device clock. Sunrise and sunset are calculated locally. Gusts depend on the provider.");
         item(link,2,w.credit(),"Hourly data adapted by Aster · CC BY 4.0","Source",()->a.open(w.source()==0?"https://www.met.no/en":"https://open-meteo.com/"));
         item(link,2,"CC BY 4.0","Creative Commons Attribution","Licence",()->a.open("https://creativecommons.org/licenses/by/4.0/"));
     }
@@ -383,7 +396,7 @@ final class Preferences extends Dialog {
         item(bolt,1,"Tasks","t title to capture  ·  tasks to search","Open",()->{dismiss();a.set("tasks ");});
         item(folder,4,"Import text file","Choose a UTF-8 text file, including an export from Samsung Notes.","Import",()->{dismiss();o.pickFile();});
         boolean home=p.getBoolean("homeTasks",true);
-        item(bolt,1,"Tasks on home","Show up to three open tasks, earliest reminders first.",home?"Hide":"Show",()->{p.edit().putBoolean("homeTasks",!home).apply();a.update();refresh();});
+        item(bolt,1,"Tasks on Home","Show up to three open tasks, earliest reminders first.",home?"Hide":"Show",()->{p.edit().putBoolean("homeTasks",!home).apply();a.update();refresh();});
         note("Enter toggles completion. Tap the title or press Ctrl+Enter to edit. Save with Ctrl+S or Ctrl+Enter. A due date alone does not send an alert. Choose Remind me on a local task.");
         alerts();
         section("Task accounts");

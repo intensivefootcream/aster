@@ -134,6 +134,9 @@ final class Outlook extends View {
             text(c,times[i],mid,a.dp(17*scale),11,i==selected?a.accent:a.muted,step*stride-2);
         }
         ink.setTextAlign(Paint.Align.LEFT);
+        for(int i=0;i<12;i++)if(slots[i]==null){
+            for(int r=0;r<3;r++)text(c,"×",x(i)-a.dp(3),top+height*(r+.5f),11,a.muted,step);
+        }
         for(int r=0;r<3;r++){
             float mid=top+(r+.5f)*height,floor=mid+height*.31f,h=height*.62f;
             int color=colors[r];

@@ -156,9 +156,23 @@ final class Agenda {
         new EventForm(this,seed);
     }
     void details(Slot e){
-        a.dialog(e.title).setMessage(e.info()+"\n"+(e.place.isEmpty()?"":e.source+"\n")+(e.busy?"Busy":"Free"))
-        .setPositiveButton("Done",null).setNegativeButton("Ask AI",(d,i)->attach(e))
-        .setNeutralButton("New task",(d,i)->a.organizer.edit(null,Book.Item.fresh(true,e.title))).show();
+        LinearLayout l=a.form("");
+        TextView heading=a.label(e.title,20,a.fg,true);heading.setSingleLine(false);
+        heading.setEllipsize(null);heading.setAccessibilityHeading(true);l.addView(heading);a.gap(l,14);
+        info(l,calendar,0,Day.DATE.format(e.first())+" "+e.first().getYear()+"   ·   "+e.range());
+        if(!e.place.isEmpty())info(l,pin,4,e.place);
+        info(l,clock,1,e.source+"   ·   "+(e.busy?"Busy":"Free"));
+        ScrollView scroll=new ScrollView(a);scroll.addView(l);
+        a.dialog("Calendar event").setView(scroll).setPositiveButton("Done",null)
+            .setNegativeButton("Ask AI",(d,i)->attach(e))
+            .setNeutralButton("New task",(d,i)->a.organizer.edit(null,Book.Item.fresh(true,e.title))).show();
+    }
+    void info(LinearLayout l,int icon,int hue,String value){
+        LinearLayout row=a.bar(false);
+        row.setPadding(0,a.dp(8),0,a.dp(8));
+        row.addView(a.glyph(icon,a.color(hue),2),a.lp(23,23,0));a.gap(row,10);
+        TextView text=a.label(value,15,a.fg,false);text.setSingleLine(false);text.setTextIsSelectable(true);
+        row.addView(text,a.lp(0,WRAP_CONTENT,1));l.addView(row);
     }
     void attach(Slot e){
         if(!a.chat.direct()){a.toast("Connect a direct AI provider first");return;}
@@ -241,22 +255,28 @@ final class Agenda {
                 int ink=e.color==0?a.color(2):e.color|0xff000000;
                 View marker=new View(a);marker.setBackground(a.bg(ink,3,0));row.addView(marker,a.lp(4,i==0?34:27,0));a.gap(row,9);
                 LinearLayout label=a.bar(true);
-                label.addView(a.label(e.title,i==0?16:14,a.fg,true));
+                TextView event=a.label(e.title,i==0?16:14,a.fg,true);
+                if(a.narrow){event.setSingleLine(false);event.setMaxLines(2);}
+                label.addView(event);
                 String sub=e.range().equals(badge)?e.place:e.range()+(e.place.isEmpty()?"":"   ·   "+e.place);
-                if(i==0&&!sub.isEmpty()){a.gap(label,3);label.addView(a.label(sub,12,a.muted,false));}
+                if(a.narrow){
+                    String when=today?e.range():badge+"   ·   "+e.range();
+                    a.gap(label,4);TextView time=a.label(when,12,a.color(1),true);
+                    time.setSingleLine(false);time.setMaxLines(2);label.addView(time);
+                }else if(i==0&&!sub.isEmpty()){a.gap(label,3);label.addView(a.label(sub,12,a.muted,false));}
                 row.addView(label,a.lp(0,WRAP_CONTENT,1));a.gap(row,5);
                 if(i>0)badge=today?e.range():badge+"  "+(e.all?"":Day.CLOCK.format(e.at(e.start)));
                 TextView chip=center("  "+badge+"  ",12,i==0?a.color(1):a.muted);
                 if(i==0)chip.setBackground(a.bg(a.tint(a.color(1),26),9,0));
-                row.addView(chip,a.lp(WRAP_CONTENT,26,0));
+                if(!a.narrow)row.addView(chip,a.lp(WRAP_CONTENT,26,0));
                 a.home.events.add(row);row.setTag("event:"+e.id+":"+e.start);
                 a.click(row,e.title+" · "+e.info(),()->details(e));
-                upcoming.addView(row,a.lp(MATCH_PARENT,i==0?46:40,0));
+                row.setMinimumHeight(a.dp(i==0?48:42));upcoming.addView(row,a.lp(MATCH_PARENT,WRAP_CONTENT,0));
             }
             lane.addView(upcoming,a.lp(0,WRAP_CONTENT,1));a.gap(lane,5);
             ImageView add=a.glyph(plus,a.accent,10);add.setBackground(a.bg(a.tint(a.accent,24),12,0));a.home.add=add;add.setTag("add");
             a.click(add,"Add event",()->create(""));
-            lane.addView(add,a.lp(40,42,0));card.addView(lane);
+            lane.addView(add,a.lp(44,44,0));card.addView(lane);
         }
         if(!shortView&&p.getBoolean("briefShow",true)&&brief.available()){
             if(calendarShown){a.gap(card,8);View line=new View(a);line.setBackgroundColor(a.edge);card.addView(line,MATCH_PARENT,1);}

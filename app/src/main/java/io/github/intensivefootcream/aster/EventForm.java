@@ -32,25 +32,30 @@ final class EventForm {
         this.cal=cal;a=cal.a;
         List<Source> choices=cal.editable();source=choices.get(0);
         for(Source s:choices)if(s.id==cal.p.getLong("calDefault",-1))source=s;
-        l=a.form(zone+"   ·   Ctrl+D date & time   ·   Ctrl+S save");
+        l=a.form("");
+        Ui.summary(a,l,zone.getId().replace('_',' '),"Ctrl+D schedule    ·    Ctrl+S save");
         String[] parts=seed.trim().split("\n",2);
-        title=a.field(l,"Event title or a sentence for AI",parts[0],false);
+        title=a.field(l,"Event title or a sentence for AI",parts[0],false);title.setTextSize(18);
         LinearLayout bar=a.bar(false);l.addView(bar);
         calendar=button("",this::chooseSource);bar.addView(calendar,a.lp(0,44,3));a.gap(bar,6);
         bar.addView(button("Fill with AI",this::ask),a.lp(0,44,2));a.gap(l,7);
-        date=button("",()->pickDate(false));l.addView(date,a.lp(MATCH_PARENT,43,0));a.gap(l,6);
+        Ui.caption(a,l,"Schedule");date=button("",()->pickDate(false));Ui.mark(a,date,R.drawable.calendar);l.addView(date,a.lp(MATCH_PARENT,43,0));a.gap(l,6);
         LinearLayout time=a.bar(false);l.addView(time);
         start=button("",()->pickTime(false));end=button("",this::finishTime);
         time.addView(start,a.lp(0,44,1));a.gap(time,6);time.addView(end,a.lp(0,44,1));
         all=cal.brief.check(l,"All day",false);all.setOnCheckedChangeListener((b,on)->render());
-        place=a.field(l,"Location (optional)","",false);
+        Ui.caption(a,l,"Details");place=a.field(l,"Location (optional)","",false);
         detail=a.field(l,"Agenda or description",parts.length>1?parts[1]:"",false);
         detail.setSingleLine(false);detail.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         detail.setGravity(Gravity.TOP|Gravity.START);detail.setLayoutParams(a.lp(MATCH_PARENT,75,0));
-        notify=button("",this::reminders);l.addView(notify,a.lp(MATCH_PARENT,42,0));
-        warning=a.label("",13,a.color(4),false);warning.setSingleLine(false);a.gap(l,6);l.addView(warning);
-        LinearLayout buttons=a.bar(false);a.gap(l,8);l.addView(buttons);
-        d=a.organizer.card("New event",l);
+        notify=button("",this::reminders);Ui.mark(a,notify,R.drawable.clock);l.addView(notify,a.lp(MATCH_PARENT,42,0));
+        warning=a.label("",13,a.color(4),false);warning.setSingleLine(false);warning.setMaxLines(4);
+        warning.setPadding(a.dp(12),a.dp(10),a.dp(12),a.dp(10));
+        warning.setBackground(a.bg(a.tint(a.color(4),18),12,a.tint(a.color(4),55)));
+        warning.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        a.gap(l,8);l.addView(warning);
+        LinearLayout buttons=a.bar(false);
+        d=a.organizer.sheet("New event",l,buttons);
         buttons.addView(button("Cancel",this::cancel),a.lp(0,47,1));a.gap(buttons,8);
         saveButton=a.organizer.button("Save event",true,this::save);buttons.addView(saveButton,a.lp(0,47,2));
         Keys.bind(d,(x,k,e)->{
@@ -122,6 +127,7 @@ final class EventForm {
         start.setText("Starts   "+Day.CLOCK.format(from));
         end.setText((to.toLocalDate().equals(from.toLocalDate())?"Ends":Day.DATE.format(to))+"   "+Day.CLOCK.format(to));
         ((View)start.getParent()).setVisibility(day?View.GONE:View.VISIBLE);
+        notify.setEnabled(source.alarm);notify.setAlpha(source.alarm?1f:.6f);
         notify.setText(!source.alarm?"Alerts unavailable":alert<0?"Add calendar reminder":alert==0?"Alert at start":alert==1440?"1 day before":"Alert "+alert+" min before");
         String conflict="";
         if(!day)for(Day.Slot s:cal.slots)if(Day.overlap(s,millis(false),millis(true))){conflict="Overlaps "+s.title+" · "+s.range();break;}

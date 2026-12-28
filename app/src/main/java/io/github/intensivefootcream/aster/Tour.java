@@ -32,6 +32,12 @@ final class Tour {
         dialog.setOnDismissListener(d->{if(a.tour==this)a.tour=null;});
         dialog.setOnCancelListener(d->seen());
         Keys.bind(dialog,(d,key,e)->{
+            if((key==KeyEvent.KEYCODE_DPAD_LEFT||key==KeyEvent.KEYCODE_DPAD_RIGHT)&&e.hasNoModifiers()){
+                if(Keys.first(e)){
+                    page=Math.max(0,Math.min(2,page+(key==KeyEvent.KEYCODE_DPAD_LEFT?-1:1)));draw();
+                }
+                return true;
+            }
             if(key==KeyEvent.KEYCODE_ESCAPE){if(e.getAction()==KeyEvent.ACTION_UP)finish();return true;}
             return false;
         });
@@ -58,7 +64,7 @@ final class Tour {
         }
         body.addView(steps);a.gap(body,15);
         String[] names={"Start typing","Plan your day","Make it yours"};
-        String[] tips={"Type in the search bar. Press Enter to run the highlighted result or tap it. Esc takes you back.",
+        String[] tips={"Use ↑ and ↓ to move between cards and results. Press Enter to open, Esc to go back and F1 for shortcuts.",
             "Connect calendars and weather when you want them. You can already save a task or note on this device.",
             "Pin a favourite with Ctrl+P or long press. Minimal mode hides automatic suggestions while search is empty."};
         body.addView(a.label((page+1)+" / 3    "+names[page],17,a.accent,true));
@@ -75,7 +81,7 @@ final class Tour {
         }else{
             example(sliders,0,"Settings   ·   Ctrl+,","Appearance, permissions and optional connections");
             example(star,1,"Explore at your pace","Replay this tour in Settings → Discover");
-            CheckBox minimal=new CheckBox(a);Keys.ring(a,minimal);
+            CheckBox minimal=new CheckBox(a);Ui.check(a,minimal);
             minimal.setText("Minimal mode");minimal.setTextColor(a.fg);
             minimal.setChecked(a.prefs.getBoolean("minimalHome",false));
             minimal.setOnCheckedChangeListener((b,on)->{a.prefs.edit().putBoolean("minimalHome",on).apply();a.update();});

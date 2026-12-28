@@ -183,11 +183,22 @@ final class Organizer {
         v.setGravity(Gravity.CENTER);v.setBackground(a.bg(hot?a.accent:a.tint(a.accent,24),12,0));v.setOnClickListener(x->action.run());Keys.ring(a,v);return v;
     }
     AlertDialog card(String title,LinearLayout content){
-        ScrollView sc=new ScrollView(a);sc.addView(content);
-        AlertDialog d=a.dialog(title).setView(sc).create();
+        return sheet(title,content,null);
+    }
+    AlertDialog sheet(String title,LinearLayout content,LinearLayout actions){
+        ScrollView sc=new ScrollView(a);Ui.scroll(a,sc);sc.addView(content);
+        LinearLayout frame=a.bar(true);
+        frame.addView(sc,a.lp(MATCH_PARENT,WRAP_CONTENT,1));
+        if(actions!=null){
+            content.setPadding(a.dp(19),a.dp(4),a.dp(19),a.dp(9));
+            frame.addView(Ui.rule(a),MATCH_PARENT,1);
+            actions.setPadding(a.dp(17),a.dp(11),a.dp(17),a.dp(16));
+            frame.addView(actions,a.lp(MATCH_PARENT,WRAP_CONTENT,0));
+        }
+        AlertDialog d=a.dialog(title).setView(frame).create();
         d.setCanceledOnTouchOutside(false);d.show();
-        Window w=d.getWindow();w.setBackgroundDrawable(a.bg(a.base,22,a.edge));
-        w.setLayout(Math.min(a.panelWidth,a.dp(560)),WRAP_CONTENT);
+        Window w=d.getWindow();
+        w.setLayout(Math.min(a.panelWidth,a.dp(actions==null?508:536)),WRAP_CONTENT);
         w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         return d;
     }
@@ -220,20 +231,22 @@ final class Organizer {
     void edit(Item before,Item initial){
         boolean task=initial.task;
         String kind=task?"task":"note";
-        LinearLayout l=a.form(initial.source==0?"Aster   ·   On this device":"Save directly to "+cloud.label());
-        TextView keys=a.label("Ctrl+S save   ·   Ctrl+K more"+(task&&initial.source==0?"   ·   Ctrl+R reminder":""),12,a.accent,true);
-        keys.setSingleLine(false);l.addView(keys);a.gap(l,8);
+        LinearLayout l=a.form("");
+        Ui.summary(a,l,initial.source==0?"On this device":cloud.label(),"Ctrl+S save    ·    Ctrl+K more");
+        Ui.caption(a,l,"Title");
         EditText title=a.field(l,task?"Task title":"Note title",initial.title,false);title.setTextSize(18);
+        Ui.caption(a,l,task?"Details":"Note");
         EditText body=a.field(l,task?"Details (optional)":"Write your note…",initial.body,false);
         body.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         body.setSingleLine(false);body.setGravity(Gravity.TOP|Gravity.START);
-        body.setLayoutParams(a.lp(MATCH_PARENT,task?94:158,0));body.setLineSpacing(a.dp(3),1f);
+        body.setLayoutParams(a.lp(MATCH_PARENT,task?86:186,0));body.setLineSpacing(a.dp(3),1f);
         final long[] at={initial.alarm};
         EditText date=null;
-        CheckBox done=new CheckBox(a);Keys.ring(a,done);
+        CheckBox done=new CheckBox(a);Ui.check(a,done);
         final View[] alarmKey={null};
         if(task){
-            date=a.field(l,"Date (optional)  ·  YYYY-MM-DD",initial.date,false);
+            Ui.caption(a,l,"Due date");
+            date=a.field(l,"YYYY-MM-DD   ·   Optional",initial.date,false);
             final EditText day=date;
             date.setOnClickListener(v->{
                 LocalDate base;
@@ -243,7 +256,9 @@ final class Organizer {
             });
             if(initial.source==0){
                 final TextView reminder=button("",false,()->{});
-                Runnable refresh=()->reminder.setText(at[0]==0?"Remind me   ·   Choose a time":Reminders.when(at[0])+
+                Ui.mark(a,reminder,clock);reminder.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+                reminder.setSingleLine(false);reminder.setMaxLines(2);reminder.setMinHeight(a.dp(48));
+                Runnable refresh=()->reminder.setText(at[0]==0?(a.narrow?"Remind me":"Remind me    ·    Ctrl+R"):Reminders.when(at[0])+
                     (!Reminders.enabled(a)?"   ·   Notifications off":!Reminders.precise(a)?"   ·   Approximate":"   ·   Change"));
                 alarmKey[0]=reminder;refresh.run();reminder.setOnClickListener(v->presets(day,ms->{
                     at[0]=ms;
@@ -255,15 +270,15 @@ final class Organizer {
                     refresh.run();
                 }));
                 reminder.getViewTreeObserver().addOnWindowFocusChangeListener(f->{if(f)refresh.run();});
-                l.addView(reminder,a.lp(MATCH_PARENT,46,0));
+                l.addView(reminder,a.lp(MATCH_PARENT,WRAP_CONTENT,0));a.gap(l,4);
                 done.setOnCheckedChangeListener((btn,on)->{reminder.setEnabled(!on);reminder.setAlpha(on?.45f:1f);});
                 reminder.setEnabled(!initial.done);reminder.setAlpha(initial.done?.45f:1f);
             }
             done.setText("Completed");done.setTextColor(a.fg);done.setChecked(initial.done);l.addView(done,a.lp(MATCH_PARENT,44,0));
         }
         final EditText due=date;
-        LinearLayout actions=a.bar(false);a.gap(l,12);l.addView(actions);
-        AlertDialog d=card((before==null?"New ":"Edit ")+kind,l);
+        LinearLayout actions=a.bar(false);
+        AlertDialog d=sheet((before==null?"New ":"Edit ")+kind,l,actions);
         java.util.function.Supplier<Item> current=()->initial.values(a.val(title),a.val(body),task?a.val(due):"",task&&done.isChecked()).remind(at[0]);
         Runnable cancel=()->{
             Item now=current.get();
@@ -298,7 +313,7 @@ final class Organizer {
             if(before!=null&&before.source==0)m.put("Delete "+kind,()->a.confirm("Delete this "+kind+" from Aster?",()->{if(commit(before,Collections.emptyList()))d.dismiss();}));
             a.menu("Actions",m);
         }),a.lp(0,48,1));a.gap(actions,7);
-        actions.addView(button("Save",true,save),a.lp(0,48,1));
+        actions.addView(button("Save",true,save),a.lp(0,48,1.3f));
         title.setImeOptions(task?EditorInfo.IME_ACTION_DONE:EditorInfo.IME_ACTION_NEXT);
         title.setOnEditorActionListener((v,id,event)->{
             if(event==null||event.getAction()==0&&event.getRepeatCount()==0){
@@ -356,13 +371,17 @@ final class Organizer {
             result.removeAllViews();int count=0;
             for(Item t:all()){
                 if(type==1&&t.task||type==2&&!t.task||!t.matches(a.val(filter).toLowerCase(Locale.ROOT)))continue;
-                LinearLayout line=a.bar(true);
+                LinearLayout line=a.bar(true);line.setBackground(a.bg(a.tint(a.fg,10),13,a.edge));
+                line.setPadding(a.dp(13),0,a.dp(13),0);
                 line.addView(a.label(t.title,16,a.fg,true),a.lp(MATCH_PARENT,29,0));
                 line.addView(a.label(t.info(),13,a.muted,false),a.lp(MATCH_PARENT,24,0));
-                a.click(line,t.title,()->{d.dismiss();use.accept(t);});result.addView(line,a.lp(MATCH_PARENT,63,0));
+                a.click(line,t.title,()->{d.dismiss();use.accept(t);});result.addView(line,a.lp(MATCH_PARENT,65,0));a.gap(result,7);
                 if(++count>=25)break;
             }
-            if(count==0)result.addView(a.label("No matches",14,a.muted,false),a.lp(MATCH_PARENT,50,0));
+            if(count==0){
+                TextView empty=a.label(filter.length()==0?"No items available yet.":"No matches. Try a shorter search.",14,a.muted,false);
+                empty.setSingleLine(false);empty.setGravity(Gravity.CENTER);result.addView(empty,a.lp(MATCH_PARENT,70,0));
+            }
             result.addView(button("Cancel",false,d::dismiss),a.lp(MATCH_PARENT,46,0));
         };
         filter.addTextChangedListener(new TextWatcher(){
