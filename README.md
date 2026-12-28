@@ -54,7 +54,9 @@ Aster uses a floating Android activity. Android handles focus, dismissal and inp
 
 | Minimal mode with your day ahead | Hourly rain and wind |
 | --- | --- |
-| ![Your next events, weather and tasks without tool suggestions](docs/images/minimalDay.jpg) | ![Selectable 12-hour precipitation chart](docs/images/forecastDetails.jpg) |
+| ![Your next events, weather and tasks without tool suggestions](docs/images/minimalDay.jpg) | ![Temperature, rain, wind and gusts with one selected hour](docs/images/forecastDetails.jpg) |
+
+[See Home with no open tasks](docs/images/quietDay.jpg)
 
 **Choose what stays on Home.** Turn on **Settings → Appearance → Minimal mode** to keep just your cards, tasks and pins. The window shrinks to fit. Type to search, or open **Tools** for the full list.
 
@@ -412,7 +414,9 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 
 Android 10+ (API 29). Compiled and targeted against Android 15 (API 35).
 
-The 154 Java checks and five HTTPS request checks passed. The [Android 15 tablet run](https://github.com/intensivefootcream/aster/actions/runs/52164714110) tested a signed upgrade from 1.8 to 1.10 and covered note creation, search after restart, task title focus, both save shortcuts, Enter to complete and reopen, reminder presets, weather settings, file previews, clipboard commands, Google Translate, web chat navigation, sending a sample link to SongHop and launching Stay Awake.
+The [1.12 Android tablet run](https://github.com/intensivefootcream/aster/actions/runs/52199322761) passed 154 Java and five HTTPS request checks. It tested arrows between tasks, weather and events, focus after refresh, the F1 guide, forecast readings and the signed upgrade from 1.11. The emulator fetched current intervals from both providers for a fixed point in Oslo. The screenshots use simulated weather and device time.
+
+The [earlier Android 15 tablet run](https://github.com/intensivefootcream/aster/actions/runs/52164714110) tested a signed upgrade from 1.8 to 1.10 and covered note creation, search after restart, task title focus, both save shortcuts, Enter to complete and reopen, reminder presets, weather settings, file previews, clipboard commands, Google Translate, web chat navigation, sending a sample link to SongHop and launching Stay Awake.
 
 The emulator checked first launch, skipping and replaying the tour, the optional Stay Awake prompt, Minimal mode across a restart, tool access, manual pins and reading a selected precipitation bar. The debug test used two disposable Android calendars. It checked the agenda, filtering, search, a saved event with a 15-minute reminder, isolation of the daily brief and validation of AI draft dates. The AI transport was simulated.
 
