@@ -1,3 +1,29 @@
+# Aster 1.15 · What a default assistant should do
+
+A keyboard user needs to see what will happen before pressing Enter, especially when an action leaves the current app. Aster already launched apps, searched files, showed an agenda and forecast, and created tasks. The missing pieces were a way to speak, common device actions and a way to capture a window without losing the keyboard.
+
+## What changes when you choose Aster
+
+| Need | How to use Aster | What remains outside Aster |
+| --- | --- | --- |
+| Start from another app | Choose Aster as the default Android assistant, or use its Quick Settings tile. Once the palette is focused, Ctrl+M starts speech input. | Samsung controls side-button behaviour. No passive listening or wake word. The speech service can use the network. |
+| Set a timer while typing | Type `timer 12m pasta` or speak “set a timer for 12 minutes”. Check the result and press Enter. | Clock handles the timer. To edit or cancel an alarm, open `alarms` and use Clock. |
+| Remember something later | Type `remind me in 30 minutes to check the oven`. Inspect the reminder in the task editor and save with Ctrl+S. | The duration must be between one second and 24 hours. Use the date and reminder fields for a later task. Android controls notification delivery. |
+| Call or send a message | Type `call` and a number, `sms` and a number and text, or `email` and an address and text. | No contact-name lookup. Review the recipient in the receiving app. Aster neither places the call nor sends the message itself. |
+| Get somewhere | Type `directions to` and a destination. Choose the directions result or open a map search. | The selected maps service receives the destination. |
+| Check a setting | Type `battery` to see charge, or `wifi` for connectivity controls. | Android manages changes. There is no smart-home integration, notification reader or general control over other apps. |
+| Share one window | Type `shot window`. In Android select a single app if available. Crop with Alt+C, cover private details with Alt+R and share with Alt+S. | Android asks before capture. Protected content can be blank. Aster adds a shadow to the selected image or crop. It cannot infer individual floating window borders from a full-screen capture. |
+
+These choices cover common tasks in [Google’s Android assistant guide](https://support.google.com/gemini/answer/15235441?hl=en) and [Samsung’s Clock guide](https://www.samsung.com/us/support/answer/ANS10002623/). Aster uses [Android app intents](https://developer.android.com/guide/components/intents-common) for handoffs and [media projection](https://developer.android.com/media/grow/media-projection) for still images. Local command matching requires no AI key. It recognises English patterns, so you may need to edit a transcript before it matches.
+
+## Keys stay on the action
+
+Open a calendar event. Alt+T on **New task** opens the editor. Ctrl+R on **Remind me** opens the next menu. Choose a numbered action, then Ctrl+S on **Save** commits the task. Esc backs out one level. The same key can mean something else in a different window, so the current button shows the key that applies there.
+
+Aster draws its hints on the controls and uses the same labels to resolve shortcuts. Number keys with Alt cover the first ten items in a menu. Arrows and Enter still reach longer lists. The Android file picker, screen sharing prompt and destination apps use their own keyboard behaviour.
+
+See [device checks](Device-checks.md) for a repeatable test on a tablet and external display.
+
 # Aster 1.14 · Keeping the next action visible
 
 ## Home

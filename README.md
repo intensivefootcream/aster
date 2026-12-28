@@ -58,7 +58,7 @@ Look for the key on the action. **Alt+1** through **Alt+0** choose numbered opti
 
 ## Screenshots and image editing
 
-Type `shot` to choose a capture, `shot window` for a shadow or press **Ctrl+Shift+S**. Approve a single session in [Android’s screen sharing dialog](https://developer.android.com/media/grow/media-projection). Choose an app if offered on Android 14+ or crop a full display capture. Protected surfaces can be blank. To capture a popup, try the three-second delay. Aster hides its palette during capture. If Android brings the selected app forward, return to Aster within five minutes. Pending frames live in memory and disappear if Android closes the process.
+Type `shot` to choose a capture, `shot window` for a shadow or press **Ctrl+Shift+S**. Approve a single session in [Android’s screen sharing dialog](https://developer.android.com/media/grow/media-projection). Choose an app if offered on Android 14+ or crop a full display capture. Protected surfaces can be blank. If a temporary Android notice appears in a screenshot, try **Capture after 3 seconds**. Aster hides its palette during capture. If Android brings the selected app forward, return to Aster within five minutes. Pending frames live in memory and disappear if Android closes the process.
 
 Type `compress` to choose a picture or share one to Aster. Aster edits one still frame and scales very large inputs to a device-dependent memory budget, at most 12 megapixels and 6,000 pixels per edge. The original remains unchanged.
 
@@ -85,9 +85,21 @@ Type `assist` or press **Ctrl+M** to speak through the installed Android recogni
 | `call 12345678`, `sms 12345678 On my way`, `email alex@example.org Hello` | Open a dialler or draft. The receiving app controls final sending and may ignore supplied text |
 | `battery`, `wifi`, `open calendar` | Check charge, open network controls or search installed apps |
 
-These are English command patterns. They work without an AI account. Speech support and available apps vary by device. Aster does not read other apps’ notifications, control smart homes or impersonate a system assistant.
+These are English command patterns. They work without an AI account. Speech support and available apps vary by device. Aster does not read other apps’ notifications or control smart homes.
+
+[What changes when you choose Aster as your default assistant](docs/UX.md)
 
 ## Screens
+
+| Type `assist` for commands | Type `shot` for capture options |
+| --- | --- |
+| ![Assistant commands including speech, timers, alarms and navigation](docs/images/assistantTools.jpg) | ![Capture the screen, add a shadow, wait three seconds or open an image](docs/images/captureOptions.jpg) |
+
+**Make a copy safe to share.** Press **Alt+R** and adjust each corner with the arrow keys. **Space** switches corners. **Enter** covers the selection in black. Check the result before pressing **Alt+S** to share.
+
+![Aster image editor with a highlighted time, covered guest code, window shadow and shortcut labels on each tool](docs/images/imageEditor.jpg)
+
+**Turn an event into a task.** Press **Alt+T** in the [event details](docs/images/eventDetails.jpg), **Ctrl+R** for a reminder and **Ctrl+S** to save.
 
 **Start on Home.** Press ↑ from the first task to reach weather, the brief and upcoming events. With no results, ↓ enters the first card. Use ← and → from an event to reach the calendar and the new event button. Press F1 for the full guide.
 
@@ -119,7 +131,7 @@ Turn on **Settings → Appearance → Minimal mode** for just your cards, tasks 
 | --- | --- |
 | ![Aster chat composer](docs/images/chatHome.jpg) | ![Aster chat with a follow-up](docs/images/chat.jpg) |
 
-These are Android 15 emulator screenshots of Aster 1.14. The calendars, documents, weather and chat replies are test examples. The animation link is a preview. Actual keyboard and system bar layouts vary by device.
+These are Android 15 emulator screenshots of Aster 1.14 and 1.15. The calendars, documents, weather and chat replies are test examples. The animation link is a preview. Actual keyboard and system bar layouts vary by device.
 
 ## Installation
 
@@ -434,6 +446,8 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 ## Compatibility
 
 Android 10+ (API 29). Compiled and targeted against Android 15 (API 35).
+
+The [1.15 Android run](https://github.com/intensivefootcream/aster/actions/runs/52279925861) verified the signed upgrade from 1.14, clipboard touch actions and task completion. Debug tests exercised keyboard shortcuts inside dialogs, a simulated speech transcript, Android consent and full-screen capture into the editor. They checked crop, opaque redaction, undo, shadow and local JPEG output. A temporary Android privacy notice was visible on the captured launcher. Single-app capture on Samsung DeX, live speech, cloud storage and authenticated TinyPNG requests still need device checks.
 
 The [1.14 Android run](https://github.com/intensivefootcream/aster/actions/runs/52264877551) tested a signed upgrade from 1.13, following the [1.12 to 1.13 upgrade](https://github.com/intensivefootcream/aster/actions/runs/52203020791). A separate debug build on the emulator exercised a 360 × 768 dp phone layout and a 752 × 344 dp window. It checked the bottom clearance in Settings and verified that the completion hint changes when selection leaves a task. These checks do not cover Samsung DeX on physical hardware.
 
