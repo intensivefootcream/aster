@@ -20,6 +20,9 @@ final class Outlook extends View {
     final float[][] data=new float[5][12];
     final String[][] labels=new String[6][12];
     final DashPathEffect dash;
+    final Path area=new Path();
+    final Shader[] wash=new Shader[3];
+    final String[] upper=new String[3],lower=new String[3];
     final float scale;
     float start,step;
     int selected;
@@ -47,7 +50,11 @@ final class Outlook extends View {
             labels[4][i]=h.chance>=0?round(h.chance)+"% chance":"";
             labels[5][i]=h.gust>=0?"Gusts "+round(h.gust):"";
         }
-        min[0]-=1;max[0]+=1;
+        min[0]=(float)floor(min[0])-1;max[0]=(float)ceil(max[0])+1;
+        for(int i=0;i<3;i++){
+            upper[i]=i==1?String.format(Locale.US,"%.1f",max[i]):round(max[i])+(i==0?"°":"");
+            lower[i]=round(min[i])+(i==0?"°":"");
+        }
         Keys.ring(a,this);setClickable(true);select(0);
     }
     long epoch(int i){return slots[0].time+i*3600L;}
@@ -83,6 +90,24 @@ final class Outlook extends View {
         if(w>width)ink.setTextSize(ink.getTextSize()*width/w);
         c.drawText(s,x,y,ink);
     }
+    @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
+        float top=a.dp(26*scale),height=(h-top)/3;
+        for(int r:new int[]{0,2}){
+            wash[r]=new LinearGradient(0,top+(r+.16f)*height,0,top+(r+.84f)*height,
+                a.tint(colors[r],57),a.tint(colors[r],0),Shader.TileMode.CLAMP);
+        }
+    }
+    void shade(Canvas c,int r,float floor,float h){
+        if(wash[r]==null)return;
+        area.reset();
+        for(int i=0;i<12;i++){
+            if(!Float.isFinite(data[r][i]))continue;
+            if(i==0||!Float.isFinite(data[r][i-1]))area.moveTo(x(i),floor);
+            area.lineTo(x(i),y(r,r,i,floor,h));
+            if(i==11||!Float.isFinite(data[r][i+1])){area.lineTo(x(i),floor);area.close();}
+        }
+        ink.setColor(colors[r]);ink.setShader(wash[r]);c.drawPath(area,ink);ink.setShader(null);
+    }
     void curve(Canvas c,int r,int series,float floor,float h,boolean secondary){
         int tone=secondary?a.muted:colors[r];
         ink.setStrokeWidth(a.dp(secondary?1.5f:2.4f));
@@ -98,7 +123,7 @@ final class Outlook extends View {
         ink.setPathEffect(null);
     }
     @Override protected void onDraw(Canvas c){
-        start=min(getWidth()*.39f,a.dp(110*scale));step=(getWidth()-start-a.dp(9))/12;
+        start=min(getWidth()*.39f,a.dp(110*scale));step=(getWidth()-start-a.dp(getWidth()>a.dp(370)?38:9))/12;
         float top=a.dp(26*scale),height=(getHeight()-top)/3;
         ink.setColor(a.tint(a.accent,31));
         c.drawRoundRect(start+selected*step,top,x(selected)+step/2,getHeight()-a.dp(7),a.dp(8),a.dp(8),ink);
@@ -116,10 +141,16 @@ final class Outlook extends View {
             text(c,r==0?"Temperature":r==1?"Precipitation":"Wind",left,mid-height*.20f,12,a.muted,width);
             text(c,slots[selected]==null?"—":labels[r][selected],left,mid+height*.08f,17,color,width);
             if(slots[selected]!=null)text(c,labels[r+3][selected],left,mid+height*.31f,11.5f,a.muted,width);
+            if(getWidth()>a.dp(370)){
+                ink.setTextAlign(Paint.Align.RIGHT);
+                text(c,upper[r],getWidth()-a.dp(9),floor-h+a.dp(4),10.5f,a.muted,a.dp(25));
+                text(c,lower[r],getWidth()-a.dp(9),floor+a.dp(4),10.5f,a.muted,a.dp(25));
+                ink.setTextAlign(Paint.Align.LEFT);
+            }
             ink.setColor(a.edge);ink.setStrokeWidth(1);
             c.drawLine(start,floor,x(11)+step/2,floor,ink);
             if(r!=1){
-                curve(c,r,r==0?3:4,floor,h,true);curve(c,r,r,floor,h,false);
+                shade(c,r,floor,h);curve(c,r,r==0?3:4,floor,h,true);curve(c,r,r,floor,h,false);
             }else{
                 float w=min(step*.30f,a.dp(9));
                 for(int i=0;i<12;i++){

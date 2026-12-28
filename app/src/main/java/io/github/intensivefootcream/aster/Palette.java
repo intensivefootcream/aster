@@ -1156,7 +1156,7 @@ public class Palette extends Activity {
     }
     void menu(String name,LinkedHashMap<String,Runnable> actions){
         String[] names=actions.keySet().toArray(new String[0]);
-        dialog(name).setItems(names,(d,i)->actions.get(names[i]).run()).show();
+        dialog(name).setNegativeButton("Cancel",null).setItems(names,(d,i)->actions.get(names[i]).run()).show();
     }
     void confirm(String question,Runnable r){
         dialog(question).setNegativeButton("Cancel",null).setPositiveButton("Confirm",(d,i)->r.run()).show();

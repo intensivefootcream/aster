@@ -336,9 +336,12 @@ public class ChatTest extends Instrumentation {
                 Weather w=a.weatherPanel;
                 w.point="55.68,12.57";w.place="Copenhagen";w.fetched=System.currentTimeMillis();
                 double[] sample={.4,.85,1.3,.6,.1,0,0,0,.2,.4,0,0};
+                double[] temperatures={11,10,9,8,7.5,8,9,10,11,12,13,14};
+                double[] winds={18,22,17,14,12,10,9,13,15,12,10,8};
                 for(int i=0;i<24;i++){
                     double mm=i<sample.length?sample[i]:0;
-                    w.hours.add(new Forecast.Hour(base+i*3600,11,18,i<2?39:28,mm,mm>0?70:5,mm>0?"Rain":"Cloudy").humidity(80));
+                    int at=Math.min(i,11);
+                    w.hours.add(new Forecast.Hour(base+i*3600,temperatures[at],winds[at],i<2?39:winds[at]+12,mm,mm>0?70:5,mm>0?"Rain":"Cloudy").humidity(80));
                 }
                 long alarm=System.currentTimeMillis()+1800000;
                 Book.Item call=Book.Item.fresh(true,"Call Alex").remind(alarm);

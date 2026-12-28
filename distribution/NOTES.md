@@ -11,4 +11,4 @@ Sun times are calculated on the device for a flat horizon. The forecast follows 
 
 **APK SHA-256**
 
-`0b0cbfd0d5e18cfa7abb174b4b1e7481464915008306964f1e36fca72bf21e8d`
+`c842dcb573459a5dde4cdea9ee97ef37e9b1ffc3052dda9eb4bb65327f3333f0`

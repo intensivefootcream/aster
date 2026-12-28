@@ -74,13 +74,13 @@ final class EventForm {
     void chooseSource(){
         List<Source> list=cal.editable();String[] labels=new String[list.size()];
         for(int i=0;i<list.size();i++)labels[i]=list.get(i).name;
-        a.dialog("Save to calendar").setItems(labels,(x,i)->{source=list.get(i);if(!source.alarm)alert=-1;render();}).show();
+        a.dialog("Save to calendar").setNegativeButton("Cancel",null).setItems(labels,(x,i)->{source=list.get(i);if(!source.alarm)alert=-1;render();}).show();
     }
     void reminders(){
         if(!source.alarm){a.toast("This calendar does not support alerts");return;}
         int[] values={-1,0,5,10,15,30,60,1440};
         String[] choices={"No alert","At start","5 minutes before","10 minutes before","15 minutes before","30 minutes before","1 hour before","1 day before"};
-        a.dialog("Calendar reminder").setItems(choices,(x,i)->{alert=values[i];render();}).show();
+        a.dialog("Calendar reminder").setNegativeButton("Cancel",null).setItems(choices,(x,i)->{alert=values[i];render();}).show();
     }
     void changeFrom(LocalDateTime value){
         Duration span=Duration.between(from,to);from=value;to=from.plus(span.isNegative()||span.isZero()?Duration.ofHours(1):span);render();

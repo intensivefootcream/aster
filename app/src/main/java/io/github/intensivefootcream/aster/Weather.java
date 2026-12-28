@@ -289,11 +289,14 @@ final class Weather {
     LinearLayout outside(Forecast f,boolean full){
         LinearLayout row=a.bar(false),lines=a.bar(true);
         Hour h=f.first();boolean strong=!f.windows(x->x.windy(f.limit)).isEmpty();
-        String wind=strong?"Strong  "+f.windows(x->x.windy(f.limit)):f.partial()?"Partial wind data":"Below wind limit";
+        String wind=strong?"Strong wind  "+f.windows(x->x.windy(f.limit)):f.partial()?"Partial wind data":"Below wind limit";
         String rain=f.rain();
         TextView rainText=a.label(rain,13,a.fg,true);
         TextView windText=a.label(wind,12.5f,strong?a.color(4):a.color(1),true);
-        if(full){
+        if(!full){
+            windText.setSingleLine(false);rainText.setSingleLine(false);
+            windText.setMaxLines(2);rainText.setMaxLines(2);
+        }else{
             windText.setText(f.bike());
             windText.setSingleLine(false);rainText.setSingleLine(false);
         }
@@ -326,11 +329,7 @@ final class Weather {
         l.addView(plots);a.gap(l,8);
         l.addView(wrap("Dashed lines show feels like and gusts. Dots above bars mean at least a 50% chance of precipitation.",12,a.muted));
         a.gap(l,12);
-        android.app.AlertDialog d=a.organizer.card("Today’s forecast",l);
-        LinearLayout actions=a.bar(false);
-        actions.addView(a.organizer.button("Settings",false,()->{d.dismiss();a.settings(10);}),a.lp(0,46,1));a.gap(actions,7);
-        actions.addView(a.organizer.button("Done",true,d::dismiss),a.lp(0,46,1));l.addView(actions);
-        a.gap(l,19);
+        a.gap(l,5);
         l.addView(a.label("Rest of today",15,a.fg,true));a.gap(l,7);
         l.addView(wrap(report.rain()+"   ·   "+report.bike(),13,a.muted));a.gap(l,10);
         LinearLayout table=a.bar(true);
@@ -342,7 +341,12 @@ final class Weather {
         l.addView(wrap("Times follow your device. Temperatures in °C, precipitation in mm and wind / gusts in km/h. Cycling limit "+limit()+
             " km/h or gusts of "+(limit()*1.5)+" km/h. "+(source()==0?"Feels like is estimated in shade from humidity and wind. ":"")+
             "Sun times are estimates for a flat horizon. Forecast from "+credit()+" · CC BY 4.0.",12,a.muted));
-        chart.requestFocus();
+        ScrollView scroll=new ScrollView(a);scroll.addView(l);
+        AlertDialog d=a.dialog("Today’s forecast").setView(scroll)
+            .setNegativeButton("Settings",(x,i)->a.settings(10)).setPositiveButton("Done",null).show();
+        int safeHeight=a.getResources().getConfiguration().screenHeightDp-94;
+        d.getWindow().setLayout(Math.min(a.panelWidth,a.dp(560)),a.dp(Math.min(642,Math.max(195,safeHeight))));
+        Keys.focus(chart);
         return d;
     }
     LinearLayout hourRow(Forecast f,Hour h){

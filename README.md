@@ -46,6 +46,12 @@ Aster uses a floating Android activity. Android handles focus, dismissal and inp
 
 ## Screens
 
+**Navigate by arrow key.** Press ↑ from the first task to reach weather, the brief and upcoming events. With no results, ↓ enters the first card. Use ← and → from an event to reach the calendar and the new event button. Press F1 for the full guide.
+
+| Keyboard shortcuts | Cycling wind |
+| --- | --- |
+| ![Keyboard guide with topic tabs and keycaps](docs/images/keyboardGuide.jpg) | <img src="docs/images/cycling.gif" width="160" alt="Preview of a cycling cat with a fluttering scarf"><br>Animation preview at 24 km/h. The cat pedals faster as wind picks up. In Aster it settles after a few seconds. |
+
 | Minimal mode with your day ahead | Hourly rain and wind |
 | --- | --- |
 | ![Your next events, weather and tasks without tool suggestions](docs/images/minimalDay.jpg) | ![Selectable 12-hour precipitation chart](docs/images/forecastDetails.jpg) |
@@ -84,7 +90,7 @@ Aster uses a floating Android activity. Android handles focus, dismissal and inp
 
 **Preview files in place.** Select a document and press **Ctrl+Enter**. Keep the pane open and use **↑ ↓** to compare files. Press **Esc** to return to the search.
 
-These screenshots come from Aster 1.2–1.10 on an Android 15 tablet emulator. The example documents contain synthetic text. Window decorations and keyboards vary by device.
+These screenshots come from Aster 1.2–1.12 on an Android 15 tablet emulator. The example documents contain synthetic text. Window decorations and keyboards vary by device.
 
 | Quick actions | App search |
 | --- | --- |
@@ -383,7 +389,7 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 | Source | Responsibility |
 | --- | --- |
 | `Palette.java` | Window, matching, command routing and keyboard actions |
-| `Keys.java`, `When.java` | Native focus and traversal, shortcuts in dialogs, typed calendar and reminder dates |
+| `Keys.java`, `HomeKeys.java`, `ShortcutGuide.java`, `Panels.java`, `When.java` | Native focus and traversal, shortcuts in dialogs, typed calendar and reminder dates |
 | `Engine.java` | Expression parser, units, text, clock, URL handling |
 | `Agenda.java`, `Day.java`, `EventForm.java`, `Brief.java` | Calendar provider, occurrence timing, event editor and daily brief |
 | `Weather.java`, `Forecast.java`, `Sun.java`, `RainChart.java`, `Outlook.java`, `SkyIcon.java`, `Breeze.java` | Foreground location, forecast providers, hourly intervals and cycling wind |
