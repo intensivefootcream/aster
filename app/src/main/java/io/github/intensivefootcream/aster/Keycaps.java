@@ -18,7 +18,7 @@ final class Keycaps extends Drawable {
     final float scale;
     Keycaps(TextView v,String key){
         this.key=key;color=v.getCurrentTextColor();scale=v.getResources().getDisplayMetrics().density;
-        ink.setTextSize(scale*10.5f);ink.setTypeface(Typeface.create("sans-serif-medium",0));
+        ink.setTextSize(scale*11f);ink.setTypeface(Typeface.create("sans-serif-medium",0));
         setBounds(0,0,(int)Math.ceil(ink.measureText(key)+10*scale),Math.round(16*scale));
     }
     public void draw(Canvas c){
@@ -38,7 +38,12 @@ final class Keycaps extends Drawable {
         Keycaps cap=new Keycaps(v,key);Drawable[] icons=v.getCompoundDrawablesRelative();
         v.setCompoundDrawablePadding(Math.round(cap.scale*(below?1:6)));
         v.setCompoundDrawablesRelative(icons[0],null,below?null:cap,below?cap:null);
-        v.setTooltipText(key);
+        // A tooltip can consume the touch event before it reaches a ListView.
+        if(!below&&v.getPaddingEnd()==0){
+            int pad=Math.round(cap.scale*8);
+            v.setPaddingRelative(Math.max(v.getPaddingStart(),pad),v.getPaddingTop(),pad,v.getPaddingBottom());
+        }
+        if(android.os.Build.VERSION.SDK_INT>=30)v.setStateDescription(key);
         return v;
     }
     static void standard(Palette a,AlertDialog d,Button b,int id){

@@ -11,4 +11,4 @@ The new permissions cover foreground screen capture and clock requests. Aster ne
 
 **APK SHA-256**
 
-`b06447d5b74ece3a91370dc38ffeb5b9380bcddc53b6f817198da45baa633c8e`
+`03a4f2adcdad32a34d453bffb23c2d85cd302a9e21f54a13b8ba1fff0a6c629b`

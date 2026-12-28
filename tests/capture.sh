@@ -4,7 +4,8 @@
 set -eu
 [ "${GITHUB_ACTIONS:-}" = true ] || exit 0
 [ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ] || exit 0
-adb emu avd name | grep -Fxq AsterTablet || exit 0
+[ -f "${ANDROID_AVD_HOME:-}/AsterTablet.avd/config.ini" ] || exit 0
+echo 'Testing consent in the disposable Aster tablet AVD'
 pkg=io.github.intensivefootcream.aster
 adb shell am force-stop "$pkg"
 adb shell input keyevent KEYCODE_HOME
@@ -15,9 +16,14 @@ sleep 1
 adb shell input keyevent 66
 sleep 2
 read_ui(){
-    adb shell rm -f /sdcard/consent.xml
-    adb shell uiautomator dump /sdcard/consent.xml >/dev/null
-    adb exec-out cat /sdcard/consent.xml > screens/consent.xml
+    for attempt in 1 2 3;do
+        adb shell rm -f /sdcard/consent.xml
+        adb shell uiautomator dump /sdcard/consent.xml >/dev/null || true
+        adb exec-out cat /sdcard/consent.xml > screens/consent.xml || true
+        if grep -Fq '</hierarchy>' screens/consent.xml;then return 0;fi
+        sleep 1
+    done
+    return 1
 }
 tap_system(){
     point=$(python3 - "$1" <<'PY'

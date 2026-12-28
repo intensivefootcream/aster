@@ -104,7 +104,7 @@ final class Panels {
     static void number(TextView t,int i){
         if(i<10)Keycaps.mark(t,Keycaps.number(i),false);
         else if(!Keycaps.key(t).isEmpty()){
-            t.setCompoundDrawables(null,null,null,null);t.setTag(Keycaps.TAG,null);t.setTooltipText(null);
+            t.setCompoundDrawables(null,null,null,null);t.setTag(Keycaps.TAG,null);if(android.os.Build.VERSION.SDK_INT>=30)t.setStateDescription(null);
         }
     }
     static final class Choice extends StateListDrawable {}
