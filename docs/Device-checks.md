@@ -1,4 +1,4 @@
-# Aster 1.13 on a phone, tablet or external display
+# Aster 1.14 on a phone, tablet or external display
 
 These checks use the official signed Aster and Stay Awake releases. Use a disposable calendar or an account you control. Do not clear the data of an everyday installation or share signing backups.
 
@@ -13,7 +13,7 @@ These checks use the official signed Aster and Stay Awake releases. Use a dispos
 
 ## Install and verify
 
-- [Aster release](https://github.com/intensivefootcream/aster/releases/tag/v1.13) · [Stay Awake 1.3 pre-release](https://github.com/intensivefootcream/stay-awake/releases/tag/v1.3) · [Stay Awake 1.2](https://github.com/intensivefootcream/stay-awake/releases/tag/v1.2)
+- [Aster release](https://github.com/intensivefootcream/aster/releases/tag/v1.14) · [Stay Awake 1.3 pre-release](https://github.com/intensivefootcream/stay-awake/releases/tag/v1.3) · [Stay Awake 1.2](https://github.com/intensivefootcream/stay-awake/releases/tag/v1.2)
 - Use the 1.3 tag directly while it is a pre-release. Record the current timeout, Stay Awake’s duration and the display being used.
 - On a development computer with the Android SDK, run the following for each APK. Compare the package, version and signer before installing.
 
@@ -26,7 +26,7 @@ aapt2 dump badging StayAwake.apk
 
 | Application | Package and version | SHA-256 signing certificate |
 | --- | --- | --- |
-| Aster | `io.github.intensivefootcream.aster`, 1.13 (14) | `bd109951a69bafdbd0519cc65bd67c799b021e79f4a006190193fabab8a1daf3` |
+| Aster | `io.github.intensivefootcream.aster`, 1.14 (15) | `bd109951a69bafdbd0519cc65bd67c799b021e79f4a006190193fabab8a1daf3` |
 | Stay Awake | `app.stayawake`, 1.3 (4) and original 1.2 | `6cd93cf6a6c533b42735358ef0167084c2bd6fd15d0062056ad1e996124635be` |
 
 ## Home and weather

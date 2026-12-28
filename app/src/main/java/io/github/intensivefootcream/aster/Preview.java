@@ -46,7 +46,7 @@ final class Preview {
         for(int i=0;i<a.rows.size();i++)if(a.rows.get(i).doc==doc){a.focus=i;break;}
         Preview v=new Preview(a,doc);a.preview=v;
         if(a.prefs.getBoolean("protectPreview",true))a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        a.host.addView(v.pane);v.content();a.update();a.query.requestFocus();
+        a.host.addView(v.pane);v.content();a.resize();a.query.requestFocus();
     }
     void detach(){
         if(page!=null)page.end();
@@ -57,7 +57,7 @@ final class Preview {
         detach();a.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         a.panel.setVisibility(View.VISIBLE);
         a.panel.setLayoutParams(new FrameLayout.LayoutParams(MATCH_PARENT,MATCH_PARENT));
-        if(!a.isFinishing()&&!a.isDestroyed()){a.update();a.query.requestFocus();}
+        if(!a.isFinishing()&&!a.isDestroyed()){a.resize();a.query.requestFocus();}
     }
     void fit(WindowManager.LayoutParams attrs){
         int space=a.windowWidth-a.dp(26);

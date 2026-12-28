@@ -184,6 +184,13 @@ public class ChatTest extends Instrumentation {
             key(KeyEvent.KEYCODE_DPAD_DOWN,0);check(a.query.hasFocus()&&a.focus==0,"Back to first task");
             a.prefs.edit().remove("minimalHome").apply();a.update();
         });
+        waitForIdleSync();
+        ui(()->{
+            check(a.homeTasks==2&&!a.afterTasks.isEmpty(),"Actions follow tasks");
+            a.selectRow(a.homeTasks);
+            check(!a.title.getText().toString().contains("ENTER TO COMPLETE"),"Correct action hint beyond tasks");
+            a.selectRow(0);
+        });
         report("Verified arrow navigation across tasks, weather and agenda");
         ui(()->{key(KeyEvent.KEYCODE_G,KeyEvent.META_CTRL_ON);check("agenda".equals(a.raw()),"Ctrl G");});
         photo("week");
@@ -238,6 +245,15 @@ public class ChatTest extends Instrumentation {
             a.settings(0);
         });
         photo(layout+"Settings");
+        ui(()->{
+            View root=a.preferences.root;
+            int[] xy=new int[2];root.getLocationOnScreen(xy);
+            check(root.getWidth()>0&&root.getHeight()>0,"Visible settings");
+            if(phone){
+                int h=a.getWindowManager().getCurrentWindowMetrics().getBounds().height();
+                check(xy[1]+root.getHeight()<=h-a.dp(64),"Settings clear of navigation");
+            }
+        });
         ui(()->{a.preferences.dismiss();a.organizer.edit(null,Book.Item.fresh(true,"Plan the next design review"));});
         photo(layout+"Editor");
         ui(()->a.finish());

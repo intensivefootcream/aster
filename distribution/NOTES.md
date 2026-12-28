@@ -1,6 +1,10 @@
-### Aster 1.13 · A clearer workspace
+### Aster 1.14 · More room on small screens
 
 Install **Aster.apk** over your current copy. No new permissions.
+
+This follow-up to 1.13 keeps Settings clear of Android navigation, fits four theme previews across short landscape windows and keeps Home headings with their actions. Split previews adapt the keyboard hints to the width of the results pane. Press **F2** to edit a task or **Enter** to complete it.
+
+**Also included from 1.13**
 
 - Home groups tasks and quick actions. Matching text stands out in search, and long file paths keep both ends visible.
 - Settings now fits more sections on a tablet and uses switches for on/off options. Keyboard hints and focus outlines follow the same style across Aster.
@@ -10,4 +14,4 @@ Install **Aster.apk** over your current copy. No new permissions.
 
 **APK SHA-256**
 
-`81c861373d378ec5c0a5d6a65a54b6e9b6a9e2ff2e917d2397c9829814da1057`
+`8e5e865d1c11fdb20d55ef721a245e3685d19a634eeb23352b11e0514931969a`

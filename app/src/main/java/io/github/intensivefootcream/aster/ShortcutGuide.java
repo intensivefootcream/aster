@@ -100,7 +100,7 @@ final class ShortcutGuide {
             return false;
         });
         d.show();
-        d.getWindow().setLayout(Math.min(a.panelWidth,a.dp(550)),a.dp(Math.min(604,a.maxHeight)));
+        d.getWindow().setLayout(Math.min(a.panelWidth,a.dp(550)),a.dp(Math.min(604,Math.min(Ui.dialogHeight(a),a.maxHeight))));
         return d;
     }
 }

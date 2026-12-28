@@ -113,13 +113,18 @@ final class Preferences extends Dialog {
         if(index>=0&&index<next.size())Keys.focus(next.get(index));
     }
     void draw(int offset){
-        int w=a.getResources().getConfiguration().screenWidthDp,h=a.getResources().getConfiguration().screenHeightDp;
+        int w=a.getResources().getConfiguration().screenWidthDp;
         if(Build.VERSION.SDK_INT>=30){
             Rect bounds=a.getWindowManager().getCurrentWindowMetrics().getBounds();
             float density=a.getResources().getDisplayMetrics().density;
-            w=Math.round(bounds.width()/density);h=Math.round(bounds.height()/density);
+            w=Math.round(bounds.width()/density);
         }
-        int width=Math.min(866,Math.max(260,w-(w<570?16:56))),height=Math.min(642,Math.max(236,h-64));
+        int width=Math.min(866,Math.max(260,w-(w<570?16:56))),height=Math.min(642,Ui.dialogHeight(a));
+        boolean portraitPhone=w<570&&w<a.getResources().getConfiguration().screenHeightDp;
+        WindowManager.LayoutParams params=getWindow().getAttributes();
+        params.gravity=portraitPhone?Gravity.TOP|Gravity.CENTER_HORIZONTAL:Gravity.CENTER;
+        params.y=portraitPhone?d(16):0;
+        getWindow().setAttributes(params);
         compact=width<690||height<435||a.getResources().getConfiguration().fontScale>1.3f;
         boolean shortWindow=height<400;
         int headerSize=shortWindow?52:64;
@@ -201,14 +206,14 @@ final class Preferences extends Dialog {
     void themes(){
         String[] names={"System","Midnight","AMOLED","Light"};
         int mode=p.getInt("mode",1);
-        int columns=compact?2:4;
+        int columns=compact&&(a.windowWidth<d(628)||a.getResources().getConfiguration().fontScale>1.3f)?2:4;
         for(int i=0;i<4;i+=columns){
             LinearLayout pair=a.bar(false);
             for(int j=i;j<i+columns;j++){
                 int m=j;boolean on=mode==j;
                 LinearLayout card=a.bar(true);pad(card,7,8);
                 card.setBackground(a.bg(on?a.tint(a.accent,18):a.tint(a.fg,8),16,on?a.accent:a.edge));
-                card.addView(new Sample(j),a.lp(MATCH_PARENT,compact?62:58,0));space(card,7);
+                card.addView(new Sample(j),a.lp(MATCH_PARENT,columns==2?62:58,0));space(card,7);
                 LinearLayout text=a.bar(false);pad(text,4,0);TextView name=title(names[j],13,a.fg);
                 name.setAutoSizeTextTypeUniformWithConfiguration(10,13,1,android.util.TypedValue.COMPLEX_UNIT_SP);
                 text.addView(name,a.lp(0,24,1));

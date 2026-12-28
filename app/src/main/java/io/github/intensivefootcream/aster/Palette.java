@@ -38,7 +38,7 @@ public class Palette extends Activity {
     int fg,muted,edge,selected,accent,base,shade,focus,filter;
     boolean dark,narrow,scanning,refreshing;
     int homeTasks;
-    String afterTasks="";
+    String afterTasks="",taskHeader="";
     LinearLayout runButton;
     String note="";
     final HomeKeys home=new HomeKeys(this);
@@ -225,7 +225,9 @@ public class Palette extends Activity {
         if(availableHeight>0) h=Math.min(h,Math.round(availableHeight/getResources().getDisplayMetrics().density));
         windowWidth=dp(w);
         int width=Math.min(606,w-(w<460?20:44));
-        narrow=width<510||c.fontScale>1.18f;
+        // Keep a split preview's shortcut hints within the actual results column.
+        int column=preview!=null&&w>=770?Math.min(width,Math.round((w-26)*.56f)):width;
+        narrow=column<510||c.fontScale>1.18f;
         int height=Math.max(210,Math.min(agenda.home()?716:574,h-56));
         if(h<340)height=Math.max(200,h-20);
         roomForTitle=h>=340;
@@ -244,7 +246,7 @@ public class Palette extends Activity {
         boolean tiny=width<340||c.fontScale>1.3f;
         LinearLayout help=Ui.shortcut(this,narrow?"":"Keys","F1");
         click(help,"Keyboard shortcuts",this::help);foot.addView(help,lp(WRAP_CONTENT,44,0));
-        if(!narrow&&width>=560){
+        if(!narrow&&column>=560){
             gap(foot,12);foot.addView(label("↑ ↓  Move",12,muted,false));
         }
         foot.addView(new View(this),lp(0,1,1));
@@ -436,6 +438,11 @@ public class Palette extends Activity {
     }
     void footer(){
         if(focus<0||focus>=rows.size())focus=0;
+        if(homeTasks>0){
+            String heading=focus>=homeTasks?afterTasks:taskHeader;
+            if(focus<homeTasks&&!narrow&&!home.active())heading+="   ·   Enter to complete";
+            title.setText(heading.toUpperCase(Locale.ROOT));
+        }
         boolean waiting=!home.active()&&(rows.isEmpty()||"Wait".equals(rows.get(focus).action));
         String label=home.active()?home.action():waiting?"Searching…":rows.get(focus).action;
         runLabel.setText(label);runButton.setContentDescription(label+" · Enter");
@@ -504,14 +511,14 @@ public class Palette extends Activity {
                 line.addView(preview,lp(69,42,0));gap(line,7);
             }
             if(on&&r.entry!=null&&r.entry.task&&!narrow){
-                TextView pencil=label("Edit   Ctrl+↵",12,accent,true);pencil.setGravity(Gravity.CENTER);
+                TextView pencil=label("Edit   F2",12,accent,true);pencil.setGravity(Gravity.CENTER);
                 pencil.setBackground(bg(tint(accent,27),10,0));click(pencil,"Edit task",r.run);pencil.setFocusable(false);
                 line.addView(pencil,lp(91,42,0));
             }else if(pinned.contains(r.id))line.addView(glyph(pin,accent,3),lp(22,22,0));
             else if(on&&!"Wait".equals(r.action))line.addView(glyph(arrow,accent,3),lp(25,25,0));
             else if(!narrow){TextView action=label(r.action,12,muted,false);line.addView(action);gap(line,6);}
             line.setSelected(on);
-            if(i==homeTasks&&!afterTasks.isEmpty()){
+            if(i==homeTasks&&!afterTasks.isEmpty()&&focus<homeTasks){
                 LinearLayout section=bar(true);
                 TextView h=label(afterTasks.toUpperCase(Locale.ROOT),11.5f,muted,true);
                 h.setAccessibilityHeading(true);h.setLetterSpacing(.09f);h.setPadding(dp(7),0,0,0);
@@ -1075,7 +1082,7 @@ public class Palette extends Activity {
             homeTasks=upcoming>0?rows.size():0;
             if(homeTasks>0&&!hits.isEmpty())afterTasks=minimal?"Pinned":"Quick actions";
             rows.addAll(hits);
-            if(upcoming>0)header=(upcoming>homeTasks?homeTasks+" of ":"")+upcoming+" open task"+(upcoming==1?"":"s")+(narrow?"":"   ·   Enter to complete");
+            if(upcoming>0)header=taskHeader=(upcoming>homeTasks?homeTasks+" of ":"")+upcoming+" open task"+(upcoming==1?"":"s");
             else if(!q.isEmpty())header="Matches";
             else if(scope==0 && !hits.isEmpty()&&pinned.contains(hits.get(0).id)) header=minimal?"Pinned":"Pinned first";
             else if(scope!=0)header=filters[scope];
@@ -1124,7 +1131,7 @@ public class Palette extends Activity {
             }
             if(cardsHeight()+need>room)horizon.setVisibility(View.GONE);
         }
-        target=rows.size()>12?dp(maxHeight):contentHeight();
+        target=rows.size()>12&&homeTasks==0?dp(maxHeight):contentHeight();
         WindowManager.LayoutParams params=getWindow().getAttributes();
         if(inline!=null)target=dp(maxHeight);
         if(preview!=null)preview.fit(params);
@@ -1164,6 +1171,9 @@ public class Palette extends Activity {
                 View row=adapter.getView(i,null,list);
                 row.measure(rowWidth,free);
                 int next=height+row.getMeasuredHeight();
+                // Keep the second heading with its first action. Scrolling still reaches both.
+                if(i==homeTasks&&!afterTasks.isEmpty()&&next>dp(maxHeight)&&height>=dp(maxHeight-95))
+                    return height;
                 // Avoid ending a short list on half a row. A scrollbar signals more.
                 if(next>dp(maxHeight)&&i>0&&height>dp(maxHeight-56))break;
                 height=next;

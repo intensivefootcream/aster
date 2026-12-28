@@ -10,6 +10,25 @@ import static android.view.ViewGroup.LayoutParams.*;
 /** Small shared controls, always resolved against the current Aster theme. */
 final class Ui {
     private Ui(){}
+    // Floating windows can be centred behind three-button navigation in portrait.
+    // Use the stable frame, even when the IME is animating or system bars are hidden.
+    static int dialogHeight(Palette a){
+        float density=a.getResources().getDisplayMetrics().density;
+        int h=a.getResources().getConfiguration().screenHeightDp;
+        int w=a.getResources().getConfiguration().screenWidthDp;
+        int available=h;
+        if(android.os.Build.VERSION.SDK_INT>=30){
+            WindowMetrics metrics=a.getWindowManager().getCurrentWindowMetrics();
+            Rect bounds=metrics.getBounds();
+            Insets bars=metrics.getWindowInsets().getInsetsIgnoringVisibility(
+                    WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+            h=Math.round(bounds.height()/density);w=Math.round(bounds.width()/density);
+            available=(int)((bounds.height()-bars.top-bars.bottom)/density);
+        }
+        int limit=available-(h<420?24:40);
+        if(w<570&&w<h)limit=Math.min(limit,h*3/4);
+        return Math.max(168,limit);
+    }
     static void cursor(Palette a,EditText field){
         GradientDrawable caret=a.bg(a.accent,1,0);caret.setSize(a.dp(2),a.dp(20));
         field.setTextCursorDrawable(caret);
