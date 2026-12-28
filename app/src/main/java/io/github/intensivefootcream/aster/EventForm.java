@@ -38,7 +38,7 @@ final class EventForm {
         title=a.field(l,"Event title or a sentence for AI",parts[0],false);title.setTextSize(18);
         LinearLayout bar=a.bar(false);l.addView(bar);
         calendar=button("",this::chooseSource);bar.addView(calendar,a.lp(0,44,3));a.gap(bar,6);
-        bar.addView(button("Fill with AI",this::ask),a.lp(0,44,2));a.gap(l,7);
+        bar.addView(Keycaps.mark(button("Fill with AI",this::ask),"Alt+I",a.narrow),a.lp(0,44,2));a.gap(l,7);
         Ui.caption(a,l,"Schedule");date=button("",()->pickDate(false));Ui.mark(a,date,R.drawable.calendar);l.addView(date,a.lp(MATCH_PARENT,43,0));a.gap(l,6);
         LinearLayout time=a.bar(false);l.addView(time);
         start=button("",()->pickTime(false));end=button("",this::finishTime);
@@ -55,6 +55,10 @@ final class EventForm {
         warning.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         a.gap(l,8);l.addView(warning);
         LinearLayout buttons=a.bar(false);
+        Keycaps.mark(calendar,"Alt+C",a.narrow);
+        Keycaps.mark(date,"Alt+D",false);
+        Keycaps.mark(start,"Alt+S",a.narrow);Keycaps.mark(end,"Alt+E",a.narrow);
+        Keycaps.mark(notify,"Alt+R",false);Keycaps.mark(all,"Alt+A",false);
         d=a.organizer.sheet("New event",l,buttons);
         buttons.addView(button("Cancel",this::cancel),a.lp(0,47,1));a.gap(buttons,8);
         saveButton=a.organizer.button("Save event",true,this::save);buttons.addView(saveButton,a.lp(0,47,2));

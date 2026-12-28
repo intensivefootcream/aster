@@ -65,8 +65,9 @@ final class Panels {
             b.setTextColor(primary?(a.dark?0xff1a1529:0xffffffff):a.accent);
             b.setBackground(new InsetDrawable(a.bg(primary?a.accent:a.tint(a.accent,23),12,0),a.dp(3),a.dp(3),a.dp(3),a.dp(3)));
             b.setStateListAnimator(null);b.setElevation(0);b.setMinHeight(a.dp(49));b.setMinWidth(a.dp(78));
-            b.setPadding(a.dp(15),a.dp(6),a.dp(15),a.dp(6));Keys.ring(a,b);
+            b.setPadding(a.dp(15),a.dp(6),a.dp(15),a.dp(6));Keys.ring(a,b);Keycaps.standard(a,d,b,id);
         }
+        Keycaps.extras(a,d);
         ListView list=d.getListView();
         if(list==null)return;
         list.setSelector(new ColorDrawable(0));list.setDivider(new ColorDrawable(0));list.setDividerHeight(a.dp(5));
@@ -96,14 +97,23 @@ final class Panels {
                 t.setLayoutParams(new AbsListView.LayoutParams(MATCH_PARENT,WRAP_CONTENT));
                 styleRow(a,t);
             }
-            t.setText(labels[i]);return t;
+            t.setText(labels[i]);
+            number(t,i);return t;
+        }
+    }
+    static void number(TextView t,int i){
+        if(i<10)Keycaps.mark(t,Keycaps.number(i),false);
+        else if(!Keycaps.key(t).isEmpty()){
+            t.setCompoundDrawables(null,null,null,null);t.setTag(Keycaps.TAG,null);t.setTooltipText(null);
         }
     }
     static final class Choice extends StateListDrawable {}
     static void styleRows(Palette a,ListView list){
         for(int i=0;i<list.getChildCount();i++){
             View v=list.getChildAt(i);
-            if(!(v instanceof TextView)||v.getBackground() instanceof Choice)continue;
+            if(!(v instanceof TextView))continue;
+            number((TextView)v,list.getFirstVisiblePosition()+i);
+            if(v.getBackground() instanceof Choice)continue;
             styleRow(a,(TextView)v);
         }
     }

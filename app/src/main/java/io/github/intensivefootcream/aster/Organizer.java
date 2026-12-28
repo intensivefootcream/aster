@@ -180,7 +180,11 @@ final class Organizer {
     }
     TextView button(String title,boolean hot,Runnable action){
         TextView v=a.label(title,14,hot?(a.dark?0xff1a1529:Color.WHITE):a.accent,true);
-        v.setGravity(Gravity.CENTER);v.setBackground(a.bg(hot?a.accent:a.tint(a.accent,24),12,0));v.setOnClickListener(x->action.run());Keys.ring(a,v);return v;
+        v.setGravity(Gravity.CENTER);v.setBackground(a.bg(hot?a.accent:a.tint(a.accent,24),12,0));v.setOnClickListener(x->action.run());Keys.ring(a,v);
+        if(title.equals("Save")||title.equals("Save event"))Keycaps.mark(v,"Ctrl+S",a.narrow);
+        if(title.equals("More"))Keycaps.mark(v,"Ctrl+K",a.narrow);
+        if(title.equals("Cancel")||title.equals("Done"))Keycaps.mark(v,"Esc",a.narrow);
+        return v;
     }
     AlertDialog card(String title,LinearLayout content){
         return sheet(title,content,null);
@@ -245,9 +249,11 @@ final class Organizer {
         CheckBox done=new CheckBox(a);Ui.check(a,done);
         final View[] alarmKey={null};
         if(task){
-            Ui.caption(a,l,"Due date");
+            Ui.caption(a,l,"Due date   ·   Ctrl+D");
             date=a.field(l,"YYYY-MM-DD   ·   Optional",initial.date,false);
             final EditText day=date;
+            Keycaps.mark(day,"Alt+D",false);
+            day.setTag(Keycaps.TAG,"Alt+D");
             date.setOnClickListener(v->{
                 LocalDate base;
                 try{base=LocalDate.parse(a.val(day));}catch(Exception ignore){base=LocalDate.now();}
@@ -256,9 +262,9 @@ final class Organizer {
             });
             if(initial.source==0){
                 final TextView reminder=button("",false,()->{});
-                Ui.mark(a,reminder,clock);reminder.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+                Ui.mark(a,reminder,clock);Keycaps.mark(reminder,"Ctrl+R",false);reminder.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
                 reminder.setSingleLine(false);reminder.setMaxLines(2);reminder.setMinHeight(a.dp(48));
-                Runnable refresh=()->reminder.setText(at[0]==0?(a.narrow?"Remind me":"Remind me    ·    Ctrl+R"):Reminders.when(at[0])+
+                Runnable refresh=()->reminder.setText(at[0]==0?"Remind me":Reminders.when(at[0])+
                     (!Reminders.enabled(a)?"   ·   Notifications off":!Reminders.precise(a)?"   ·   Approximate":"   ·   Change"));
                 alarmKey[0]=reminder;refresh.run();reminder.setOnClickListener(v->presets(day,ms->{
                     at[0]=ms;
@@ -274,7 +280,7 @@ final class Organizer {
                 done.setOnCheckedChangeListener((btn,on)->{reminder.setEnabled(!on);reminder.setAlpha(on?.45f:1f);});
                 reminder.setEnabled(!initial.done);reminder.setAlpha(initial.done?.45f:1f);
             }
-            done.setText("Completed");done.setTextColor(a.fg);done.setChecked(initial.done);l.addView(done,a.lp(MATCH_PARENT,44,0));
+            done.setText("Completed");done.setTextColor(a.fg);Keycaps.mark(done,"Alt+X",false);done.setChecked(initial.done);l.addView(done,a.lp(MATCH_PARENT,44,0));
         }
         final EditText due=date;
         LinearLayout actions=a.bar(false);

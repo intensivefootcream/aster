@@ -20,6 +20,11 @@ public final class OpenFile extends ContentProvider {
     }
     private File checked(Uri u) throws FileNotFoundException {
         String path=u.getPath();
+        if(AUTHORITY.equals(u.getAuthority())&&path!=null&&path.matches("/exports/[0-9a-f-]{36}[.](png|jpg)")){
+            File out=new File(Pictures.folder(getContext()),u.getLastPathSegment());
+            if(out.isFile()&&out.lastModified()>System.currentTimeMillis()-86400000L)return out;
+            throw new FileNotFoundException("Export expired");
+        }
         if(AUTHORITY.equals(u.getAuthority()) && path!=null && Files.allowed()){
             try{
                 File f=new File(path).getCanonicalFile();

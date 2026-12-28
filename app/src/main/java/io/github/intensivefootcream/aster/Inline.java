@@ -37,7 +37,10 @@ final class Inline {
     }
     TextView button(String s,Runnable action){
         TextView t=a.label(s,14,a.accent,true);t.setGravity(Gravity.CENTER);t.setPadding(a.dp(13),0,a.dp(13),0);
-        t.setMinHeight(a.dp(42));t.setBackground(a.bg(a.tint(a.accent,24),11,0));t.setOnClickListener(v->action.run());Keys.ring(a,t);return t;
+        t.setMinHeight(a.dp(42));t.setBackground(a.bg(a.tint(a.accent,24),11,0));t.setOnClickListener(v->action.run());Keys.ring(a,t);
+        String key=s.contains("Back")?"Esc":s.equals("New chat")?"Ctrl+N":s.equals("Retry")?"Alt+R":s.equals("Edit")?"Alt+E":s.equals("Settings")?"Alt+S":"";
+        if(!key.isEmpty())Keycaps.mark(t,key,true);
+        return t;
     }
     void close(){
         if(closed)return;closed=true;a.inline=null;

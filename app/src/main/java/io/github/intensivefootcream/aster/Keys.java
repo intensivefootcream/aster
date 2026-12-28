@@ -83,6 +83,7 @@ final class Keys {
     static void bind(AlertDialog d,DialogInterface.OnKeyListener special){
         d.setOnKeyListener((x,k,e)->{
             if(special!=null&&special.onKey(x,k,e))return true;
+            if(Keycaps.dialog(d,e))return true;
             if(k==KEYCODE_ESCAPE){if(first(e))d.cancel();return true;}
             View root=d.getWindow().getDecorView(),v=d.getCurrentFocus();
             if(k==KEYCODE_TAB){

@@ -1,17 +1,14 @@
-### Aster 1.14 · More room on small screens
+### Aster 1.15 · Shortcuts, screenshots and assistant actions
 
-Install **Aster.apk** over your current copy. No new permissions.
+Install **Aster.apk** over your current version.
 
-This follow-up to 1.13 keeps Settings clear of Android navigation, fits four theme previews across short landscape windows and keeps Home headings with their actions. Split previews adapt the keyboard hints to the width of the results pane. Press **F2** to edit a task or **Enter** to complete it.
+- In editors and dialogs, look for the key shown on each action. In calendar details use **Alt+T** for a new task. In the forecast use **Alt+S** for Settings.
+- Type **shot** or use **Ctrl+Shift+S**. Approve a single capture in Android. Select a single app if offered, or crop a full screenshot. Redact, highlight, add a shadow and export a copy.
+- Type **compress** to edit an existing image. Use local JPEG or optionally supply your own TinyPNG key. Each TinyPNG upload requires confirmation and uses your quota.
+- Type **assist** or press **Ctrl+M**. Review the transcript before running a command. Android speech services may process audio online. Try **timer 10m**, **alarm 07:30** or **remind me in 15 minutes to check the oven**.
 
-**Also included from 1.13**
-
-- Home groups tasks and quick actions. Matching text stands out in search, and long file paths keep both ends visible.
-- Settings now fits more sections on a tablet and uses switches for on/off options. Keyboard hints and focus outlines follow the same style across Aster.
-- In task, note and calendar editors the action buttons stay in reach while you scroll.
-- Weather and agenda adapt to smaller windows. Chat, web results and file previews show when they are loading or need attention.
-- First launch, shortcut help and secondary dialogs use the same spacing and theme colours as the main window.
+The new permissions cover foreground screen capture and clock requests. Aster never listens in the background. Android controls its own consent and app selection screens. Protected content can appear blank.
 
 **APK SHA-256**
 
-`4019667b8761c1bccacd4cdfe5dd9103bb6599075090fb0be05e7a45fd40b5a6`
+`b06447d5b74ece3a91370dc38ffeb5b9380bcddc53b6f817198da45baa633c8e`

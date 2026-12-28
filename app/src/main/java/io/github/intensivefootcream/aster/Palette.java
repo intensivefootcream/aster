@@ -41,6 +41,8 @@ public class Palette extends Activity {
     String afterTasks="",taskHeader="";
     LinearLayout runButton;
     String note="";
+    final Assistant companion=new Assistant(this);
+    final Pictures pictures=new Pictures(this);
     final HomeKeys home=new HomeKeys(this);
     final Chat chat=new Chat(this);
     Connections.Rates rates;
@@ -236,6 +238,7 @@ public class Palette extends Activity {
         foot.setPadding(dp(width<390?10:14),dp(h<340?2:6),dp(width<390?10:14),dp(h<340?2:10));
         tabs.setVisibility(h<280?View.GONE:View.VISIBLE);
         panelWidth=dp(Math.max(210,width));maxHeight=height;
+        if(pictures.active!=null)pictures.active.resize();
         WindowManager.LayoutParams attr=getWindow().getAttributes();
         attr.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;
         attr.y=dp(Math.max(6,(h-height)/3));
@@ -297,6 +300,16 @@ public class Palette extends Activity {
     String raw(){return query.getText().toString();}
     void incoming(Intent it){
         String action=it.getAction();
+        if((Intent.ACTION_MAIN.equals(action)||Intent.ACTION_ASSIST.equals(action))&&Snapshot.pending!=null){
+            pictures.ticket=Snapshot.ticket;panel.post(pictures::resume);
+        }
+        if("aster.SNAPSHOT".equals(action)){
+            String token=it.getStringExtra("ticket");
+            if(token!=null&&!token.isEmpty()&&token.equals(Snapshot.ticket)){
+                pictures.ticket=token;panel.post(pictures::resume);
+            }else toast("No pending screenshot");
+            return;
+        }
         if("aster.TASK".equals(action)){
             organizer.book.read();set("tasks");
             for(Book.Item i:organizer.book.items)if(i.task&&i.id.equals(it.getStringExtra("task"))){organizer.edit(i,i);break;}
@@ -306,6 +319,13 @@ public class Palette extends Activity {
         if(Intent.ACTION_SEND.equals(action)){
             t=it.getCharSequenceExtra(Intent.EXTRA_TEXT);
             Object stream=it.getParcelableExtra(Intent.EXTRA_STREAM);
+            if(stream instanceof Uri&&it.getType()!=null&&it.getType().startsWith("image/")){
+                Uri uri=(Uri)stream;
+                if("content".equals(uri.getScheme())&&checkUriPermission(uri,android.os.Process.myPid(),android.os.Process.myUid(),Intent.FLAG_GRANT_READ_URI_PERMISSION)==PackageManager.PERMISSION_GRANTED)
+                    pictures.open(uri);
+                else toast("Share a readable image or use the image picker");
+                return;
+            }
             if(stream instanceof Uri&&"text/plain".equals(it.getType())){
                 Uri uri=(Uri)stream;
                 if("content".equals(uri.getScheme())&&checkUriPermission(uri,android.os.Process.myPid(),android.os.Process.myUid(),Intent.FLAG_GRANT_READ_URI_PERMISSION)==PackageManager.PERMISSION_GRANTED){
@@ -317,11 +337,16 @@ public class Palette extends Activity {
         String s=t==null?"":t.toString();set(s.isEmpty()||Engine.web(s.trim())?s.trim():"count "+s);
     }
     @Override protected void onNewIntent(Intent i){super.onNewIntent(i);if(inline!=null)inline.close();if(inSettings())preferences.dismiss();setIntent(i);incoming(i);if(tour!=null&&!Intent.ACTION_MAIN.equals(i.getAction()))tour.dialog.dismiss();else if(tour==null&&Tour.first(this))new Tour(this);}
-    @Override public void onDestroy(){if(tour!=null)tour.dialog.dismiss();agenda.stop();agenda.brief.cancel();if(preview!=null)preview.detach();if(inline!=null)inline.close();organizer.cloud.generation++;chat.reset();prefs.unregisterOnSharedPreferenceChangeListener(observer);if(inSettings())preferences.dismiss();pool.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
+    @Override public void onWindowFocusChanged(boolean focused){
+        super.onWindowFocusChanged(focused);
+        if(focused&&pictures!=null&&!pictures.ticket.isEmpty())ui.post(pictures::resume);
+    }
+    @Override public void onDestroy(){if(pictures.active!=null)pictures.active.dismiss();if(tour!=null)tour.dialog.dismiss();agenda.stop();agenda.brief.cancel();if(preview!=null)preview.detach();if(inline!=null)inline.close();organizer.cloud.generation++;chat.reset();prefs.unregisterOnSharedPreferenceChangeListener(observer);if(inSettings())preferences.dismiss();pool.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
     @Override public void onBackPressed(){if(preview!=null)preview.close();else if(inline!=null)inline.close();else super.onBackPressed();}
     @Override public boolean dispatchKeyEvent(KeyEvent e){
         if(e.getAction()!=KeyEvent.ACTION_DOWN)return super.dispatchKeyEvent(e);
         int k=e.getKeyCode();
+        if((e.isAltPressed()||Keys.command(e))&&Keycaps.press(preview!=null?preview.pane:inline!=null?inline.root:null,e))return true;
         if(inline!=null){
             if(k==KeyEvent.KEYCODE_ESCAPE){if(Keys.first(e))inline.close();return true;}
             if(k==KeyEvent.KEYCODE_F1){if(Keys.first(e))help();return true;}
@@ -370,6 +395,8 @@ public class Palette extends Activity {
             if(e.getRepeatCount()>0&&(Keys.enter(k)||k==KeyEvent.KEYCODE_K||k==KeyEvent.KEYCODE_P||k==KeyEvent.KEYCODE_Z))return true;
             if(k>=KeyEvent.KEYCODE_1 && k<=KeyEvent.KEYCODE_4){choose(k-KeyEvent.KEYCODE_1);return true;}
             switch(k){
+                case KeyEvent.KEYCODE_M: if(Keys.first(e))companion.voice();return true;
+                case KeyEvent.KEYCODE_S: if(e.isShiftPressed()){if(Keys.first(e))companion.capture(false,false);return true;}break;
                 case KeyEvent.KEYCODE_T: if(Keys.first(e))set("tasks ");return true;
                 case KeyEvent.KEYCODE_N: if(Keys.first(e))set("notes ");return true;
                 case KeyEvent.KEYCODE_B: if(Keys.first(e))agenda.brief.review();return true;
@@ -657,6 +684,8 @@ public class Palette extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request>=Snapshot.REQUEST&&request<=Pictures.EXPORT){pictures.result(request,result,data);return;}
+        if(request==Assistant.SPEAK){if(result==RESULT_OK&&data!=null)companion.heard(data);return;}
         if(request==81){if(result==RESULT_OK)organizer.cloud.google(data);return;}
         if(request==82){if(result==RESULT_OK&&data!=null)organizer.importText(data.getData());return;}
         if(request==73){
@@ -874,7 +903,7 @@ public class Palette extends Activity {
         commands.add(new Row("Clipboard","Use current text or search saved clips  ·  Ctrl Shift V","Open",copy,1,()->set("clip")).id("clipboard"));
         tool("Convert units","10 km to miles   ·   72 f to c",money,0,"unit ");
         tool("World clock","time Istanbul   ·   time New York",clock,1,"time ");
-        organizer.commands();agenda.commands();Extras.commands(this);controls.menu();
+        companion.catalog();organizer.commands();agenda.commands();Extras.commands(this);controls.menu();
         tool("Uppercase","Transform text",text,2,"upper ");
         tool("Lowercase","Transform text",text,3,"lower ");
         tool("Search the web","g for Google   ·   yt for YouTube   ·   gm for Maps",globe,5,"g ");
@@ -976,6 +1005,7 @@ public class Palette extends Activity {
         String cmd=(space<0?"":input.substring(0,space)).toLowerCase(Locale.ROOT);
         String rest=input.substring(space+1);
         String s=input.trim();
+        if(!links.containsKey(Command.key(s))&&!prefs.contains("snip:"+Command.key(s))&&companion.handle(s))return true;
         if(s.equalsIgnoreCase("clip") || s.equalsIgnoreCase("clipboard") || cmd.equals("clip") || cmd.equals("clipboard")){
             clipboardRows(space<0?"":rest.trim().toLowerCase(Locale.ROOT));return true;
         }

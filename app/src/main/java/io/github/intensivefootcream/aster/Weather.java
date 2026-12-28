@@ -189,7 +189,7 @@ final class Weather {
                 String url=provider==0?"https://api.met.no/weatherapi/locationforecast/2.0/complete?lat="+xy[0]+"&lon="+xy[1]:
                     "https://api.open-meteo.com/v1/forecast?latitude="+xy[0]+"&longitude="+xy[1]+"&forecast_days=3&timeformat=unixtime&wind_speed_unit=kmh&hourly=temperature_2m,apparent_temperature,wind_speed_10m,wind_gusts_10m,precipitation,precipitation_probability,weather_code";
                 HttpURLConnection con=(HttpURLConnection)new URL(url).openConnection();
-                con.setRequestProperty("User-Agent","AsterAndroid/1.14 https://github.com/intensivefootcream/aster");
+                con.setRequestProperty("User-Agent","AsterAndroid/1.15 https://github.com/intensivefootcream/aster");
                 con.setConnectTimeout(9000);con.setReadTimeout(12000);con.setInstanceFollowRedirects(false);
                 try{
                     if(con.getResponseCode()!=200)throw new java.io.IOException();

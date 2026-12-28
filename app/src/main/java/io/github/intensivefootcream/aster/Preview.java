@@ -85,7 +85,8 @@ final class Preview {
     TextView action(String label,boolean primary,Runnable task){
         TextView v=a.label(label,14,primary?(a.dark?0xff1a1529:Color.WHITE):a.accent,true);
         v.setGravity(Gravity.CENTER);v.setBackground(a.bg(primary?a.accent:a.tint(a.accent,24),11,0));
-        a.click(v,label,task);return v;
+        a.click(v,label,task);
+        return Keycaps.mark(v,label.equals("Close")?"Esc":label.equals("Share")?"Alt+S":label.equals("Edit")?"Alt+E":"Alt+O",true);
     }
     void content(){
         LinearLayout header=a.bar(false);header.setPadding(a.dp(18),0,a.dp(16),0);
@@ -122,6 +123,9 @@ final class Preview {
         pane.addView(Ui.rule(a),MATCH_PARENT,1);
         LinearLayout buttons=a.bar(false);buttons.setPadding(a.dp(16),a.dp(10),a.dp(16),a.dp(16));
         buttons.addView(action("Share",false,()->a.openDoc(doc,true)),a.lp(0,48,1));a.gap(buttons,10);
+        if(doc.type.startsWith("image/")||kind(doc.name,doc.type).matches("PNG|JPG|JPEG|WEBP|AVIF|HEIC")){
+            buttons.addView(action("Edit",false,()->a.pictures.open(doc.uri)),a.lp(0,48,1));a.gap(buttons,8);
+        }
         buttons.addView(action("Open file",true,()->a.openDoc(doc,false)),a.lp(0,48,1));
         pane.addView(buttons,a.lp(MATCH_PARENT,74,0));
         String ext=kind(doc.name,doc.type);

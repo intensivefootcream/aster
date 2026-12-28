@@ -90,15 +90,15 @@ final class Tour {
         a.gap(body,8);
         LinearLayout buttons=a.bar(false);
         if(page>0){
-            buttons.addView(a.organizer.button("Back",false,()->{page--;draw();}),a.lp(0,46,1));a.gap(buttons,7);
+            buttons.addView(Keycaps.mark(a.organizer.button("Back",false,()->{page--;draw();}),"Alt+B",a.narrow),a.lp(0,46,1));a.gap(buttons,7);
         }
         if(page<2){
-            buttons.addView(a.organizer.button("Skip",false,this::finish),a.lp(0,46,1));a.gap(buttons,7);
+            buttons.addView(Keycaps.mark(a.organizer.button("Skip",false,this::finish),"Esc",a.narrow),a.lp(0,46,1));a.gap(buttons,7);
         }
         TextView next=a.organizer.button(page==2?"Start searching":"Next",true,()->{
             if(page==2)finish();else{page++;draw();}
         });
-        buttons.addView(next,a.lp(0,46,page==2?1.8f:1.2f));
+        Keycaps.mark(next,"Alt+N",a.narrow);buttons.addView(next,a.lp(0,46,page==2?1.8f:1.2f));
         body.addView(buttons);
         next.requestFocus();
         body.post(()->{if(body.getParent() instanceof ScrollView)((ScrollView)body.getParent()).scrollTo(0,0);});

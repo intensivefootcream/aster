@@ -155,7 +155,7 @@ final class Agenda {
         if(editable().isEmpty()){a.show("Choose a writable calendar",loading?"Try again when your calendars finish loading.":"Make a writable calendar visible in Android and select it under Settings → Calendar.");return;}
         new EventForm(this,seed);
     }
-    void details(Slot e){
+    android.app.AlertDialog details(Slot e){
         LinearLayout l=a.form("");
         TextView heading=a.label(e.title,20,a.fg,true);heading.setSingleLine(false);
         heading.setEllipsize(null);heading.setAccessibilityHeading(true);l.addView(heading);a.gap(l,14);
@@ -163,7 +163,7 @@ final class Agenda {
         if(!e.place.isEmpty())info(l,pin,4,e.place);
         info(l,clock,1,e.source+"   ·   "+(e.busy?"Busy":"Free"));
         ScrollView scroll=new ScrollView(a);scroll.addView(l);
-        a.dialog("Calendar event").setView(scroll).setPositiveButton("Done",null)
+        return a.dialog("Calendar event").setView(scroll).setPositiveButton("Done",null)
             .setNegativeButton("Ask AI",(d,i)->attach(e))
             .setNeutralButton("New task",(d,i)->a.organizer.edit(null,Book.Item.fresh(true,e.title))).show();
     }

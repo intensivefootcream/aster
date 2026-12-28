@@ -143,7 +143,7 @@ final class Chat {
         LinearLayout l=a.bar(false);l.setBackground(a.bg(a.tint(a.fg,10),12,a.edge));l.setPadding(a.dp(11),0,a.dp(14),0);
         ImageView mark=a.glyph(icon,a.color(hue),6);mark.setBackground(a.bg(a.tint(a.color(hue),28),10,0));
         l.addView(mark,a.lp(32,32,0));a.gap(l,12);
-        l.addView(a.label(title,15,a.fg,true),a.lp(0,48,1));l.addView(a.label("›",20,a.muted,false));
+        l.addView(a.label(title,15,a.fg,true),a.lp(0,48,1));String key=Keycaps.number(hue);l.setTag(Keycaps.TAG,key);l.addView(Ui.key(a,key));
         a.click(l,title,()->{if(icon==R.drawable.clock&&!a.organizer.book.items.isEmpty()&&a.organizer.book.items.stream().anyMatch(t->!t.task))a.organizer.extract();else insert(prompt);});thread.addView(l,a.lp(MATCH_PARENT,54,0));a.gap(thread,8);
     }
     void user(String s){
@@ -157,6 +157,7 @@ final class Chat {
         LinearLayout.LayoutParams p=a.lp(WRAP_CONTENT,WRAP_CONTENT,0);
         p.gravity=Gravity.END;p.leftMargin=a.dp(a.narrow?22:52);thread.addView(v,p);a.gap(thread,14);
     }
+    int replyIndex;
     TextView reply(String s,boolean live){
         LinearLayout head=a.bar(false);
         if(live){
@@ -165,12 +166,16 @@ final class Chat {
         a.gap(head,8);
         head.addView(a.label(Providers.label(a),14,a.accent,true),a.lp(0,38,1));
         if(!live){
+            int index=replyIndex--;
             TextView save=page.button("Save",()->a.organizer.saveReply(s));
             save.setContentDescription("Save reply as event, note or tasks");head.addView(save,a.lp(68,42,0));a.gap(head,6);
             TextView copy=page.button("Copy",()->{
                 a.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Aster",s));
                 if(android.os.Build.VERSION.SDK_INT<33)a.toast("Copied");
             });
+            save.setPadding(0,0,0,0);copy.setPadding(0,0,0,0);
+            Keycaps.mark(save,index==0?"Ctrl+S":index<=5?Keycaps.number(2*index-2):"Enter",true);
+            Keycaps.mark(copy,index==0?"Alt+C":index<=5?Keycaps.number(2*index-1):"Enter",true);
             copy.setContentDescription("Copy reply");head.addView(copy,a.lp(68,42,0));
         }
         thread.addView(head);a.gap(thread,7);
@@ -189,6 +194,7 @@ final class Chat {
         boolean busy=active!=null;
         thread.removeAllViews();stream=null;
         if(history.shortened)thread.addView(text("Only recent messages are kept.",13,a.muted,false));
+        replyIndex=history.turns.size()-1;
         for(Conversation.Turn t:history.turns){user(t.user);reply(t.reply,false);}
         if(!pending.isEmpty()){
             user(pending);
@@ -207,7 +213,7 @@ final class Chat {
             }
         }else if(history.turns.isEmpty())welcome();
         input.setHint(history.turns.isEmpty()&&!busy?"Message "+Providers.label(a):"Ask a follow-up…");
-        send.setText(busy?"Stop":"Send");
+        send.setText(busy?"Stop":"Send");Keycaps.mark(send,busy?"Ctrl+.":"Enter",true);
         send.setBackground(a.bg(busy?a.selected:a.accent,12,0));send.setTextColor(busy?a.accent:a.dark?0xff1a1529:Color.WHITE);
         hint.setText(busy?"Ctrl+. stops the reply   ·   Your draft stays here":a.narrow?"Enter send   ·   Shift+Enter new line":"Enter send    ·    Shift+Enter new line    ·    Ctrl+K add    ·    F1 keys");
         hint.setAutoSizeTextTypeUniformWithConfiguration(10,12,1,android.util.TypedValue.COMPLEX_UNIT_SP);

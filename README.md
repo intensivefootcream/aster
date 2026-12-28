@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="Download APK" src="docs/images/badges/download.svg"></a>
   <a href="#compatibility"><img alt="Android 10+" src="docs/images/badges/android.svg"></a>
-  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 250 KiB" src="docs/images/badges/size.svg"></a>
+  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 278 KiB" src="docs/images/badges/size.svg"></a>
   <a href="#permissions-and-privacy"><img alt="Local tools work offline" src="docs/images/badges/offline.svg"></a>
   <a href="https://github.com/intensivefootcream/aster/actions/workflows/android.yml"><img alt="Android build" src="https://github.com/intensivefootcream/aster/actions/workflows/android.yml/badge.svg"></a>
 </p>
@@ -43,6 +43,49 @@ Aster uses a floating Android activity. Android handles focus, dismissal and inp
 | Repeat a search | Open a site and find its search field | Type a saved keyword and query |
 | Capture a task | Switch to a task list and find the add button | Type `t Order lunch` and press Enter |
 | Ask a model | Open a chat client | Send a question, refine the answer and copy a reply in the same window |
+
+## Shortcuts inside dialogs
+
+Look for the key on the action. **Alt+1** through **Alt+0** choose numbered options. Tab and Shift+Tab move between controls, Enter activates the focused control, and Esc backs out. Android controls system pickers, permission prompts and other apps.
+
+| Screen | Keys |
+| --- | --- |
+| Calendar event | Alt+T creates a task draft, Alt+A adds the event to chat, Esc closes |
+| New event | Alt+C calendar, Alt+D date, Alt+S start, Alt+E end, Alt+A all day, Alt+R alert, Alt+I AI draft, Ctrl+D typed schedule |
+| Task or note | Ctrl+S save, Ctrl+K more, Esc cancel. For tasks use Ctrl+D to type a due date, Alt+D to pick it, Ctrl+R for local reminders and Alt+X for completion |
+| Forecast | Left and right change the hour, Alt+S opens Settings, Esc closes |
+| File preview | Alt+S share, Alt+O open, Alt+E edit an image |
+
+## Screenshots and image editing
+
+Type `shot` to choose a capture, `shot window` for a shadow or press **Ctrl+Shift+S**. Approve a single session in [Android’s screen sharing dialog](https://developer.android.com/media/grow/media-projection). Choose an app if offered on Android 14+ or crop a full display capture. Protected surfaces can be blank. To capture a popup, try the three-second delay. Aster hides its palette during capture. If Android brings the selected app forward, return to Aster within five minutes. Pending frames live in memory and disappear if Android closes the process.
+
+Type `compress` to choose a picture or share one to Aster. Aster edits one still frame and scales very large inputs to a device-dependent memory budget, at most 12 megapixels and 6,000 pixels per edge. The original remains unchanged.
+
+| Action | Shortcut |
+| --- | --- |
+| Crop, highlight or cover with opaque black | Alt+C, Alt+M or Alt+R. Drag a rectangle or use arrows, Shift for bigger steps, Space for the other corner. Enter applies it. |
+| Toggle transparent margin and shadow, undo last rectangle | Alt+W, Ctrl+Z |
+| Compress, copy, share | Alt+T, Alt+Y, Alt+S |
+| Save to Pictures/Aster, choose a local or cloud destination | Ctrl+S, Alt+U |
+
+**Shrink** offers local JPEG at quality 82 with a white background or optional [TinyPNG](https://tinypng.com/developers). Supply your own developer key in **Settings → Discover → TinyPNG**. Android Keystore protects the saved key. Aster asks before sending the edited PNG to [Tinify](https://tinypng.com/developers/reference). The first 500 compressions per month are free. Paid accounts may incur charges. The service makes compressed output available for eight hours. Save or share the compressed copy before making another edit. Editing again returns to the source pixels and applied rectangles.
+
+Temporary exports live in private cache. Aster expires access after 24 hours and cleans up old exports during subsequent exports. The Android picker controls available storage providers, including cloud drives. The selected provider handles syncing. Aster does not host public links.
+
+## Assistant actions
+
+Type `assist` or press **Ctrl+M** to speak through the installed Android recognizer. Aster requests offline recognition, which [the recognizer can ignore](https://developer.android.com/reference/android/speech/RecognizerIntent#EXTRA_PREFER_OFFLINE). Review the transcript and select a result before activation. Aster has no always-on microphone or wake word.
+
+| Try | What happens |
+| --- | --- |
+| `timer 15 minutes tea`, `alarm 07:30`, `wake me up at 6:45 pm`, `alarms` | Hand off to a compatible clock app |
+| `remind me in 20 minutes to call Alex` | Open a local task draft with the reminder ready to review |
+| `directions to Studio 4`, `map Copenhagen` | Start a Google Maps directions request or open a map app |
+| `call 12345678`, `sms 12345678 On my way`, `email alex@example.org Hello` | Open a dialler or draft. The receiving app controls final sending and may ignore supplied text |
+| `battery`, `wifi`, `open calendar` | Check charge, open network controls or search installed apps |
+
+These are English command patterns. They work without an AI account. Speech support and available apps vary by device. Aster does not read other apps’ notifications, control smart homes or impersonate a system assistant.
 
 ## Screens
 
@@ -107,6 +150,9 @@ Checks use the [GitHub Releases API](https://docs.github.com/en/rest/releases/re
 
 | Access | What it does | Required? |
 | --- | --- | --- |
+| Foreground service and media projection | Capture a single frame, without audio, then stop | Declared at install. Android asks before each session |
+| [Set alarms](https://developer.android.com/guide/components/intents-common#Clock) | Ask Clock to handle a timer or alarm | Declared at install |
+| Images and uploads | Pick or receive individual images. TinyPNG receives the edited PNG only after confirmation | Optional. No broad photo access needed |
 | Internet and network state | Fetches [ECB rates](https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml), checks GitHub for app updates or sends chat messages and recent context to the selected provider | Built in. Currency refresh defaults to on. App updates default to off |
 | [Calendar read access](https://developer.android.com/identity/providers/calendar-provider) | Loads visible calendar names and selected occurrences in this Android profile. Android grants access at the calendar provider level. Aster filters what it shows | Optional. Requested when you connect |
 | Calendar write access | Insert the reviewed event and optional alert in the selected calendar. Android’s permission is broader than Aster’s add-only interface | Optional. Requested on the first save if needed |
@@ -366,6 +412,8 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 | `Ui.java`, `Panels.java` | Shared controls, keyboard hints, progress indicators and dialogs |
 | `Keys.java`, `HomeKeys.java`, `ShortcutGuide.java`, `Panels.java`, `When.java` | Native focus and traversal, shortcuts in dialogs, typed calendar and reminder dates |
 | `Engine.java` | Expression parser, units, text, clock, URL handling |
+| `Assistant.java`, `Keycaps.java` | Assistant command previews and keyboard hints |
+| `Snapshot.java`, `Pictures.java`, `Studio.java`, `Tiny.java` | Single-frame capture, image editing, local export and optional compression |
 | `Agenda.java`, `Day.java`, `EventForm.java`, `Brief.java` | Calendar provider, occurrence timing, event editor and daily brief |
 | `Weather.java`, `Forecast.java`, `Sun.java`, `RainChart.java`, `Outlook.java`, `SkyIcon.java`, `Breeze.java` | Foreground location, forecast providers, hourly intervals and cycling wind |
 | `Reminders.java` | Schedule local reminders, restore after restart and post notifications |

@@ -30,6 +30,7 @@ final class Preferences extends Dialog {
         int k=e.getKeyCode();
         if(root!=null&&e.getAction()==KeyEvent.ACTION_DOWN){
             View current=getCurrentFocus();
+            if(e.isAltPressed()&&Keycaps.press(body,e))return true;
             if(k==KeyEvent.KEYCODE_F1){if(Keys.first(e))a.help();return true;}
             if(k==KeyEvent.KEYCODE_TAB&&Keys.command(e)){
                 go(sections[(position()+sections.length+(e.isShiftPressed()?-1:1))%sections.length]);return true;
@@ -113,6 +114,7 @@ final class Preferences extends Dialog {
         if(index>=0&&index<next.size())Keys.focus(next.get(index));
     }
     void draw(int offset){
+        number=0;
         int w=a.getResources().getConfiguration().screenWidthDp;
         if(Build.VERSION.SDK_INT>=30){
             Rect bounds=a.getWindowManager().getCurrentWindowMetrics().getBounds();
@@ -134,7 +136,7 @@ final class Preferences extends Dialog {
         header.addView(title("Settings",20,a.fg),a.lp(0,50,1));
         if(!compact){header.addView(a.label("Aster  "+a.updates.current,13,a.muted,true));space(header,16);}
         TextView done=title("Done",14,a.accent);done.setGravity(Gravity.CENTER);done.setBackground(a.bg(a.tint(a.accent,30),12,a.tint(a.accent,60)));
-        select(done,"Done",this::dismiss);insert(header,done,76,42);insert(root,header,MATCH_PARENT,headerSize);
+        Keycaps.mark(done,"Esc",true);select(done,"Done",this::dismiss);insert(header,done,76,42);insert(root,header,MATCH_PARENT,headerSize);
         View divider=new View(a);divider.setBackgroundColor(a.edge);root.addView(divider,MATCH_PARENT,1);
         LinearLayout main=a.bar(compact);root.addView(main,a.lp(MATCH_PARENT,0,1));
         nav=a.bar(!compact);nav.setGravity(Gravity.TOP);pad(nav,compact?10:12,compact?5:12);
@@ -174,6 +176,7 @@ final class Preferences extends Dialog {
         space(body,7);TextView t=title(text.toUpperCase(Locale.ROOT),11.5f,a.color(1));t.setAccessibilityHeading(true);t.setLetterSpacing(.09f);fill(body,t);space(body,9);
     }
     void note(String text){fill(body,copyText(text,13));space(body,12);}
+    int number;
     void item(int icon,int hue,String caption,String subtitle,String action,Runnable run){
         int ink=a.color(hue);
         LinearLayout row=a.bar(false);pad(row,compact?11:14,12);row.setMinimumHeight(d(62));
@@ -189,7 +192,15 @@ final class Preferences extends Dialog {
             TextView c=title(action,13,run==null?a.muted:a.accent);c.setGravity(Gravity.CENTER);pad(c,10,5);c.setMaxWidth(d(compact?104:158));c.setSingleLine(false);c.setMaxLines(2);c.setMinHeight(d(36));if(run!=null)c.setBackground(a.bg(a.tint(a.accent,24),11,0));
             insert(row,c,WRAP_CONTENT,WRAP_CONTENT);
         }
-        if(run!=null)select(row,null,run);
+        if(run!=null){
+            if(number<10){
+                String key=Keycaps.number(number++);
+                row.setTag(Keycaps.TAG,key);
+                if(compact){space(text,4);text.addView(a.label(key,11,a.accent,true));}
+                else{space(row,8);row.addView(Ui.key(a,key));}
+            }
+            select(row,null,run);
+        }
         fill(body,row);space(body,9);
     }
     void guide(String... steps){
@@ -219,6 +230,8 @@ final class Preferences extends Dialog {
                 text.addView(name,a.lp(0,24,1));
                 TextView check=title(on?"✓":"",13,a.dark?0xff201c32:Color.WHITE);check.setGravity(Gravity.CENTER);
                 check.setBackground(a.bg(on?a.accent:0,10,on?0:a.muted));insert(text,check,19,19);fill(card,text);
+                String key=Keycaps.number(number++);card.setTag(Keycaps.TAG,key);
+                card.addView(a.label(key,11,a.muted,false));
                 select(card,names[j],()->{if(!on)a.applyTheme(m);});card.setSelected(on);
                 pair.addView(card,a.lp(0,WRAP_CONTENT,1));if(j<i+columns-1)space(pair,9);
             }
@@ -439,6 +452,10 @@ final class Preferences extends Dialog {
         note("Off leaves checks manual. Check daily asks before downloading. Auto-install verifies the signature before asking Android to install the update.");
     }
     void discover(){
+        section("Assistant and images");
+        example("assist","Voice, timers, calls, directions and drafts",bolt,0);
+        example("shot","Take and edit a screenshot",camera,5);
+        item(camera,1,"TinyPNG","Compress only when you confirm an upload.","API key",a.pictures::setup);
         item(aster,0,"Quick tour","Search, plan your day and choose a home layout.","Start",()->{dismiss();new Tour(a);});
         example("f ext:pdf","Search for PDFs without changing tabs",folder,2);
         example("ai ","Open or resume a conversation  ·  Ctrl+J",ai,3);

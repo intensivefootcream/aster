@@ -198,6 +198,15 @@ public class ChatTest extends Instrumentation {
             a.prefs.edit().putStringSet("calIds",java.util.Collections.singleton(""+work)).apply();a.agenda.load();
         });
         until(()->a.agenda.slots.size()==1,"calendar filter");
+        AtomicReference<AlertDialog> details=new AtomicReference<>();
+        ui(()->details.set(a.agenda.details(a.agenda.slots.get(0))));
+        photo("eventDetails");
+        ui(()->{
+            check(Keycaps.key(details.get().getButton(-3)).equals("Alt+T"),"New task label");
+            check(Keycaps.key(details.get().getButton(-2)).equals("Alt+A"),"Ask AI label");
+            chord(details.get(),KeyEvent.KEYCODE_ESCAPE,0);
+        });
+        until(()->!details.get().isShowing(),"Dismiss details");
         AtomicReference<EventForm> editor=new AtomicReference<>();
         ui(()->{
             check(a.agenda.slots.get(0).title.equals("Design review"),"calendar selection");
@@ -205,7 +214,11 @@ public class ChatTest extends Instrumentation {
             f.place.setText("Room 2");f.detail.setText("Review the prototype and agree on next steps.");f.alert=15;f.render();
         });
         photo("eventForm");
-        ui(()->editor.get().save());
+        ui(()->{
+            EventForm f=editor.get();
+            check(Keycaps.key(f.saveButton).equals("Ctrl+S"),"Save key on button");
+            chord(f.d,KeyEvent.KEYCODE_S,KeyEvent.META_CTRL_ON);
+        });
         until(()->a.agenda.slots.stream().anyMatch(x->x.title.equals("Team workshop")),"event persisted and reloaded");
         long id=a.agenda.slots.stream().filter(x->x.title.equals("Team workshop")).findFirst().get().id;
         try(android.database.Cursor c=a.getContentResolver().query(CalendarContract.Reminders.CONTENT_URI,new String[]{"minutes"},"event_id = ?",new String[]{""+id},null)){
@@ -258,6 +271,59 @@ public class ChatTest extends Instrumentation {
         photo(layout+"Editor");
         ui(()->a.finish());
     }
+    void chord(Dialog d,int k,int flags){
+        long t=SystemClock.uptimeMillis();
+        for(int action:new int[]{0,1})d.dispatchKeyEvent(new KeyEvent(t,t,action,k,0,flags));
+    }
+    void imageAndAssistant()throws Exception{
+        ui(()->{
+            check(Assistant.hour(12,0,"am")==0&&Assistant.hour(12,0,"pm")==12&&Assistant.hour(13,0,"pm")==-1,"12-hour alarms");
+            check(Assistant.hour(23,60,null)==-1&&Assistant.seconds(25,"hours")==-1,"Reject invalid time");
+            check(Tiny.output("https://api.tinify.com/output/abc-123")&&!Tiny.output("https://wrong.invalid/output/test")
+                &&!Tiny.output("https://api.tinify.com/output/../../evil"),"Confine TinyPNG downloads");
+            a.set("timer 15 minutes tea");check(a.rows.get(0).name.startsWith("Timer"),"Timer intent preview");
+            a.set("wake me up at 6:45 pm");check(a.rows.get(0).name.contains("18:45"),"Evening alarm");
+            a.set("remind me in 5 minutes to check the oven");check(a.rows.get(0).name.equals("check the oven"),"Local reminder preview");
+            a.set("sms 12345678 On my way");check(a.rows.get(0).sub.equals("On my way"),"Message draft");
+            a.set("directions to Studio 4");check(a.rows.get(0).name.contains("Studio 4"),"Destination");
+            a.companion.heard(new Intent().putStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS,
+                new java.util.ArrayList<>(java.util.Arrays.asList("Set a timer for 10 minutes."))));
+            check(a.rows.get(0).name.startsWith("Timer"),"Voice transcript preview");
+            a.set("assist");
+        });
+        photo("assistantTools");
+        ui(()->a.set("shot"));photo("captureOptions");
+        ui(()->{
+            Bitmap sample=Bitmap.createBitmap(1000,540,Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas c=new android.graphics.Canvas(sample);
+            c.drawColor(0xff211d35);android.graphics.Paint paint=new android.graphics.Paint(1);
+            paint.setTextSize(26);paint.setColor(0xff80e2d5);c.drawText("DESIGN REVIEW",75,98,paint);
+            paint.setTextSize(53);paint.setColor(0xfff6f3ff);c.drawText("Studio workshop",75,190,paint);
+            paint.setTextSize(34);c.drawText("Thursday    09:30 – 10:15",75,300,paint);
+            c.drawText("Guest access     472 512",75,405,paint);
+            a.pictures.show(sample,true,0);
+        });
+        waitForIdleSync();
+        ui(()->{
+            Studio st=a.pictures.active;
+            chord(st,KeyEvent.KEYCODE_C,KeyEvent.META_ALT_ON);check(st.mode.equals("Crop"),"Alt+C");
+            st.box.set(20,25,940,510);st.apply();check(st.crop.width()==920,"Crop");
+            chord(st,KeyEvent.KEYCODE_Z,KeyEvent.META_CTRL_ON);check(st.crop.width()==1000,"Undo");
+            st.select("Mark");st.box.set(63,261,477,313);st.apply();
+            st.select("Redact");st.box.set(300,365,520,416);st.apply();
+            Bitmap b=st.render();int pad=st.border();
+            check(b.getPixel(pad+369,pad+395)==android.graphics.Color.BLACK&&b.getWidth()>1000,"Opaque redaction and shadow");b.recycle();
+        });
+        photo("imageEditor");
+        ui(()->a.pictures.active.export("JPEG"));
+        until(()->!a.pictures.active.busy,"JPEG worker");
+        ui(()->{
+            Studio st=a.pictures.active;check(st.result!=null&&st.result.length()>0,"JPEG file");
+            check(android.graphics.BitmapFactory.decodeFile(st.result.getPath())!=null,"Decode JPEG");
+            st.dismiss();a.set("");
+        });
+        report("Verified assistant command previews, image editor keys, crop, redaction, undo, shadow and JPEG");
+    }
     void verify()throws Exception{
         Context ctx=getTargetContext();
         a=(Palette)startActivitySync(new Intent(ctx,Palette.class).setAction(Intent.ACTION_ASSIST).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -273,6 +339,7 @@ public class ChatTest extends Instrumentation {
             check(a.rows.get(0).name.equals("Get Stay Awake"),"Missing companion offers download");
         });
         photo("getAwake");
+        imageAndAssistant();
         ShortcutGuide keys=new ShortcutGuide(a);
         AtomicReference<AlertDialog> how=new AtomicReference<>();
         ui(()->how.set(keys.show()));
@@ -411,7 +478,13 @@ public class ChatTest extends Instrumentation {
             forecast.set(w.details());
         });
         photo("forecastDetails");
-        ui(()->forecast.get().dismiss());
+        ui(()->{
+            AlertDialog dialog=forecast.get();
+            check("Alt+S".equals(Keycaps.key(dialog.getButton(-2))),"Forecast settings label");
+            chord(dialog,KeyEvent.KEYCODE_S,KeyEvent.META_ALT_ON);
+        });
+        until(()->a.inSettings()&&a.preferences.page==10,"Forecast settings shortcut");
+        ui(()->a.preferences.dismiss());
         report("Verified companion discovery, tour replay, weather motion preference and hourly precipitation controls");
         agenda();
         ui(()->{
