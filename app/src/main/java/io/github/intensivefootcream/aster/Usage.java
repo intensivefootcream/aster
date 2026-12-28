@@ -109,7 +109,7 @@ final class Usage {
         public void run(){
             if(!a.meter.isShown())return;
             View v=a.meter.getChildAt(0);
-            if(v instanceof Strip){((Strip)v).bind();a.ui.postDelayed(this,30000);}
+            if(v instanceof Strip){((Strip)v).bind();a.ui.postDelayed(this,15000);}
         }
     };
     void render(){
@@ -156,7 +156,9 @@ final class Usage {
                 row.addView(group,a.lp(0,WRAP_CONTENT,1));group.addView(name);
                 View dot=new View(a);dot.setBackground(a.bg(hue,4,0));name.addView(dot,a.lp(7,7,0));a.gap(name,6);
                 name.addView(label(NAMES[i],14,a.fg,true),a.lp(0,19,1));
-                name.addView(label(age(i,now),11,a.muted,false),a.lp(WRAP_CONTENT,18,0));
+                TextView ageLabel=label(age(i,now),11,a.muted,false);
+                ageLabel.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+                name.addView(ageLabel,a.lp(55,18,0));
                 desc.append(NAMES[i]+" "+age(i,now)+". ");
                 for(int w=0;w<2;w++){
                     String k=key(i,w);
@@ -169,7 +171,9 @@ final class Usage {
                     desc.append(caption+"   "+time+". ");
                     LinearLayout numbers=a.bar(false);a.gap(group,5);group.addView(numbers);
                     numbers.addView(label(caption,12,a.fg,true),a.lp(0,17,1));
-                    numbers.addView(label(time,12,stale?a.muted:hue,true),a.lp(WRAP_CONTENT,17,0));
+                    TextView timer=label(time,12,stale?a.muted:hue,true);
+                    timer.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+                    numbers.addView(timer,a.lp(51,17,0));
                     a.gap(group,3);
                     int color=100-used<=15?a.color(3):hue;
                     group.addView(new View(a){

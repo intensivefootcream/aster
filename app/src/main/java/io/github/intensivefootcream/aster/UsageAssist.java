@@ -64,7 +64,7 @@ public final class UsageAssist extends VoiceInteractionService {
         void label(CharSequence t){
             if(t==null||t.length()==0||t.length()>260||data.length()>1800)return;
             String s=Allowance.clean(t.toString());
-            if(s.matches("(?:plan |your |ai |subscription |account )?usage(?: limits?| & limits| and limits| overview)?|plan limits|limits and usage"))heading=true;
+            if(s.matches("(?:plan |your |ai |subscription |account |chatgpt |claude )?usage(?: limits?| & limits| and limits| overview)?|plan limits|limits and usage"))heading=true;
             if(s.matches(".*(%|limit|usage|session|reset|refresh|renew|hours?|week|5h|7d|fable|opus|sonnet).*")||
                s.matches("[0-9 :.,apmhd-]+")||s.matches("(remaining|used|left|available)"))data.append(s).append(' ');
         }

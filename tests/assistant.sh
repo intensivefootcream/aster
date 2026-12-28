@@ -12,7 +12,8 @@ if adb shell cmd role add-role-holder --user 0 android.app.role.ASSISTANT "$pkg"
     adb shell input keyevent KEYCODE_ASSIST
     sleep 3
     adb exec-out screencap -p > screens/assistantLaunch.png
-    if adb shell dumpsys window windows | grep mCurrentFocus | grep -q "$pkg";then
+    adb shell uiautomator dump /sdcard/assistant.xml >/dev/null || true
+    if adb exec-out cat /sdcard/assistant.xml | grep -Fq "package=\"$pkg\"";then
         echo 'Verified system assistant launch'
     else
         adb logcat -d -b crash | tail -16

@@ -9,4 +9,4 @@ Install **Aster.apk** over your current version.
 
 **APK SHA-256**
 
-`103f5151e38b0a4a2b811a23cb17f55923d98aac4c4c16c08daca90faefa8d5a`
+`ca08f7c0db10213d567438b45a0c15c048f87d7ffc55c1f9bdb871515bdc3b5c`
