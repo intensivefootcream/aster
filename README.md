@@ -105,6 +105,10 @@ Aster can show the last readable ChatGPT and Claude allowances side by side. The
 
 When enabled, Android can supply the current app's view hierarchy. Aster checks the package before reading labels, ignores secondary activities and accepts readings only from ChatGPT and Claude. Only percentages, reset timestamps and reading times are kept in local preferences. The assistant requests no screenshot for this purpose. No Accessibility Service, notification listener, personal API key, copying or desktop helper is involved.
 
+![Aster Home with two example subscriptions, allowance bars and separate reset times](docs/images/usageHome.jpg)
+
+*Android 15 emulator with example readings. The displayed percentages are sample data.*
+
 ## Screens
 
 | Type `assist` for commands | Type `shot` for capture options |
@@ -115,9 +119,13 @@ When enabled, Android can supply the current app's view hierarchy. Aster checks 
 
 ![Aster image editor with a highlighted time, covered guest code, window shadow and shortcut labels on each tool](docs/images/imageEditor.jpg)
 
+**Sample a pixel.** Press **Alt+I**, use the arrow keys to position the magnifier, then press **Enter** to copy HEX. [Phone layout](docs/images/phoneStudio.jpg) · [Short window](docs/images/shortStudio.jpg)
+
+![The magnifier, color swatch and RGB values in the Aster editor](docs/images/colorPicker.jpg)
+
 **Turn an event into a task.** Press **Alt+T** in the [event details](docs/images/eventDetails.jpg), **Ctrl+R** for a reminder and **Ctrl+S** to save.
 
-**Start on Home.** Press ↑ from the first task to reach weather, the brief and upcoming events. With no results, ↓ enters the first card. Use ← and → from an event to reach the calendar and the new event button. Press F1 for the full guide.
+**Start on Home.** Press ↑ from the first task to reach AI usage when enabled, weather, the brief and upcoming events. With no results, ↓ enters the first card. Use ← and → from an event to reach the calendar and the new event button. Press F1 for the full guide.
 
 | Minimal mode with two open tasks | Hourly temperature, rain and wind |
 | --- | --- |
@@ -147,7 +155,7 @@ Turn on **Settings → Appearance → Minimal mode** for just your cards, tasks 
 | --- | --- |
 | ![Aster chat composer](docs/images/chatHome.jpg) | ![Aster chat with a follow-up](docs/images/chat.jpg) |
 
-These are Android 15 emulator screenshots of Aster 1.14 and 1.15. The calendars, documents, weather and chat replies are test examples. The animation link is a preview. Actual keyboard and system bar layouts vary by device.
+These are Android 15 emulator screenshots of Aster 1.14 through 1.17. The calendars, documents, weather and chat replies are test examples. The animation link is a preview. Actual keyboard and system bar layouts vary by device.
 
 ## Installation
 
@@ -440,6 +448,7 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 | `Ui.java`, `Panels.java` | Shared controls, keyboard hints, progress indicators and dialogs |
 | `Keys.java`, `HomeKeys.java`, `ShortcutGuide.java`, `Panels.java`, `When.java` | Native focus and traversal, shortcuts in dialogs, typed calendar and reminder dates |
 | `Engine.java` | Expression parser, units, text, clock, URL handling |
+| `UsageAssist.java`, `Usage.java`, `Allowance.java` | Optional assistant context, local usage card and window parsing |
 | `Assistant.java`, `Keycaps.java` | Assistant command previews and keyboard hints |
 | `Snapshot.java`, `Pictures.java`, `Studio.java`, `Tiny.java` | Single-frame capture, image editing, local export and optional compression |
 | `Agenda.java`, `Day.java`, `EventForm.java`, `Brief.java` | Calendar provider, occurrence timing, event editor and daily brief |
@@ -461,11 +470,17 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 
 ## Reading the cycling cat
 
+![Animation preview of the same riding cat in light wind, strong gusts and sustained strong wind](docs/images/cycling.gif)
+
+*Illustrated preview from the animation code. The two numbers below each cat are wind and gusts in km/h, with a cycling threshold of 25 km/h.*
+
 The rider leans forward as steady wind approaches your selected cycling threshold. The scarf and short bursts of wind lines show how much stronger gusts are than sustained wind. A warning dot with an exclamation mark remains visible when the current wind reaches your limit or gusts reach 1.5 times that limit, including with animation disabled. The text reports wind and gusts in km/h. The animation illustrates strength, not the wind direction along a route.
 
 ## Compatibility
 
 Android 10+ (API 29). Compiled and targeted against Android 15 (API 35).
+
+The [1.17 Android run](https://github.com/intensivefootcream/aster/actions/runs/52314008825) covered the signed upgrade from 1.16 and used synthetic subscription labels to check percentages, reset countdowns, the two-provider layout, arrow navigation and clearing stored readings. Actual ChatGPT and Claude screens, Samsung DeX behaviour and Play Protect installation on a physical device remain unverified.
 
 The [1.16 Android run](https://github.com/intensivefootcream/aster/actions/runs/52285567061) checked the signed upgrade, full-display capture, immediate exit with Ctrl+Enter, the magnifier, redacted pixels, HEX copying and toolbar bounds.
 
