@@ -46,65 +46,37 @@ Aster uses a floating Android activity. Android handles focus, dismissal and inp
 
 ## Screens
 
-**Navigate by arrow key.** Press ↑ from the first task to reach weather, the brief and upcoming events. With no results, ↓ enters the first card. Use ← and → from an event to reach the calendar and the new event button. Press F1 for the full guide.
+**Start on Home.** Press ↑ from the first task to reach weather, the brief and upcoming events. With no results, ↓ enters the first card. Use ← and → from an event to reach the calendar and the new event button. Press F1 for the full guide.
 
-| Keyboard shortcuts | Cycling wind |
+| Minimal mode with two open tasks | Hourly temperature, rain and wind |
 | --- | --- |
-| ![Keyboard guide with topic tabs and keycaps](docs/images/keyboardGuide.jpg) | <img src="docs/images/cycling.gif" width="160" alt="Preview of a cycling cat with a fluttering scarf"><br>Animation preview at 24 km/h. The cat pedals faster as wind picks up. In Aster it settles after a few seconds. |
+| ![Aster with two upcoming events, the weather and two tasks](docs/images/minimalDay.jpg) | ![The same hour highlighted on three linked forecast charts](docs/images/forecastDetails.jpg) |
 
-| Minimal mode with your day ahead | Hourly rain and wind |
+Turn on **Settings → Appearance → Minimal mode** for just your cards, tasks and pins. [See how Home shrinks when there are no tasks](docs/images/quietDay.jpg). Type to search, or open **Tools** for the full list.
+
+| Appearance | Keyboard shortcuts |
 | --- | --- |
-| ![Your next events, weather and tasks without tool suggestions](docs/images/minimalDay.jpg) | ![Temperature, rain, wind and gusts with one selected hour](docs/images/forecastDetails.jpg) |
+| ![Four theme previews and switches for Home and result spacing](docs/images/themes.jpg) | ![Shortcut guide with topic tabs and keycaps](docs/images/keyboardGuide.jpg) |
 
-[See Home with no open tasks](docs/images/quietDay.jpg)
+[Phone settings](docs/images/phoneSettings.jpg) · [Light theme](docs/images/light.jpg) · [First launch](docs/images/welcome.jpg) · [Cycling cat animation preview](docs/images/cycling.gif)
 
-**Choose what stays on Home.** Turn on **Settings → Appearance → Minimal mode** to keep just your cards, tasks and pins. The window shrinks to fit. Type to search, or open **Tools** for the full list.
+**Capture and finish work.** Type `t Prepare the workshop`, press **Enter** to save, then **Enter** on the selected task to complete it. **F2** opens the editor. **Ctrl+Z** undoes a local completion.
 
-| A quiet start | First launch |
+| Edit a task | Review an event and a scheduling conflict |
 | --- | --- |
-| ![Minimal mode without personal cards](docs/images/minimal.jpg) | ![Aster’s quick tour](docs/images/welcome.jpg) |
+| ![Task title, notes, due date, reminder and actions](docs/images/newtask.jpg) | ![Calendar editor with an overlapping event warning](docs/images/eventForm.jpg) |
 
-| Your next events and daily brief | Review a new event |
-| --- | --- |
-| ![Agenda, daily brief, weather and tasks in Aster](docs/images/agendaHome.jpg) | ![Aster’s calendar event editor](docs/images/eventForm.jpg) |
-
-**See what’s next.** Tap a meeting to prepare for it, check the gap between appointments or create an event with the plus button. Start typing to switch to search. The screenshots use disposable calendars, example tasks and a simulated forecast.
-
-| Weather and upcoming tasks | Choose when to get a reminder |
-| --- | --- |
-| ![Rain and cycling wind above open tasks](docs/images/today.jpg) | ![Remind me presets for a local task](docs/images/timeChoices.jpg) |
-
-**Your day at a glance.** The forecast and tasks shown here are synthetic examples rendered in Aster on the Android emulator.
-
-| Find a note by a word in its body | Create a task with a due date |
-| --- | --- |
-| ![Aster finds Design review when searching for prototype](docs/images/searchbody.jpg) | ![Preparing a workshop in the task editor](docs/images/newtask.jpg) |
-
-**Notes and tasks.** Search from the main bar. Tap a task title to edit it or check the box to complete it. [Connect other apps or import a note](docs/Connections.md).
-
-| Start with a question or draft | Follow up without repeating yourself |
-| --- | --- |
-| ![Aster chat composer](docs/images/chatHome.jpg) | ![Aster chat with a follow-up](docs/images/chat.jpg) |
-
-**Chat inside Aster.** These screenshots show the native Android interface with simulated responses from the emulator test. No personal account was used.
-
-![Aster 1.4 showing a file preview to the right of the search results](docs/images/preview.jpg)
+[See the action bar in a short window](docs/images/shortEditor.jpg) · [Connect other apps or import a note](docs/Connections.md)
 
 **Preview files in place.** Select a document and press **Ctrl+Enter**. Keep the pane open and use **↑ ↓** to compare files. Press **Esc** to return to the search.
 
-These screenshots come from Aster 1.2–1.12 on an Android 15 tablet emulator. The example documents contain synthetic text. Window decorations and keyboards vary by device.
+![A file preview beside matching search results](docs/images/preview.jpg)
 
-| Quick actions | App search |
+| Start with a question or draft | Follow up in the same conversation |
 | --- | --- |
-| ![Aster command list](docs/images/home.jpg) | ![Applications tab](docs/images/apps.jpg) |
-| **Translate inside the palette** | **ChatGPT connection options** |
-| ![English to Danish in Aster](docs/images/inlineTranslate.jpg) | ![Plan, API or web panel](docs/images/connection.jpg) |
-| **Permissions at a glance** | **Live theme previews** |
-| ![Storage, assistant and update status](docs/images/permissions.jpg) | ![Appearance previews](docs/images/themes.jpg) |
-| **AI and translation** | **Shared storage setup** |
-| ![AI and translation preferences](docs/images/writing.jpg) | ![Access and folder choices](docs/images/storage.jpg) |
-| **Currency conversion** | **Word and character counts** |
-| ![ECB currency results](docs/images/currency.jpg) | ![Counting text](docs/images/count.jpg) |
+| ![Aster chat composer](docs/images/chatHome.jpg) | ![Aster chat with a follow-up](docs/images/chat.jpg) |
+
+These are Android 15 emulator screenshots of Aster 1.14. The calendars, documents, weather and chat replies are test examples. The animation link is a preview. Actual keyboard and system bar layouts vary by device.
 
 ## Installation
 
@@ -414,6 +386,8 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 ## Compatibility
 
 Android 10+ (API 29). Compiled and targeted against Android 15 (API 35).
+
+The [1.14 Android run](https://github.com/intensivefootcream/aster/actions/runs/52264877551) tested a signed upgrade from 1.13, following the [1.12 to 1.13 upgrade](https://github.com/intensivefootcream/aster/actions/runs/52203020791). A separate debug build on the emulator exercised a 360 × 768 dp phone layout and a 752 × 344 dp window. It checked the bottom clearance in Settings and verified that the completion hint changes when selection leaves a task. These checks do not cover Samsung DeX on physical hardware.
 
 The [1.12 Android tablet run](https://github.com/intensivefootcream/aster/actions/runs/52199322761) passed 154 Java and five HTTPS request checks. It tested arrows between tasks, weather and events, focus after refresh, the F1 guide, forecast readings and the signed upgrade from 1.11. The emulator fetched current intervals from both providers for a fixed point in Oslo. The screenshots use simulated weather and device time.
 

@@ -2,6 +2,12 @@
 
 These checks use the official signed Aster and Stay Awake releases. Use a disposable calendar or an account you control. Do not clear the data of an everyday installation or share signing backups.
 
+## Window sizing
+
+1. On a phone with three-button navigation, open Appearance and scroll to Compact results. Check that the switch and its label stay clear of all three buttons. Rotate the phone and check the theme samples again.
+2. Open a task, focus Details and bring up the on-screen keyboard. Resize the window vertically. Check that the fields scroll above the action bar and that Cancel and Save remain visible.
+3. On a busy Home screen, move from the last open task to the first quick action. Check that Enter to complete disappears. Move back and verify the task hint returns.
+
 ## Keyboard and spacing
 
 1. Open Aster and type `t Buy apples`. Press Enter once. The new task should be highlighted without a dialog. Enter completes it, Ctrl+Z reverses the local change, and F2 edits it. Hold Enter briefly and check that it acts only once.

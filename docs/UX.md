@@ -1,3 +1,19 @@
+# Aster 1.14 · Keeping the next action visible
+
+## Home
+
+The main button follows the keyboard selection. The task hint disappears when you move to an event or quick action. On a busy day, Aster keeps the Quick actions heading with its first row. The next group is still available with the arrow keys or a scroll.
+
+## Forms and Settings
+
+A task has two common paths. Enter finishes it from Home. F2 opens an editor for details. Save and Cancel stay below the scrolling fields so that a long note, reminder or conflict message cannot push them out of reach.
+
+The four appearance previews sit side by side when there is room. On a narrow phone they form two rows. A switch describes the current state, and tapping the entire row changes it. Ctrl+Tab moves through all settings sections, including those outside the visible strip.
+
+## Window checks
+
+The [device checklist](Device-checks.md) covers the keyboard path and a resize with the on-screen keyboard. The Android emulator is useful for catching overlaps. A physical tablet is still needed to check Samsung’s taskbar, input method and external display behaviour.
+
 # Aster 1.8 · A glance at the day
 
 A useful home screen answers two questions before you type. What starts next? Is there anything I need to act on before then?
