@@ -142,6 +142,56 @@ public class ChatTest extends Instrumentation {
         v.put(Events.EVENT_LOCATION,location);v.put(Events.DESCRIPTION,"PRIVATE DETAILS");
         EventForm.insert(a.getContentResolver(),v,10);
     }
+    void dashboards(){
+        check(UsageAssist.browser("com.android.chrome",UsageDashboard.CODEX)==0,"Chrome usage page");
+        check(UsageAssist.browser("com.sec.android.app.sbrowser",UsageDashboard.URL[1])==1,"Samsung usage page");
+        check(UsageAssist.browser("other.app",UsageDashboard.URL[0])<0,"Ignore other apps");
+        for(String url:new String[]{"https://chatgpt.com/settings/usage-extra","https://claude.ai/chat",
+            "https://auth.openai.com/settings/usage","http://chatgpt.com/settings/usage",
+            "https://claude.ai@chatgpt.com/settings/usage","https://claude.ai.example.org/settings/usage"})
+            check(UsageDashboard.provider(url)<0,"Reject "+url);
+        AtomicReference<UsageDashboard> ref=new AtomicReference<>();
+        AtomicInteger loads=new AtomicInteger();
+        ui(()->{
+            UsageDashboard d=new UsageDashboard(a,2){
+                void load(android.webkit.WebView w,String url){
+                    String data=provider(url)==0?"5-hour limit 77% remaining Resets in 1h":"Weekly limits 19% used";
+                    w.loadDataWithBaseURL(url,"<html><body>"+data+"</body></html>","text/html","UTF-8",null);
+                    loads.incrementAndGet();
+                }
+            };
+            ref.set(d);d.show();
+        });
+        UsageDashboard d=ref.get();
+        until(()->loads.get()==2&&d.panes[0].note.getText().toString().startsWith("Select")&&
+            d.panes[1].note.getText().toString().startsWith("Select"),"Load both local dashboards");
+        ui(()->check(!a.usage.ready(0)&&!a.usage.ready(1),"Navigation alone saves nothing"));
+        for(int i=0;i<2;i++){
+            int index=i;
+            AtomicBoolean selected=new AtomicBoolean();
+            ui(()->{
+                chord(d,KeyEvent.KEYCODE_1+index,KeyEvent.META_ALT_ON);
+                d.panes[index].web.evaluateJavascript("window.getSelection().selectAllChildren(document.body);String(window.getSelection())",
+                    value->selected.set(value!=null&&value.contains("%")));
+            });
+            until(selected::get,"Fixture selection");
+            ui(()->chord(d,KeyEvent.KEYCODE_ENTER,KeyEvent.META_CTRL_ON));
+            until(()->a.usage.ready(index),"Transfer selected limits");
+        }
+        ui(()->{
+            check(!UsageAssist.enabled(a)&&a.usage.visible(),"Save independent of assistant");
+            check(a.prefs.getInt(Usage.key(0,0),-1)==23&&a.prefs.getInt(Usage.key(1,1),-1)==19,"Correct dashboard totals");
+            long stamp=a.prefs.getLong(Usage.STAMP,0);
+            check(!Usage.store(a,1,"Sign in",true)&&a.prefs.getLong(Usage.STAMP,0)==stamp&&a.usage.ready(1),"No false refresh");
+            chord(d,KeyEvent.KEYCODE_3,KeyEvent.META_ALT_ON);
+            chord(d,KeyEvent.KEYCODE_R,KeyEvent.META_CTRL_ON);
+            check(loads.get()==4,"Reload both");
+            chord(d,KeyEvent.KEYCODE_ESCAPE,0);
+            check(!d.isShowing(),"Close dashboard");
+            a.usage.toggle(false);Keys.focus(a.query);
+        });
+        report("Verified both dashboard selections, shortcuts, refresh and origin checks with local fixtures");
+    }
     void agenda()throws Exception{
         long work=addCalendar("Work",0xffa999ff),studio=addCalendar("Studio",0xff5ce4c7);
         long date=System.currentTimeMillis()/900000*900000+1800000;
@@ -182,6 +232,7 @@ public class ChatTest extends Instrumentation {
             Keys.focus(a.query);a.usage.toggle(false);check(!a.usage.ready(0)&&!a.usage.ready(1),"Clear readings");
         });
         report("Verified usage parsing, opt-in, two provider card, arrows and clearing");
+        dashboards();
         ui(()->{a.prefs.edit().putBoolean("homeTasks",false).apply();a.update();});
         photo("quietDay");
         ui(()->{

@@ -7,7 +7,7 @@ import java.util.regex.*;
 
 /** Parse only labelled allowance windows. Never infer usage from message counts. */
 final class Allowance {
-    static final Pattern WINDOW=Pattern.compile("(?<!in )\\b(current session|(?:5|five)[ -]?hour(?:s)?|5h|weekly(?: limits?)?|(?:7|seven)[ -]?day(?:s)?|this week|extra usage|usage credits|fable only|opus only|sonnet only)\\b");
+    static final Pattern WINDOW=Pattern.compile("(?<!in )\\b(current session|(?:5|five)[ -]?hour(?:s)?|5h|7d|weekly(?: limits?)?|(?:7|seven)[ -]?day(?:s)?|this week|extra usage|usage credits|fable only|opus only|sonnet only)\\b");
     static final Pattern PERCENT=Pattern.compile("(?<![.\\d-])(100|[1-9]?\\d)(?:\\.(\\d+))?\\s*%\\s*(used|spent|consumed|remaining|left|available)?");
     static final Pattern SPAN=Pattern.compile("(\\d{1,4})\\s*(days?|d|hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)\\b");
     static final Pattern CLOCK=Pattern.compile("(?<![\\d:])(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?\\b");
@@ -19,7 +19,7 @@ final class Allowance {
         Reading(int used,long reset){this.used=used;this.reset=reset;}
     }
     static String clean(String s){
-        return s.toLowerCase(Locale.ROOT).replaceAll("[\\s\\p{Z}]+"," ").replace('‑','-').replace('–','-').trim();
+        return s.toLowerCase(Locale.ROOT).replaceAll("[\\s\\p{Z}]+"," ").replace('‑','-').replace('–','-').replace('−','-').replace(" %","%").trim();
     }
     static Reading[] parse(String raw,ZonedDateTime now){
         Reading[] out=new Reading[2];
@@ -58,6 +58,12 @@ final class Allowance {
         return new Reading(used,reset);
     }
     static long deadline(String text,ZonedDateTime now){
+        Matcher timer=Pattern.compile("^in (\\d{1,3}):(\\d{2})(?::(\\d{2}))?\\b").matcher(text);
+        if(timer.find()){
+            int m=Integer.parseInt(timer.group(2)),s=timer.group(3)==null?0:Integer.parseInt(timer.group(3));
+            if(m>59||s>59)return 0;
+            return now.plusHours(Integer.parseInt(timer.group(1))).plusMinutes(m).plusSeconds(s).toInstant().toEpochMilli();
+        }
         Matcher span=SPAN.matcher(text);long seconds=0;
         while(span.find()){
             char unit=span.group(2).charAt(0);
@@ -71,7 +77,7 @@ final class Allowance {
             int month="janfebmaraprmayjunjulaugsepoctnovdec".indexOf(date.group(1))/3+1;
             day=LocalDate.of(day.getYear(),month,Integer.parseInt(date.group(2)));
             if(day.isBefore(now.toLocalDate()))day=day.plusYears(1);
-            text=text.substring(date.end());fixed=true;
+            text=text.substring(0,date.start())+" "+text.substring(date.end());fixed=true;
         }else if(text.contains("tomorrow")){day=day.plusDays(1);fixed=true;}
         else for(int i=0;i<7;i++)if(text.matches(".*\\b"+DAYS[i]+"[a-z]*\\b.*")){
             day=day.with(TemporalAdjusters.nextOrSame(DayOfWeek.of(i+1)));fixed=true;break;

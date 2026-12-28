@@ -21,7 +21,7 @@ final class ChatPlan {
     static final class Problem extends IOException {Problem(String message){super(message);}}
     static boolean active(Palette a){return a.prefs.contains("plan");}
     static boolean busy;
-    static void usage(Palette a){a.systemPage(new Intent(Intent.ACTION_VIEW,Uri.parse("https://chatgpt.com/settings/usage")));}
+    static void usage(Palette a){a.usage.open(0);}
     static void choose(Palette a){
         SharedPreferences p=a.prefs;
         LinkedHashMap<String,Runnable> menu=new LinkedHashMap<>();
@@ -38,7 +38,7 @@ final class ChatPlan {
             });
         }
         menu.put("Continue with ChatGPT",()->login(a,""));
-        menu.put("Manage usage  ↗",()->usage(a));
+        menu.put("Manage usage",()->usage(a));
         a.menu("ChatGPT accounts",menu);
     }
     static void login(Palette a,String previous){

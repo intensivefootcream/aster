@@ -1,12 +1,12 @@
-### Aster 1.17 · Usage windows and wind conditions
+### Aster 1.18 · Subscription dashboards
 
 Install **Aster.apk** over your current version.
 
-- The cycling cat leans into the wind. Its scarf pulses with gusts. A warning appears when the current wind or gusts reach your cycling threshold. Both speeds are labelled.
-- Try **usage** on Android 12+. Enable the Home card and choose Aster as the digital assistant. In ChatGPT or Claude, open Settings → Usage and invoke Aster with your assistant gesture or key. Readable English figures update automatically at invocation.
-- Aster shows each app’s last reading and counts down to recognised resets. This is an experimental screen-text integration, with no background account access. An app or device can withhold the figures. No accessibility service is used.
-- The screenshot editor leaves extra clearance on narrow displays. **Ctrl+Enter** exits directly. **Alt+I** samples a pixel.
+- Type **usage** to open ChatGPT and Claude usage side by side on a tablet. Sign in on the provider pages. **Alt+1** and **Alt+2** focus one account, **Ctrl+R** reloads the visible dashboards.
+- To update Home, select the usage labels and percentages on a dashboard and press **Ctrl+Enter**. Aster reads only your selection. No clipboard, computer or accessibility service required.
+- Alternatively, enable the assistant reader and invoke Aster over the usage screen of a supported app or browser on Android 12+. This depends on screen context being available.
+- Home shows the last successful reading. Account sign-in and the figures available vary by plan and browser. There is no unattended account polling.
 
 **APK SHA-256**
 
-`ca08f7c0db10213d567438b45a0c15c048f87d7ffc55c1f9bdb871515bdc3b5c`
+`812e7bab82551087240619774056dec2cda970af011ff6e42f736297a0835d0c`

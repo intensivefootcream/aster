@@ -24,6 +24,10 @@ final class Usage {
     static boolean save(Context c,String pkg,String text){
         int i=provider(pkg);
         if(i<0||!UsageAssist.enabled(c))return false;
+        return store(c,i,text,false);
+    }
+    static boolean store(Context c,int i,String text,boolean selection){
+        if(i<0||i>1||text==null||text.length()>12000)return false;
         ZonedDateTime now=ZonedDateTime.now();
         Allowance.Reading[] readings=Allowance.parse(text,now);
         if(readings[0]==null&&readings[1]==null)return false;
@@ -35,6 +39,7 @@ final class Usage {
             if(r==null)edit.remove(k).remove(k+".time");
             else edit.putInt(k,r.used).putLong(k+".time",r.reset);
         }
+        if(selection)edit.putBoolean(SHOW,true);
         edit.putLong("meter."+i,stamp).putLong(STAMP,stamp).apply();
         return true;
     }
@@ -45,7 +50,7 @@ final class Usage {
         e.apply();a.resize();
     }
     void toggle(boolean on){
-        p.edit().putBoolean(UsageAssist.ENABLED,on).putBoolean(SHOW,on).apply();
+        p.edit().putBoolean(UsageAssist.ENABLED,on).putBoolean("usageBrowser",on).putBoolean(SHOW,on).apply();
         UsageAssist.policy(a);
         if(!on)clear();
         a.set("");a.resize();a.redraw();
@@ -55,36 +60,48 @@ final class Usage {
         if(intent==null){a.toast("Open "+NAMES[i]+" on this device");return;}
         try{a.startActivity(intent);}catch(Exception e){a.toast("Could not open "+NAMES[i]);}
     }
-    void menu(){
-        boolean enabled=UsageAssist.enabled(a);
-        boolean active=VoiceInteractionService.isActiveService(a,new ComponentName(a,UsageAssist.class));
-        if(!enabled){
-            a.dialog("AI usage on Home").setMessage(Build.VERSION.SDK_INT<31?
-                "Usage readings require Android 12 or later.":
-                "Choose Aster as your digital assistant and allow screen text. Open Settings → Usage in ChatGPT or Claude, then invoke Aster with your assistant gesture or key.\n\nAndroid can provide the current screen text. Aster checks only these two apps and keeps percentages, reset times and reading times locally. No screenshots, passwords or message history are saved.\n\nRefresh by invoking Aster on Usage again. Opening the icon alone cannot refresh it.")
-                .setNegativeButton("Cancel",null).setPositiveButton(Build.VERSION.SDK_INT>=31?"Enable":"Done",(d,i)->{
-                    if(Build.VERSION.SDK_INT<31)return;
-                    toggle(true);
-                    if(!active)a.assistantSettings();
-                }).show();
-            return;
-        }
+    void menu(){open(p.getInt("usagePanel",2));}
+    UsageDashboard dashboard;
+    void open(int mode){
+        if(dashboard!=null&&dashboard.isShowing())return;
+        dashboard=new UsageDashboard(a,mode);
+        dashboard.setOnDismissListener(x->{if(dashboard==x)dashboard=null;});
+        dashboard.show();
+    }
+    void manage(){
         LinkedHashMap<String,Runnable> items=new LinkedHashMap<>();
-        if(!active)items.put("Choose Aster as digital assistant",a::assistantSettings);
-        for(int i=0;i<2;i++){
-            int index=i;
-            items.put("Open "+NAMES[i]+"   ·   "+age(i,System.currentTimeMillis()),()->launch(index));
-        }
-        items.put("Readings and reset times",this::details);
+        items.put("Last readings and reset times",this::details);
         items.put(visible()?"Hide on Home":"Show on Home",()->{
             p.edit().putBoolean(SHOW,!visible()).apply();a.resize();a.redraw();
         });
-        items.put("Assistant settings",a::assistantSettings);
+        if(Build.VERSION.SDK_INT>=31){
+            if(!UsageAssist.enabled(a))items.put("Enable assistant reader",this::enable);
+            else{
+                items.put("Assistant settings",a::assistantSettings);
+                boolean browsers=p.getBoolean("usageBrowser",false);
+                items.put((browsers?"Disable":"Allow")+" Chrome and Samsung Internet usage pages",
+                    ()->p.edit().putBoolean("usageBrowser",!browsers).apply());
+                items.put("Disable assistant reader",()->{
+                    p.edit().putBoolean(UsageAssist.ENABLED,false).apply();UsageAssist.policy(a);
+                });
+                for(int i=0;i<2;i++){
+                    int index=i;
+                    items.put("Open "+NAMES[i]+" app",()->launch(index));
+                }
+            }
+        }
         items.put("Turn off and clear readings",()->toggle(false));
-        a.menu("AI usage",items);
+        a.menu("AI usage on Home",items);
+    }
+    void enable(){
+        a.dialog("Assistant reader").setMessage("Allow Android to share screen text when you invoke Aster. Aster checks usage labels in ChatGPT, Claude and Chrome and Samsung Internet on their usage pages. It saves percentages, deadlines and reading times on this device.\n\nChoose Aster as your digital assistant. With Usage visible, press the assistant key to refresh Home.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Enable",(d,i)->{
+                toggle(true);
+                if(!VoiceInteractionService.isActiveService(a,new ComponentName(a,UsageAssist.class)))a.assistantSettings();
+            }).show();
     }
     void details(){
-        StringBuilder text=new StringBuilder("Open Settings → Usage in the provider app, then invoke Aster. Only readable English labels are supported. These are last seen values, not background readings.\n");
+        StringBuilder text=new StringBuilder("Select the English usage labels and percentages on a dashboard, then choose Save to Home. Readings are snapshots.\n");
         DateTimeFormatter fmt=DateTimeFormatter.ofPattern("EEE d MMM, HH:mm",Locale.getDefault());
         long now=System.currentTimeMillis();
         for(int i=0;i<2;i++){
@@ -141,7 +158,7 @@ final class Usage {
                 row.addView(a.glyph(R.drawable.ai,a.accent,3),a.lp(26,26,0));a.gap(row,10);
                 LinearLayout lines=a.bar(true);
                 lines.addView(a.label("AI usage   ·   ChatGPT and Claude",13,a.fg,true));
-                TextView hint=a.label("Invoke Aster on Settings → Usage to sync",12,a.muted,false);
+                TextView hint=a.label("Open dashboards to update Home",12,a.muted,false);
                 hint.setSingleLine(false);lines.addView(hint);
                 row.addView(lines,a.lp(0,WRAP_CONTENT,1));row.addView(a.label("›",19,a.accent,true));
                 setContentDescription("Set up usage readings for ChatGPT and Claude");return;

@@ -1,4 +1,4 @@
-# Aster 1.17 on a phone, tablet or external display
+# Aster 1.18 on a phone, tablet or external display
 
 These checks use the official signed Aster and Stay Awake releases. Use a disposable calendar or an account you control. Do not clear the data of an everyday installation or share signing backups.
 
@@ -19,7 +19,7 @@ These checks use the official signed Aster and Stay Awake releases. Use a dispos
 
 ## Install and verify
 
-- [Aster release](https://github.com/intensivefootcream/aster/releases/tag/v1.17) · [Stay Awake 1.3 pre-release](https://github.com/intensivefootcream/stay-awake/releases/tag/v1.3) · [Stay Awake 1.2](https://github.com/intensivefootcream/stay-awake/releases/tag/v1.2)
+- [Aster release](https://github.com/intensivefootcream/aster/releases/tag/v1.18) · [Stay Awake 1.3 pre-release](https://github.com/intensivefootcream/stay-awake/releases/tag/v1.3) · [Stay Awake 1.2](https://github.com/intensivefootcream/stay-awake/releases/tag/v1.2)
 - Use the 1.3 tag directly while it is a pre-release. Record the current timeout, Stay Awake’s duration and the display being used.
 - On a development computer with the Android SDK, run the following for each APK. Compare the package, version and signer before installing.
 
@@ -32,7 +32,7 @@ aapt2 dump badging StayAwake.apk
 
 | Application | Package and version | SHA-256 signing certificate |
 | --- | --- | --- |
-| Aster | `io.github.intensivefootcream.aster`, 1.17 (18) | `bd109951a69bafdbd0519cc65bd67c799b021e79f4a006190193fabab8a1daf3` |
+| Aster | `io.github.intensivefootcream.aster`, 1.18 (19) | `bd109951a69bafdbd0519cc65bd67c799b021e79f4a006190193fabab8a1daf3` |
 | Stay Awake | `app.stayawake`, 1.3 (4) and original 1.2 | `6cd93cf6a6c533b42735358ef0167084c2bd6fd15d0062056ad1e996124635be` |
 
 ## Home and weather
@@ -76,6 +76,12 @@ The [automated test](../tests/stay-awake.sh) is only for a disposable emulator. 
 
 5. With an image open, resize the DeX window, then switch to an external display. Check that the image editor is centered and Save, Upload and Share remain reachable above the taskbar.
 6. Type `color`. Choose a test window. Move the sample with arrows and Shift+arrows, press Enter to copy the HEX value, then Ctrl+Enter to exit. Open a file through `compress`, start Alt+I, cancel with Esc and use Done to return to Aster.
+
+## Subscription dashboards
+
+1. Open Settings → AI & Translate → AI usage. Check Alt+1, Alt+2, Alt+3 on a tablet and use Ctrl+R. On a narrow display verify each page separately.
+2. Sign in on the provider page. Select all usage window labels and percentages, then press Ctrl+Enter. Compare the saved remaining amounts with each provider. Test a failed sign-in, a blank selection and an expired timer. Check the last reading time stays unchanged on failure.
+3. If embedded sign-in fails, enable the assistant reader and try Alt+B. Invoke Aster over the usage page in Samsung Internet or Chrome. Check unavailable screen text, unsupported sites, the browser opt-out and clearing the readings.
 
 ## Assistant and wind
 

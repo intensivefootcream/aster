@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="Download APK" src="docs/images/badges/download.svg"></a>
   <a href="#compatibility"><img alt="Android 10+" src="docs/images/badges/android.svg"></a>
-  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 290 KiB" src="docs/images/badges/size.svg"></a>
+  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 298 KiB" src="docs/images/badges/size.svg"></a>
   <a href="#permissions-and-privacy"><img alt="Local tools work offline" src="docs/images/badges/offline.svg"></a>
   <a href="https://github.com/intensivefootcream/aster/actions/workflows/android.yml"><img alt="Android build" src="https://github.com/intensivefootcream/aster/actions/workflows/android.yml/badge.svg"></a>
 </p>
@@ -95,15 +95,25 @@ These are English command patterns. They work without an AI account. Speech supp
 
 ## AI usage on Home
 
-Aster can show the last readable ChatGPT and Claude allowances side by side. The bars and percentages show **what remains**. Each timer counts down to the reset printed by the provider. A missing time is labelled. At expiry the card asks for a refresh instead of assuming a refill.
+Type **usage** or open **Settings → AI & Translate → AI usage**. On a tablet, ChatGPT and Claude can appear side by side. Use **usage chatgpt** or **usage claude** for one provider.
 
-1. On Android 12 or later type `usage` and choose **Enable**. Select Aster as your default digital assistant. Android must allow your assistant to receive screen text.
-2. In the native ChatGPT or Claude app, open **Settings → Usage**. With the limits visible, invoke Aster using your device's assistant gesture or key. Repeat for the other provider. Launching the Aster icon or tile does not include screen context.
-3. Return to Home. Use the arrow keys to reach the card and Enter for details. Invoke Aster again over Usage to refresh. To delete the saved figures choose **Turn off and clear readings** under `usage`.
+| Action | Key |
+| --- | --- |
+| Focus ChatGPT, Claude or both on wide screens | Alt+1, Alt+2, Alt+3 |
+| Reload the visible dashboards | Ctrl+R |
+| Switch between ChatGPT and Codex dashboards | Alt+C |
+| Open the current provider in a browser | Alt+B |
+| Save the selected usage labels to Home | Ctrl+Enter |
+| Manage saved readings and the assistant reader | Alt+H |
+| Close | Esc |
 
-**Experimental.** This uses [Android Assist](https://developer.android.com/training/articles/assistant) on invocation. It does not poll accounts. Support depends on the system, the app exposing readable English labels and the plan. Browsers and protected screens are excluded. The card keeps one reading per app, so switching accounts replaces the previous reading. Aster never estimates usage from messages. The [ChatGPT](https://help.openai.com/en/articles/6950777-what-is-chatgpt-plus) and [Claude](https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work) dashboards remain the source of truth.
+**Live pages.** Opening the panel requests the selected [ChatGPT](https://chatgpt.com/settings/usage) and [Claude](https://claude.ai/settings/usage) pages directly. Sign in with each provider in Android WebView. Aster cannot reuse a native app login. Some accounts have a [separate Codex dashboard](https://chatgpt.com/codex/settings/usage). Only use that reading for the allowance it represents. A provider may block embedded sign-in or omit some limits.
 
-When enabled, Android can supply the current app's view hierarchy. Aster checks the package before reading labels, ignores secondary activities and accepts readings only from ChatGPT and Claude. Only percentages, reset timestamps and reading times are kept in local preferences. The assistant requests no screenshot for this purpose. No Accessibility Service, notification listener, personal API key, copying or desktop helper is involved.
+**Home snapshots.** Select the English window labels, percentages used or left, and any reset times together on one dashboard. Press **Ctrl+Enter** or **Save to Home**. Repeat for the other provider. This replaces the previous snapshot for that provider, including any omitted windows. The card shows the remaining allowance, age of each reading and countdowns. Expired readings ask for a refresh. Opening a page alone never updates the saved snapshot. There is no background polling.
+
+**Optional assistant shortcut on Android 12+.** Choose **Home options → Enable assistant reader**. Select Aster as the digital assistant and allow screen text. Invoke the assistant key or gesture with the usage screen open in the ChatGPT or Claude app. In Chrome and Samsung Internet this also requires Android to supply a recognised usage URL and readable labels. Existing assistant users can enable browser support separately in Home options. Protected pages, missing labels and unsupported screens can prevent updates. This is experimental.
+
+**Privacy.** The panel uses Aster’s WebView cookies and site storage. Clear these in **AI & Translate → Clear web sessions**. The Home action reads your selection on a recognised usage page without using the clipboard. With [Android Assist](https://developer.android.com/training/articles/assistant) enabled, Android can supply the foreground app’s view hierarchy at invocation. Aster checks the package and, for supported browsers, the page address before looking for usage labels. It stores only percentages, reset deadlines and reading times for this card. **Home options → Turn off and clear readings** removes them. No accessibility service, API key, desktop helper or screenshot is required.
 
 ![Aster Home with two example subscriptions, allowance bars and separate reset times](docs/images/usageHome.jpg)
 
@@ -204,7 +214,7 @@ Checks use the [GitHub Releases API](https://docs.github.com/en/rest/releases/re
 | [Media volume](https://developer.android.com/reference/android/media/AudioManager) | Changes the media stream only on request | Modify audio settings is granted at installation |
 | [Device administrator](https://developer.android.com/reference/android/app/admin/DevicePolicyManager#lockNow()) | Requests only the force-lock policy. May require a PIN, pattern or password to unlock | Optional. Disable in Settings → Permissions before uninstalling |
 | [SongHop](https://github.com/intensivefootcream/songhop) and [Stay Awake](https://github.com/intensivefootcream/stay-awake) | Recognises both named packages. Send a selected music link or control a Stay Awake session | Optional. Install separately |
-| Digital assistant, Quick Settings | Launch Aster. Optional usage readings require assistant screen text at invocation | Optional |
+| Digital assistant, Quick Settings | Launch Aster. Optional assistant shortcut uses screen text at invocation | Optional |
 | Text sharing and task accounts | Finds installed text-sharing destinations. The optional Google account picker requests Tasks access for the selected account. Microsoft uses delegated Tasks.ReadWrite | No broad contacts or account-list permission |
 | Clipboard | Reads text on Use current clipboard or when you run Clean link, Translate or SongHop without an argument. Writes or clears it only on command | Optional. No background reads |
 
@@ -448,7 +458,7 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 | `Ui.java`, `Panels.java` | Shared controls, keyboard hints, progress indicators and dialogs |
 | `Keys.java`, `HomeKeys.java`, `ShortcutGuide.java`, `Panels.java`, `When.java` | Native focus and traversal, shortcuts in dialogs, typed calendar and reminder dates |
 | `Engine.java` | Expression parser, units, text, clock, URL handling |
-| `UsageAssist.java`, `Usage.java`, `Allowance.java` | Optional assistant context, local usage card and window parsing |
+| `UsageDashboard.java`, `UsageAssist.java`, `Usage.java`, `Allowance.java` | Provider panels, optional assistant context, Home card and usage windows |
 | `Assistant.java`, `Keycaps.java` | Assistant command previews and keyboard hints |
 | `Snapshot.java`, `Pictures.java`, `Studio.java`, `Tiny.java` | Single-frame capture, image editing, local export and optional compression |
 | `Agenda.java`, `Day.java`, `EventForm.java`, `Brief.java` | Calendar provider, occurrence timing, event editor and daily brief |
@@ -479,6 +489,8 @@ The rider leans forward as steady wind approaches your selected cycling threshol
 ## Compatibility
 
 Android 10+ (API 29). Compiled and targeted against Android 15 (API 35).
+
+The 1.18 Android tests use local dashboard fixtures for selection, refresh, origin restrictions and the two independent Home readings. Real provider sign-in requires a device check.
 
 The [1.17 Android run](https://github.com/intensivefootcream/aster/actions/runs/52314008825) covered the signed upgrade from 1.16 and used synthetic subscription labels to check percentages, reset countdowns, the two-provider layout, arrow navigation and clearing stored readings. Actual ChatGPT and Claude screens, Samsung DeX behaviour and Play Protect installation on a physical device remain unverified.
 

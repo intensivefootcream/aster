@@ -343,7 +343,7 @@ public class Palette extends Activity {
         super.onWindowFocusChanged(focused);
         if(focused&&pictures!=null&&!pictures.ticket.isEmpty())ui.post(pictures::resume);
     }
-    @Override public void onDestroy(){if(pictures.active!=null)pictures.active.dismiss();if(tour!=null)tour.dialog.dismiss();agenda.stop();agenda.brief.cancel();if(preview!=null)preview.detach();if(inline!=null)inline.close();organizer.cloud.generation++;chat.reset();prefs.unregisterOnSharedPreferenceChangeListener(observer);if(inSettings())preferences.dismiss();pool.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
+    @Override public void onDestroy(){if(usage!=null&&usage.dashboard!=null)usage.dashboard.dismiss();if(pictures.active!=null)pictures.active.dismiss();if(tour!=null)tour.dialog.dismiss();agenda.stop();agenda.brief.cancel();if(preview!=null)preview.detach();if(inline!=null)inline.close();organizer.cloud.generation++;chat.reset();prefs.unregisterOnSharedPreferenceChangeListener(observer);if(inSettings())preferences.dismiss();pool.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
     @Override public void onBackPressed(){if(preview!=null)preview.close();else if(inline!=null)inline.close();else super.onBackPressed();}
     @Override public boolean dispatchKeyEvent(KeyEvent e){
         if(e.getAction()!=KeyEvent.ACTION_DOWN)return super.dispatchKeyEvent(e);
@@ -1009,6 +1009,10 @@ public class Palette extends Activity {
         String rest=input.substring(space+1);
         String s=input.trim();
         if(!links.containsKey(Command.key(s))&&!prefs.contains("snip:"+Command.key(s))&&companion.handle(s))return true;
+        if(s.equalsIgnoreCase("usage claude")||s.equalsIgnoreCase("usage chatgpt")){
+            int index=s.equalsIgnoreCase("usage claude")?1:0;
+            rows.add(new Row(Usage.NAMES[index]+" usage","Subscription dashboard","Open",ai,1,()->usage.open(index)));return true;
+        }
         if(s.equalsIgnoreCase("usage")||s.equalsIgnoreCase("ai usage")){
             rows.add(new Row("AI usage","ChatGPT and Claude   ·   Subscription windows","Open",ai,1,usage::menu));return true;
         }

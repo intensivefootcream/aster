@@ -158,6 +158,11 @@ public class Check {
         both=Allowance.parse("Current session Resets in 5 hours 0% used Weekly limits All models Resets Dec 30, 2:00 pm 91% used Extra usage 78% used",sample);
         same(0,both[0].used);same(91,both[1].used);same("5h 0m",Allowance.left(both[0].reset,ms));
         same("2d 3h",Allowance.left(both[1].reset,ms));
+        both=Allowance.parse("5h limit 83 % left Resets in 03:10:00 7d limit 46% used Resets 11:35 PM, Dec 31",sample);
+        same(17,both[0].used);same("3h 10m",Allowance.left(both[0].reset,ms));
+        same(46,both[1].used);same("3d 12h",Allowance.left(both[1].reset,ms));
+        same(0L,Allowance.parse("Current session 58% used resets in 2:80",sample)[0].reset);
+        same(null,Allowance.parse("Sign in to see your plan limits",sample)[0]);
         same("Refresh",Allowance.left(ms-1000,ms));
         same("No time",Allowance.left(0,ms));
         same(null,Allowance.parse("Usage Send 20% to a weekly meeting",sample)[1]);
