@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="Download APK" src="docs/images/badges/download.svg"></a>
   <a href="#compatibility"><img alt="Android 10+" src="docs/images/badges/android.svg"></a>
-  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 278 KiB" src="docs/images/badges/size.svg"></a>
+  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 282 KiB" src="docs/images/badges/size.svg"></a>
   <a href="#permissions-and-privacy"><img alt="Local tools work offline" src="docs/images/badges/offline.svg"></a>
   <a href="https://github.com/intensivefootcream/aster/actions/workflows/android.yml"><img alt="Android build" src="https://github.com/intensivefootcream/aster/actions/workflows/android.yml/badge.svg"></a>
 </p>
@@ -59,6 +59,10 @@ Look for the key on the action. **Alt+1** through **Alt+0** choose numbered opti
 ## Screenshots and image editing
 
 Type `shot` to choose a capture, `shot window` for a shadow or press **Ctrl+Shift+S**. Approve a single session in [Android’s screen sharing dialog](https://developer.android.com/media/grow/media-projection). Choose an app if offered on Android 14+ or crop a full display capture. Protected surfaces can be blank. If a temporary Android notice appears in a screenshot, try **Capture after 3 seconds**. Aster hides its palette during capture. If Android brings the selected app forward, return to Aster within five minutes. Pending frames live in memory and disappear if Android closes the process.
+
+**Done** or **Ctrl+Enter** closes the editor immediately. After a capture, this also closes the Aster palette. When editing an existing image, you return to Aster. Press **Ctrl+S** first if you want to keep a copy. Esc cancels an active tool, then exits. The editor centers itself above system bars and scrolls when a window is too short to fit all controls.
+
+**Pick a color.** Type `color` or `colour` to capture a screen, or press **Alt+I** inside an image. Drag to sample a pixel. Arrows move one pixel and Shift+arrows move ten. The magnifier shows the edited pixels, including redactions. Press **Enter** or **Copy HEX** to copy `#RRGGBB` and return to editing. RGB values and any alpha are shown separately. For a resized image the sampler uses the working resolution.
 
 Type `compress` to choose a picture or share one to Aster. Aster edits one still frame and scales very large inputs to a device-dependent memory budget, at most 12 megapixels and 6,000 pixels per edge. The original remains unchanged.
 

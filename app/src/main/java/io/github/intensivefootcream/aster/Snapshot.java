@@ -17,10 +17,10 @@ public final class Snapshot extends Service {
     static final String CHANNEL="single_frame";
     static Bitmap pending;
     static String ticket="";
-    static void request(Palette a,boolean delay,boolean shadow){
+    static void request(Palette a,boolean delay,boolean shadow,boolean pick){
         MediaProjectionManager m=a.getSystemService(MediaProjectionManager.class);
         try{
-            a.pictures.delay=delay;a.pictures.shadow=shadow;
+            a.pictures.pick=pick;a.pictures.delay=delay;a.pictures.shadow=shadow;
             a.startActivityForResult(m.createScreenCaptureIntent(),REQUEST);
         }catch(Exception e){a.toast("Screen capture is unavailable here");}
     }
@@ -56,11 +56,11 @@ public final class Snapshot extends Service {
         try{
             a.startForegroundService(new Intent(a,Snapshot.class).putExtra("grant",grant)
                 .putExtra("callback",callback).putExtra("delay",a.pictures.delay)
-                .putExtra("shadow",a.pictures.shadow).putExtra("w",bounds.width())
+                .putExtra("pick",a.pictures.pick).putExtra("shadow",a.pictures.shadow).putExtra("w",bounds.width())
                 .putExtra("h",bounds.height()).putExtra("dpi",dpi));
         }catch(Exception e){a.ui.removeCallbacks(restore);restore.run();a.toast("Could not start capture");}
     }
-    static boolean framed;
+    static boolean framed,picking;
     static void clear(){
         if(pending!=null)pending.recycle();pending=null;ticket="";
     }
@@ -72,13 +72,13 @@ public final class Snapshot extends Service {
     ResultReceiver callback;
     int width,height,dpi;
     long after;
-    boolean ended,shadow;
+    boolean ended,shadow,pick;
     public IBinder onBind(Intent intent){return null;}
     public int onStartCommand(Intent intent,int flags,int id){
         if(intent==null){stopSelf();return START_NOT_STICKY;}
         ResultReceiver reply=intent.getParcelableExtra("callback");
         if(callback!=null){reply.send(0,new Bundle());return START_NOT_STICKY;}
-        callback=reply;shadow=intent.getBooleanExtra("shadow",false);
+        callback=reply;pick=intent.getBooleanExtra("pick",false);shadow=intent.getBooleanExtra("shadow",false);
         try{
             NotificationManager nm=getSystemService(NotificationManager.class);
             nm.createNotificationChannel(new NotificationChannel(CHANNEL,"Screenshot",NotificationManager.IMPORTANCE_LOW));
@@ -164,7 +164,7 @@ public final class Snapshot extends Service {
         stopForeground(STOP_FOREGROUND_REMOVE);
         Bundle data=new Bundle();data.putString("error",error);
         if(b!=null){
-            clear();pending=b;framed=shadow;ticket=UUID.randomUUID().toString();
+            clear();pending=b;framed=shadow;picking=pick;ticket=UUID.randomUUID().toString();
             String id=ticket;data.putString("ticket",id);
             Intent open=new Intent(this,Palette.class).setAction("aster.SNAPSHOT").putExtra("ticket",id)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP);

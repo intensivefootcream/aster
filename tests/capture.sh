@@ -59,6 +59,14 @@ read_ui
 adb exec-out screencap -p > screens/captured.png
 if grep -Fq 'Redact' screens/consent.xml && grep -Fq 'Shadow' screens/consent.xml;then
    echo 'Verified MediaProjection consent, single-frame capture and return to editor'
+   adb shell input keycombination 113 66
+   sleep 1
+   read_ui
+   if grep -Fq "package=\"$pkg\"" screens/consent.xml;then
+       adb exec-out screencap -p > screens/failed-exit.png
+       echo "Ctrl+Enter left an Aster window open";exit 1
+   fi
+   echo 'Verified Ctrl+Enter leaves the screenshot and closes the palette'
    if adb shell dumpsys media_projection | grep -Fq "$pkg";then
        adb shell dumpsys media_projection | head -8
    fi

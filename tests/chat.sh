@@ -38,7 +38,7 @@ if grep -q 'Start typing' screens/tour.xml;then exit 1;fi
 echo 'Verified first launch tour and dismissal across restart'
 adb shell am force-stop "$pkg"
 adb shell am instrument -w "$pkg.test/$pkg.ChatTest" | tee chat-test.log
-for image in assistantTools captureOptions imageEditor eventDetails keyboardGuide quietDay chatHome chat noteEdit today agendaHome minimalDay forecastDetails tourHome getAwake week eventForm;do
+for image in assistantTools captureOptions colorPicker imageEditor eventDetails keyboardGuide quietDay chatHome chat noteEdit today agendaHome minimalDay forecastDetails tourHome getAwake week eventForm;do
     adb exec-out run-as "$pkg" cat "files/$image.png" > "screens/$image.png"
     test -s "screens/$image.png"
 done
@@ -51,7 +51,7 @@ layout_check(){
     sleep 2
     adb shell am instrument -w -e layout "$1" "$pkg.test/$pkg.ChatTest" | tee "$1.log"
     grep -q ASTER_CHAT_OK "$1.log"
-    for image in "$3" "$1Settings" "$1Editor";do
+    for image in "$3" "$1Settings" "$1Editor" "$1Studio";do
         adb exec-out run-as "$pkg" cat "files/$image.png" > "screens/$image.png"
         test -s "screens/$image.png"
     done

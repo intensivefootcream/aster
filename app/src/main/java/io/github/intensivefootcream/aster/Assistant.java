@@ -38,16 +38,18 @@ final class Assistant {
     }
     void catalog(){
         a.commands.add(new Palette.Row("Screenshot","shot   ·   Ctrl+Shift+S   ·   Capture and edit","Choose",camera,5,()->a.set("shot")).id("shot"));
+        a.commands.add(new Palette.Row("Color picker","color   ·   Sample a screen pixel and copy its HEX value","Pick",camera,1,()->Snapshot.request(a,false,false,true)).id("color"));
         a.commands.add(new Palette.Row("Compress or edit image","compress   ·   Local JPEG or TinyPNG","Pick",camera,2,a.pictures::choose).id("compress"));
         a.commands.add(new Palette.Row("Assistant actions","assist   ·   Voice, timers, reminders and directions","Open",bolt,0,()->a.set("assist")).id("assist"));
         a.commands.add(new Palette.Row("Voice input","Ctrl+M   ·   Review the transcript before running","Speak",volume,3,this::voice).id("voice"));
     }
-    void capture(boolean frame,boolean delay){Snapshot.request(a,delay,frame);}
+    void capture(boolean frame,boolean delay){Snapshot.request(a,delay,frame,false);}
     void shots(boolean shadow){
         String hint=Build.VERSION.SDK_INT>=34?"Choose an app or the full display in Android":"Full screen · crop to a window in the editor";
         add(shadow?"Capture with window shadow":"Take a screenshot",hint,camera,"Capture",()->capture(shadow,false));
         if(!shadow)add("Window with shadow","Choose one app if offered · shadow is editable",box,"Capture",()->capture(true,false));
         add("Capture after 3 seconds","Delay starts after Android approval",clock,"Capture",()->capture(shadow,true));
+        add("Pick a screen color","Magnify and copy a HEX value",camera,"Pick",()->Snapshot.request(a,false,false,true));
         add("Edit an existing image","Crop, highlight, redact, compress or share",file,"Pick",a.pictures::choose);
         add("TinyPNG key","Optional · only used after upload confirmation",sliders,"Set up",a.pictures::setup);
     }
@@ -83,6 +85,11 @@ final class Assistant {
         if(lower.equals("assist")||lower.equals("assistant actions")){directory();return true;}
         if(lower.matches("(?:take (?:a )?)?(?:shot|screenshot)(?: window)?")){
             shots(lower.endsWith("window"));return true;
+        }
+        if(lower.matches("colou?r( picker)?|eyedropper")){
+            add("Pick a screen color","Move with arrows or drag  ·  Enter copies HEX",camera,"Pick",()->Snapshot.request(a,false,false,true));
+            add("Choose an image","Use Alt+I in the editor",file,"Pick",a.pictures::choose);
+            return true;
         }
         if(lower.equals("compress")||lower.equals("tinypng")||lower.equals("edit image")){
             add("Choose an image","Pick a file, then use Shrink  ·  Alt+T",camera,"Pick",a.pictures::choose);

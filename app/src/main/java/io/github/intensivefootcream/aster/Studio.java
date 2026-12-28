@@ -2,6 +2,7 @@ package io.github.intensivefootcream.aster;
 
 import android.app.*;
 import android.content.*;
+import android.view.inputmethod.InputMethodManager;
 import android.graphics.*;
 import android.os.*;
 import android.view.*;
@@ -26,11 +27,17 @@ final class Studio extends Dialog {
     TextView status,guide;
     Board board;
     LinearLayout root;
-    boolean shadow,busy,second;
+    boolean shadow,busy,second,fromCapture;
+    FrameLayout stage;
+    ScrollView card;
+    final Bitmap pixels=Bitmap.createBitmap(11,11,Bitmap.Config.ARGB_8888);
+    final Canvas lens=new Canvas(pixels);
+    int px,py;
+    String hex="";
     String mode="";
     File result;
     Studio(Palette a,Bitmap b,boolean frame,long bytes){
-        super(a,android.R.style.Theme_Material_Dialog_NoActionBar);this.a=a;image=b;shadow=frame;original=bytes;
+        super(a,android.R.style.Theme_Material_NoActionBar);this.a=a;image=b;shadow=frame;original=bytes;
         crop.set(0,0,b.getWidth(),b.getHeight());setCanceledOnTouchOutside(false);
         setOnDismissListener(x->{if(a.pictures.active==this)a.pictures.active=null;});
     }
@@ -45,13 +52,52 @@ final class Studio extends Dialog {
     }
     protected void onCreate(Bundle b){
         super.onCreate(b);
-        getWindow().setBackgroundDrawable(a.bg(a.base,19,a.edge));getWindow().setDimAmount(.62f);
+        Window window=getWindow();
+        window.setBackgroundDrawableResource(android.R.color.transparent);
+        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        window.setDimAmount(.62f);
+        window.setGravity(Gravity.CENTER);
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN|
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        a.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(a.query.getWindowToken(),0);
+        // Measure the dialog's own window. The floating search palette can have
+        // a different origin and size, particularly after returning from capture.
+        stage=new FrameLayout(a){
+            @Override protected void onMeasure(int ws,int hs){
+                int width=MeasureSpec.getSize(ws)-getPaddingLeft()-getPaddingRight();
+                int height=MeasureSpec.getSize(hs)-getPaddingTop()-getPaddingBottom();
+                boolean shortView=height<a.dp(400);
+                int gap=a.dp(shortView?10:18);
+                ViewGroup.LayoutParams lp=card.getLayoutParams();
+                lp.width=Math.max(1,Math.min(a.dp(960),width-2*gap));
+                lp.height=Math.max(1,Math.min(a.dp(780),height-2*gap));
+                guide.getLayoutParams().height=a.dp(shortView?32:48);
+                super.onMeasure(ws,hs);
+            }
+        };
+        if(Build.VERSION.SDK_INT>=30){
+            window.setDecorFitsSystemWindows(false);
+            stage.setOnApplyWindowInsetsListener((v,insets)->{
+                Insets bars=insets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+                Insets keyboard=insets.getInsets(WindowInsets.Type.ime());
+                v.setPadding(bars.left,bars.top,bars.right,Math.max(bars.bottom,keyboard.bottom));
+                return insets;
+            });
+        }
+        card=new ScrollView(a);card.setFillViewport(true);card.setBackground(a.bg(a.base,19,a.edge));
+        card.setClipToOutline(true);card.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        stage.addView(card,new FrameLayout.LayoutParams(MATCH_PARENT,MATCH_PARENT,Gravity.CENTER));
         root=a.bar(true);root.setPadding(a.dp(12),a.dp(7),a.dp(12),a.dp(12));
         LinearLayout head=line();
         status=a.label("",13,a.fg,true);status.setSingleLine(false);status.setMaxLines(2);
         head.addView(status,a.lp(0,WRAP_CONTENT,5));
-        button(head,"Done","Esc",false,this::leave);
-        board=new Board();root.addView(board,a.lp(MATCH_PARENT,0,1));
+        button(head,"Color","Alt+I",false,this::pick);
+        button(head,"Done","Ctrl+Enter",false,this::done);
+        for(String name:new String[]{"Color","Done"}){
+            TextView t=controls.get(name);
+            t.setLayoutParams(a.lp(name.equals("Color")?74:86,44,0));
+        }
+        board=new Board();board.setMinimumHeight(a.dp(72));root.addView(board,a.lp(MATCH_PARENT,0,1));
         guide=a.label("",12,a.muted,false);guide.setSingleLine(false);guide.setMaxLines(3);
         guide.setGravity(Gravity.CENTER);root.addView(guide,a.lp(MATCH_PARENT,49,0));
         LinearLayout edits=line();
@@ -66,36 +112,62 @@ final class Studio extends Dialog {
         button(actions,"Share","Alt+S",false,()->export("Share"));
         button(actions,"Upload","Alt+U",false,()->export("Upload"));
         button(actions,"Save","Ctrl+S",true,()->export("Save"));
-        setContentView(root);resize();changed();
+        card.addView(root,new FrameLayout.LayoutParams(MATCH_PARENT,WRAP_CONTENT));
+        setContentView(stage);window.setLayout(MATCH_PARENT,MATCH_PARENT);changed();
     }
     void resize(){
-        if(root==null)return;
-        int h=Math.min(Ui.dialogHeight(a),780);
-        getWindow().setLayout(Math.min(a.dp(960),a.windowWidth-a.dp(16)),a.dp(h));
-        guide.getLayoutParams().height=a.dp(h<340?32:49);
-        root.requestLayout();
+        if(stage!=null){stage.requestApplyInsets();stage.requestLayout();}
+    }
+    void done(){
+        dismiss();
+        if(fromCapture)a.finish();
     }
     void leave(){
-        if(busy){a.toast("Finishing image…");return;}
         if(!mode.isEmpty()){mode="";refresh("");return;}
-        a.confirm("Close this image? Unsaved edits will be lost.",this::dismiss);
+        done();
+    }
+    boolean picking(){return mode.equals("Color");}
+    void pick(){
+        if(picking()){
+            a.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Color",hex));
+            mode="";refresh("Copied   "+hex);return;
+        }
+        mode="Color";board.requestFocus();px=crop.centerX();py=crop.centerY();refresh("");
+    }
+    void sample(int x,int y){
+        px=Math.max(crop.left,Math.min(x,crop.right-1));py=Math.max(crop.top,Math.min(y,crop.bottom-1));
+        // Reuse a tiny composited tile. Redacted pixels stay black even in the loupe.
+        pixels.eraseColor(Color.TRANSPARENT);lens.save();
+        lens.translate(5+crop.left-border()-px,5+crop.top-border()-py);
+        drawImage(lens,true);lens.restore();
+        int rgb=pixels.getPixel(5,5);
+        hex=String.format(Locale.ROOT,"#%06X",rgb&0xffffff);
+        status.setText(hex);
+        android.graphics.drawable.GradientDrawable chip=a.bg(rgb,6,a.muted);
+        chip.setBounds(0,0,a.dp(19),a.dp(19));status.setCompoundDrawablePadding(a.dp(7));
+        status.setCompoundDrawablesRelative(chip,null,null,null);
+        guide.setText("RGB "+Color.red(rgb)+", "+Color.green(rgb)+", "+Color.blue(rgb)+
+                (Color.alpha(rgb)==255?"":"   ·   Alpha "+Color.alpha(rgb))+"   ·   Drag or use arrows   ·   Enter copies HEX");
+        board.invalidate();
     }
     @Override public void onBackPressed(){leave();}
     void changed(){result=null;refresh("");}
     void refresh(String message){
+        status.setCompoundDrawablesRelative(null,null,null,null);
+        controls.get("Color").setText(picking()?"Copy HEX":"Color");
         status.setText(message.isEmpty()?"Image   ·   "+crop.width()+" × "+crop.height()+(original>0?"   ·   "+Preview.size(original)+" original":""):message);
-        guide.setText(mode.isEmpty()?"Shrink locally or with TinyPNG. Upload opens your document or cloud picker.":
+        guide.setText(mode.isEmpty()?"Save keeps a copy   ·   Done exits without saving":
             mode+"   ·   "+(second?"Bottom right":"Top left")+"   ·   Arrows move, Shift speeds up, Space switches corners. Enter applies.");
         for(String name:controls.keySet()){
             TextView t=controls.get(name);
             boolean on=mode.equals(name)||name.equals("Shadow")&&shadow;
             if(!name.equals("Save"))t.setBackground(a.bg(a.tint(a.accent,on?65:24),11,on?a.accent:0));
-            boolean allowed=!busy&&(mode.isEmpty()||Arrays.asList("Done","Undo","Mark","Crop","Redact").contains(name));
+            boolean allowed=name.equals("Done")||!busy&&(mode.isEmpty()||Arrays.asList("Color","Undo","Mark","Crop","Redact").contains(name));
             t.setEnabled(allowed);t.setAlpha(allowed?1f:.38f);
             if(name.equals("Shadow"))t.setSelected(shadow);
             if(name.equals("Crop")||name.equals("Mark")||name.equals("Redact"))t.setText(mode.equals(name)?"Apply":name);
         }
-        board.invalidate();
+        if(picking())sample(px,py);else board.invalidate();
     }
     void select(String next){
         if(next.equals(mode)){apply();return;}
@@ -132,10 +204,17 @@ final class Studio extends Dialog {
     public boolean dispatchKeyEvent(KeyEvent e){
         int k=e.getKeyCode();
         if(k==KEYCODE_ESCAPE){if(Keys.first(e))leave();return true;}
+        if(Keys.command(e)&&Keys.enter(k)){if(Keys.first(e))done();return true;}
         if(busy)return true;
         if(e.isAltPressed()||Keys.command(e)){if(Keycaps.press(root,e))return true;}
         if(!mode.isEmpty()&&board.hasFocus()){
-            if(Keys.enter(k)){if(Keys.first(e))apply();return true;}
+            if(Keys.enter(k)){if(Keys.first(e)){if(picking())pick();else apply();}return true;}
+            if(picking()&&(Keys.vertical(k)||k==KEYCODE_DPAD_LEFT||k==KEYCODE_DPAD_RIGHT)){
+                int delta=e.isShiftPressed()?10:1;
+                if(e.getAction()==ACTION_DOWN)sample(px+(k==KEYCODE_DPAD_LEFT?-delta:k==KEYCODE_DPAD_RIGHT?delta:0),
+                        py+(k==KEYCODE_DPAD_UP?-delta:k==KEYCODE_DPAD_DOWN?delta:0));
+                return true;
+            }
             if(k==KEYCODE_SPACE){if(Keys.first(e)){second=!second;refresh("");}return true;}
             if(Keys.vertical(k)||k==KEYCODE_DPAD_LEFT||k==KEYCODE_DPAD_RIGHT){
                 int step=e.isShiftPressed()?Math.max(4,Math.min(crop.width(),crop.height())/32):1;
@@ -191,6 +270,24 @@ final class Studio extends Dialog {
                 }
             }
             c.save();c.translate(dx,dy);c.scale(zoom,zoom);drawImage(c,true);
+            if(picking()){
+                c.restore();
+                float sx=dx+zoom*(px-crop.left+b+.5f),sy=dy+zoom*(py-crop.top+b+.5f);
+                float size=Math.min(a.dp(118),Math.min(getWidth()/3f,getHeight()*.82f));
+                float left=sx>getWidth()/2f?a.dp(8):getWidth()-size-a.dp(8);
+                float top=(getHeight()-size)/2;
+                RectF area=new RectF(left,top,left+size,top+size);
+                p.setStyle(Paint.Style.FILL);p.setColor(a.base);c.drawRect(area,p);
+                p.setFilterBitmap(false);c.drawBitmap(pixels,null,area,p);
+                p.setStyle(Paint.Style.STROKE);
+                for(int pass=0;pass<2;pass++){
+                    p.setColor(pass==0?Color.BLACK:Color.WHITE);p.setStrokeWidth(a.dp(pass==0?3:1));
+                    c.drawCircle(sx,sy,a.dp(7),p);
+                    c.drawRect(area,p);
+                    float r=size/22f;c.drawRect(area.centerX()-r,area.centerY()-r,area.centerX()+r,area.centerY()+r,p);
+                }
+                return;
+            }
             if(!mode.isEmpty()){
                 c.translate(b-crop.left,b-crop.top);
                 p.setColor(mode.equals("Redact")?Color.BLACK:mode.equals("Mark")?0x88ffda45:0x337ecfff);
@@ -201,6 +298,15 @@ final class Studio extends Dialog {
         }
         public boolean onTouchEvent(MotionEvent e){
             if(mode.isEmpty()||busy||zoom<=0)return false;
+            if(e.getActionMasked()==MotionEvent.ACTION_DOWN){
+                getParent().requestDisallowInterceptTouchEvent(true);requestFocus();
+            }
+            if(picking()){
+                if(e.getActionMasked()!=MotionEvent.ACTION_CANCEL)
+                    sample(crop.left+(int)Math.floor((e.getX()-dx)/zoom)-border(),
+                           crop.top+(int)Math.floor((e.getY()-dy)/zoom)-border());
+                return true;
+            }
             int px=Math.max(crop.left,Math.min(crop.right,Math.round((e.getX()-dx)/zoom)+crop.left-border()));
             int py=Math.max(crop.top,Math.min(crop.bottom,Math.round((e.getY()-dy)/zoom)+crop.top-border()));
             if(e.getAction()==MotionEvent.ACTION_DOWN){x=px;y=py;requestFocus();return true;}

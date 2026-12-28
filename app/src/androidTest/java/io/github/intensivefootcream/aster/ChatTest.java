@@ -269,7 +269,43 @@ public class ChatTest extends Instrumentation {
         });
         ui(()->{a.preferences.dismiss();a.organizer.edit(null,Book.Item.fresh(true,"Plan the next design review"));});
         photo(layout+"Editor");
-        ui(()->a.finish());
+        ui(()->{
+            Bitmap sample=Bitmap.createBitmap(640,360,Bitmap.Config.ARGB_8888);
+            sample.eraseColor(0xff136b69);
+            android.graphics.Canvas c=new android.graphics.Canvas(sample);
+            android.graphics.Paint ink=new android.graphics.Paint();
+            ink.setColor(0xff8bf1dc);c.drawRect(320,0,640,180,ink);
+            ink.setColor(0xff283357);c.drawRect(320,180,640,360,ink);
+            ink.setColor(0xffb3a5ff);c.drawRect(0,180,320,360,ink);
+            a.pictures.show(sample,false,0);
+            a.pictures.active.pick();
+        });
+        photo(layout+"Studio");
+        ui(()->{
+            Studio st=a.pictures.active;
+            studioBounds(st);
+            check("#283357".equals(st.hex),"Center color");
+            chord(st,KeyEvent.KEYCODE_ESCAPE,0);
+            check(st.isShowing()&&!st.picking(),"Escape cancels tool");
+            st.controls.get("Done").performClick();
+            check(!st.isShowing(),"Done exits directly");
+            a.finish();
+        });
+    }
+    void studioBounds(Studio st){
+        android.graphics.Rect bounds=a.getWindowManager().getCurrentWindowMetrics().getBounds();
+        android.graphics.Insets bars=a.getWindowManager().getCurrentWindowMetrics().getWindowInsets()
+                .getInsetsIgnoringVisibility(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+        int[] xy=new int[2];st.card.getLocationOnScreen(xy);
+        int above=xy[1]-bars.top,below=bounds.height()-bars.bottom-xy[1]-st.card.getHeight();
+        check(above>=a.dp(6)&&below>=a.dp(6)&&Math.abs(above-below)<=a.dp(4),
+            "Centered image editor / top "+above+" bottom "+below);
+        for(TextView t:st.controls.values()){
+            android.graphics.Rect visible=new android.graphics.Rect();
+            check(t.getLocalVisibleRect(visible)&&visible.height()>=t.getHeight()-1&&visible.width()>=t.getWidth()-1,
+                "Fully visible "+t.getText());
+        }
+        check(st.board.getHeight()>=a.dp(60),"Editing area visible");
     }
     void chord(Dialog d,int k,int flags){
         long t=SystemClock.uptimeMillis();
@@ -315,14 +351,36 @@ public class ChatTest extends Instrumentation {
             check(b.getPixel(pad+369,pad+395)==android.graphics.Color.BLACK&&b.getWidth()>1000,"Opaque redaction and shadow");b.recycle();
         });
         photo("imageEditor");
+        ui(()->{
+            Studio st=a.pictures.active;studioBounds(st);
+            chord(st,KeyEvent.KEYCODE_I,KeyEvent.META_ALT_ON);
+            check(st.picking(),"Alt+I color picker");
+            st.sample(370,395);check("#000000".equals(st.hex),"Picker respects redaction");
+            st.sample(20,25);check("#211D35".equals(st.hex),"Exact HEX");
+            chord(st,KeyEvent.KEYCODE_DPAD_RIGHT,0);
+            chord(st,KeyEvent.KEYCODE_DPAD_DOWN,KeyEvent.META_SHIFT_ON);
+            check(st.px==21&&st.py==35,"One and ten pixel steps");
+            st.sample(65,262);
+        });
+        photo("colorPicker");
+        ui(()->{
+            Studio st=a.pictures.active;
+            String value=st.hex;chord(st,KeyEvent.KEYCODE_ENTER,0);
+            check(!st.picking()&&st.isShowing(),"Copy keeps the editor open");
+            ClipData clip=a.getSystemService(ClipboardManager.class).getPrimaryClip();
+            check(clip!=null&&value.contentEquals(clip.getItemAt(0).getText()),"Copied HEX");
+        });
         ui(()->a.pictures.active.export("JPEG"));
         until(()->!a.pictures.active.busy,"JPEG worker");
         ui(()->{
             Studio st=a.pictures.active;check(st.result!=null&&st.result.length()>0,"JPEG file");
             check(android.graphics.BitmapFactory.decodeFile(st.result.getPath())!=null,"Decode JPEG");
-            st.dismiss();a.set("");
+            chord(st,KeyEvent.KEYCODE_ENTER,KeyEvent.META_CTRL_ON);
+            check(!st.isShowing(),"Ctrl+Enter closes without confirmation");
+            a.set("color");check(a.rows.get(0).name.contains("screen color"),"Color command");
+            a.set("");
         });
-        report("Verified assistant command previews, image editor keys, crop, redaction, undo, shadow and JPEG");
+        report("Verified centered toolbar, picker, clipboard HEX, Ctrl+Enter, assistant command previews, image editor keys, crop, redaction, undo, shadow and JPEG");
     }
     void verify()throws Exception{
         Context ctx=getTargetContext();

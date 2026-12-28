@@ -1,14 +1,14 @@
-### Aster 1.15 · Shortcuts, screenshots and assistant actions
+### Aster 1.16 · Screenshot editor and color picker
 
 Install **Aster.apk** over your current version.
 
-- In editors and dialogs, look for the key shown on each action. In calendar details use **Alt+T** for a new task. In the forecast use **Alt+S** for Settings.
-- Type **shot** or use **Ctrl+Shift+S**. Approve a single capture in Android. Select a single app if offered, or crop a full screenshot. Redact, highlight, add a shadow and export a copy.
-- Type **compress** to edit an existing image. Use local JPEG or optionally supply your own TinyPNG key. Each TinyPNG upload requires confirmation and uses your quota.
-- Type **assist** or press **Ctrl+M**. Review the transcript before running a command. Android speech services may process audio online. Try **timer 10m**, **alarm 07:30** or **remind me in 15 minutes to check the oven**.
+- Click **Done** or press **Ctrl+Enter** to leave a screenshot and return to what you were doing. There is no confirmation. Save first with **Ctrl+S** if you want to keep a copy.
+- **Esc** cancels the active tool. With no tool active it exits the editor.
+- The editor centers itself inside the usable window and leaves room for the system bars. Very short windows can scroll.
+- Type **color** or press **Alt+I** in an image. Drag to sample, use the arrows for one pixel or Shift+arrows for ten, then press **Enter** to copy HEX. The magnifier and RGB values stay on your device.
 
-The new permissions cover foreground screen capture and clock requests. Aster never listens in the background. Android controls its own consent and app selection screens. Protected content can appear blank.
+No new permissions.
 
 **APK SHA-256**
 
-`03a4f2adcdad32a34d453bffb23c2d85cd302a9e21f54a13b8ba1fff0a6c629b`
+`dea40c94fc578066ff2bcadb1f5c0579e31cac1baedca16ff37f09b6b79d8e25`

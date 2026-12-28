@@ -14,7 +14,7 @@ import java.util.*;
 final class Pictures {
     static final int PICK=172,EXPORT=173;
     final Palette a;
-    boolean delay,shadow;
+    boolean delay,shadow,pick;
     String ticket="";
     Studio active;
     File export;
@@ -27,6 +27,10 @@ final class Pictures {
         Bitmap b=Snapshot.pending;Snapshot.pending=null;Snapshot.ticket=ticket="";
         a.getSystemService(NotificationManager.class).cancel(Snapshot.NOTICE+1);
         show(b,Snapshot.framed,0);
+        if(active!=null){
+            active.fromCapture=true;
+            if(Snapshot.picking)active.pick();
+        }
     }
     void show(Bitmap image,boolean frame,long bytes){
         if(a.isFinishing()||a.isDestroyed()){image.recycle();return;}
