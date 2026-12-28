@@ -1,14 +1,12 @@
-### Aster 1.16 · Screenshot editor and color picker
+### Aster 1.17 · Usage windows and wind conditions
 
 Install **Aster.apk** over your current version.
 
-- Click **Done** or press **Ctrl+Enter** to leave a screenshot and return to what you were doing. There is no confirmation. Save first with **Ctrl+S** if you want to keep a copy.
-- **Esc** cancels the active tool. With no tool active it exits the editor.
-- The editor centers itself inside the usable window and leaves room for the system bars. Very short windows can scroll.
-- Type **color** or press **Alt+I** in an image. Drag to sample, use the arrows for one pixel or Shift+arrows for ten, then press **Enter** to copy HEX. The magnifier and RGB values stay on your device.
-
-No new permissions.
+- The cycling cat leans into the wind. Its scarf pulses with gusts. A warning appears when the current wind or gusts reach your cycling threshold. Both speeds are labelled.
+- Try **usage** on Android 12+. Enable the Home card and choose Aster as the digital assistant. In ChatGPT or Claude, open Settings → Usage and invoke Aster with your assistant gesture or key. Readable English figures update automatically at invocation.
+- Aster shows each app’s last reading and counts down to recognised resets. This is an experimental screen-text integration, with no background account access. An app or device can withhold the figures. No accessibility service is used.
+- The screenshot editor leaves extra clearance on narrow displays. **Ctrl+Enter** exits directly. **Alt+I** samples a pixel.
 
 **APK SHA-256**
 
-`dea40c94fc578066ff2bcadb1f5c0579e31cac1baedca16ff37f09b6b79d8e25`
+`103f5151e38b0a4a2b811a23cb17f55923d98aac4c4c16c08daca90faefa8d5a`

@@ -9,18 +9,18 @@ import static android.view.KeyEvent.*;
  * The cards above it use real focus. Keep their place when a forecast refreshes. */
 final class HomeKeys {
     final Palette a;
-    View date,add,brief,weather;
+    View date,add,brief,weather,usage;
     final ArrayList<View> events=new ArrayList<>(2);
     int eventIndex;
     HomeKeys(Palette a){this.a=a;}
-    boolean active(){return a.horizon.hasFocus()||a.sky.hasFocus();}
+    boolean active(){return a.horizon.hasFocus()||a.sky.hasFocus()||a.meter.hasFocus();}
     View current(){return active()?a.getCurrentFocus():null;}
     String action(){
         View v=current();
         if(v==null)return "";
-        return v==date?"Calendar":v==add?"New event":v==brief?"Brief":v==weather?"Weather":"Details";
+        return v==date?"Calendar":v==add?"New event":v==brief?"Brief":v==weather?"Weather":v==usage?"Usage":"Details";
     }
-    void reset(){date=add=brief=weather=null;events.clear();}
+    void reset(){date=add=brief=weather=usage=null;events.clear();}
     ArrayList<View> lane(){
         ArrayList<View> cards=new ArrayList<>();
         if(a.horizon.getVisibility()==View.VISIBLE){
@@ -28,10 +28,11 @@ final class HomeKeys {
             if(brief!=null)cards.add(brief);
         }
         if(a.sky.getVisibility()==View.VISIBLE&&weather!=null)cards.add(weather);
+        if(a.meter.getVisibility()==View.VISIBLE&&usage!=null)cards.add(usage);
         return cards;
     }
     void bind(String saved){
-        for(View v:Keys.order(a.horizon,a.sky)){
+        for(View v:Keys.order(a.horizon,a.sky,a.meter)){
             v.setOnFocusChangeListener((control,on)->{
                 if(on&&events.contains(control))eventIndex=events.indexOf(control);
                 a.footer();a.adapter.notifyDataSetChanged();

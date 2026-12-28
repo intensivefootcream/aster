@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="Download APK" src="docs/images/badges/download.svg"></a>
   <a href="#compatibility"><img alt="Android 10+" src="docs/images/badges/android.svg"></a>
-  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 282 KiB" src="docs/images/badges/size.svg"></a>
+  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 290 KiB" src="docs/images/badges/size.svg"></a>
   <a href="#permissions-and-privacy"><img alt="Local tools work offline" src="docs/images/badges/offline.svg"></a>
   <a href="https://github.com/intensivefootcream/aster/actions/workflows/android.yml"><img alt="Android build" src="https://github.com/intensivefootcream/aster/actions/workflows/android.yml/badge.svg"></a>
 </p>
@@ -92,6 +92,18 @@ Type `assist` or press **Ctrl+M** to speak through the installed Android recogni
 These are English command patterns. They work without an AI account. Speech support and available apps vary by device. Aster does not read other apps’ notifications or control smart homes.
 
 [What changes when you choose Aster as your default assistant](docs/UX.md)
+
+## AI usage on Home
+
+Aster can show the last readable ChatGPT and Claude allowances side by side. The bars and percentages show **what remains**. Each timer counts down to the reset printed by the provider. A missing time is labelled. At expiry the card asks for a refresh instead of assuming a refill.
+
+1. On Android 12 or later type `usage` and choose **Enable**. Select Aster as your default digital assistant. Android must allow your assistant to receive screen text.
+2. In the native ChatGPT or Claude app, open **Settings → Usage**. With the limits visible, invoke Aster using your device's assistant gesture or key. Repeat for the other provider. Launching the Aster icon or tile does not include screen context.
+3. Return to Home. Use the arrow keys to reach the card and Enter for details. Invoke Aster again over Usage to refresh. To delete the saved figures choose **Turn off and clear readings** under `usage`.
+
+**Experimental.** This uses [Android Assist](https://developer.android.com/training/articles/assistant) on invocation. It does not poll accounts. Support depends on the system, the app exposing readable English labels and the plan. Browsers and protected screens are excluded. The card keeps one reading per app, so switching accounts replaces the previous reading. Aster never estimates usage from messages. The [ChatGPT](https://help.openai.com/en/articles/6950777-what-is-chatgpt-plus) and [Claude](https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work) dashboards remain the source of truth.
+
+When enabled, Android can supply the current app's view hierarchy. Aster checks the package before reading labels, ignores secondary activities and accepts readings only from ChatGPT and Claude. Only percentages, reset timestamps and reading times are kept in local preferences. The assistant requests no screenshot for this purpose. No Accessibility Service, notification listener, personal API key, copying or desktop helper is involved.
 
 ## Screens
 
@@ -184,7 +196,7 @@ Checks use the [GitHub Releases API](https://docs.github.com/en/rest/releases/re
 | [Media volume](https://developer.android.com/reference/android/media/AudioManager) | Changes the media stream only on request | Modify audio settings is granted at installation |
 | [Device administrator](https://developer.android.com/reference/android/app/admin/DevicePolicyManager#lockNow()) | Requests only the force-lock policy. May require a PIN, pattern or password to unlock | Optional. Disable in Settings → Permissions before uninstalling |
 | [SongHop](https://github.com/intensivefootcream/songhop) and [Stay Awake](https://github.com/intensivefootcream/stay-awake) | Recognises both named packages. Send a selected music link or control a Stay Awake session | Optional. Install separately |
-| Digital assistant, Quick Settings | Additional launch routes | Optional |
+| Digital assistant, Quick Settings | Launch Aster. Optional usage readings require assistant screen text at invocation | Optional |
 | Text sharing and task accounts | Finds installed text-sharing destinations. The optional Google account picker requests Tasks access for the selected account. Microsoft uses delegated Tasks.ReadWrite | No broad contacts or account-list permission |
 | Clipboard | Reads text on Use current clipboard or when you run Clean link, Translate or SongHop without an argument. Writes or clears it only on command | Optional. No background reads |
 
@@ -447,9 +459,15 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 | `Tile.java` | Quick Settings launch |
 | `tests/` | Standalone Java checks and emulator smoke tests |
 
+## Reading the cycling cat
+
+The rider leans forward as steady wind approaches your selected cycling threshold. The scarf and short bursts of wind lines show how much stronger gusts are than sustained wind. A warning dot with an exclamation mark remains visible when the current wind reaches your limit or gusts reach 1.5 times that limit, including with animation disabled. The text reports wind and gusts in km/h. The animation illustrates strength, not the wind direction along a route.
+
 ## Compatibility
 
 Android 10+ (API 29). Compiled and targeted against Android 15 (API 35).
+
+The [1.16 Android run](https://github.com/intensivefootcream/aster/actions/runs/52285567061) checked the signed upgrade, full-display capture, immediate exit with Ctrl+Enter, the magnifier, redacted pixels, HEX copying and toolbar bounds.
 
 The [1.15 Android run](https://github.com/intensivefootcream/aster/actions/runs/52279925861) verified the signed upgrade from 1.14, clipboard touch actions and task completion. Debug tests exercised keyboard shortcuts inside dialogs, a simulated speech transcript, Android consent and full-screen capture into the editor. They checked crop, opaque redaction, undo, shadow and local JPEG output. A temporary Android privacy notice was visible on the captured launcher. Single-app capture on Samsung DeX, live speech, cloud storage and authenticated TinyPNG requests still need device checks.
 

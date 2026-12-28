@@ -23,6 +23,15 @@ final class Forecast {
         String feelsLike(){return Double.isFinite(apparent)?"Feels like "+Math.round(apparent)+"°":"";}
         boolean wet(){return mm>=.1||chance>=50;}
         boolean windy(int limit){return wind>=limit||gust>=limit*1.5;}
+        String windReadout(){
+            return "Wind "+Math.round(wind)+(gust<0?"":"  ·  Gusts "+Math.round(gust))+" km/h";
+        }
+        String effort(int limit){
+            if(wind>=limit)return "Strong wind";
+            if(gust>=limit*1.5)return "Strong gusts";
+            if(wind<6)return "Light wind";
+            return wind<limit*.65?"Gentle breeze":"Breezy";
+        }
         String speed(){return Math.round(wind)+(gust>=0?" / "+Math.round(gust):"")+" km/h";}
     }
     final ArrayList<Hour> hours=new ArrayList<>();

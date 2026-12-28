@@ -52,6 +52,11 @@
                 <data android:mimeType="text/plain"/>
             </intent-filter>
         </activity>
+        <service android:name=".UsageAssist" android:enabled="@bool/context_assistant" android:exported="true" android:permission="android.permission.BIND_VOICE_INTERACTION">
+            <intent-filter><action android:name="android.service.voice.VoiceInteractionService"/></intent-filter>
+            <meta-data android:name="android.voice_interaction" android:resource="@xml/usage_assist"/>
+        </service>
+        <service android:name=".UsageAssist$Sessions" android:enabled="@bool/context_assistant" android:exported="true" android:permission="android.permission.BIND_VOICE_INTERACTION"/>
         <service android:name=".Snapshot" android:foregroundServiceType="mediaProjection" android:exported="false"/>
         <receiver android:name=".ScreenLock" android:label="Aster · Lock screen" android:permission="android.permission.BIND_DEVICE_ADMIN" android:exported="true">
             <meta-data android:name="android.app.device_admin" android:resource="@xml/lock_policy"/>

@@ -1,0 +1,6 @@
+<!-- Both services are disabled below API 31. From 31 the platform requires this attribute but ignores its value. -->
+<voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:recognitionService="unused_on_api_31_plus"
+    android:sessionService="io.github.intensivefootcream.aster.UsageAssist$Sessions"
+    android:supportsAssist="true"
+    android:supportsLaunchVoiceAssistFromKeyguard="false"/>

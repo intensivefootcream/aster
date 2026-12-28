@@ -162,6 +162,26 @@ public class ChatTest extends Instrumentation {
             check(a.horizon.getVisibility()==View.VISIBLE&&a.sky.getVisibility()==View.VISIBLE,"Keep calendar and weather");
         });
         photo("minimalDay");
+        ui(()->{
+            check(!Usage.save(a,"com.openai.chatgpt","Weekly 9% used"),"No collection without opt-in");
+            a.prefs.edit().putBoolean(Usage.SHOW,true).putBoolean(UsageAssist.ENABLED,true).apply();
+            check(!Usage.save(a,"com.example.other","Weekly 9% used"),"Ignore unrelated apps");
+            UsageAssist.Collector c=new UsageAssist.Collector();
+            for(String part:new String[]{"Usage","5-hour limit","72% left","Resets in 2h 14m","Weekly","44% remaining","Resets in 3d 5h"})c.label(part);
+            check(c.heading&&Usage.save(a,"com.openai.chatgpt",c.data.toString()),"OpenAI usage sample");
+            check(Usage.save(a,"com.anthropic.claude","Current session 64% used Resets in 42m Weekly limits 16% used Resets in 5d 1h"),"Claude usage sample");
+            a.resize();
+        });
+        photo("usageHome");
+        ui(()->{
+            check(a.meter.isShown()&&a.sky.isShown()&&a.horizon.isShown(),"Usage keeps both other cards");
+            check(a.meter.getHeight()>0&&a.list.getHeight()>a.dp(43),"Usage leaves room for tasks");
+            Keys.focus(a.query);a.selectRow(0);key(KeyEvent.KEYCODE_DPAD_UP,0);check(a.meter.hasFocus(),"Up to usage");
+            a.update();check(a.meter.hasFocus(),"Preserve usage selection");
+            key(KeyEvent.KEYCODE_DPAD_UP,0);check(a.sky.hasFocus(),"Usage to forecast");
+            Keys.focus(a.query);a.usage.toggle(false);check(!a.usage.ready(0)&&!a.usage.ready(1),"Clear readings");
+        });
+        report("Verified usage parsing, opt-in, two provider card, arrows and clearing");
         ui(()->{a.prefs.edit().putBoolean("homeTasks",false).apply();a.update();});
         photo("quietDay");
         ui(()->{
@@ -305,6 +325,8 @@ public class ChatTest extends Instrumentation {
             check(t.getLocalVisibleRect(visible)&&visible.height()>=t.getHeight()-1&&visible.width()>=t.getWidth()-1,
                 "Fully visible "+t.getText());
         }
+        if(bounds.width()<a.dp(570)&&bounds.width()<bounds.height())
+            check(st.card.getHeight()<=bounds.height()*3/4,"Extra room for phone navigation");
         check(st.board.getHeight()>=a.dp(60),"Editing area visible");
     }
     void chord(Dialog d,int k,int flags){

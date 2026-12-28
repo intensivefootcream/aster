@@ -70,7 +70,9 @@ final class Studio extends Dialog {
                 int gap=a.dp(shortView?10:18);
                 ViewGroup.LayoutParams lp=card.getLayoutParams();
                 lp.width=Math.max(1,Math.min(a.dp(960),width-2*gap));
-                lp.height=Math.max(1,Math.min(a.dp(780),height-2*gap));
+                // Some narrow tablet windows draw a three-button bar inside the reported bounds.
+                int limit=width<a.dp(570)&&height>width?height*3/4:a.dp(780);
+                lp.height=Math.max(1,Math.min(Math.min(a.dp(780),limit),height-2*gap));
                 guide.getLayoutParams().height=a.dp(shortView?32:48);
                 super.onMeasure(ws,hs);
             }

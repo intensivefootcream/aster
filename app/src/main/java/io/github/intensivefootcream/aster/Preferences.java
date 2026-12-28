@@ -342,6 +342,7 @@ final class Preferences extends Dialog {
         note("The ECB normally publishes on European working days. Weekends and holidays can show an earlier rate. Aster keeps the last successful rate for offline use.");
     }
     void ai(){
+        if(Build.VERSION.SDK_INT>=31)item(clock,1,"AI usage on Home","ChatGPT and Claude  ·  Invoke Aster on a Usage page",a.usage.visible()?"On":"Set up",a.usage::menu);
         item(ai,3,"AI provider",Providers.description(a),Providers.selected(a)<0?"Choose":"Change",a::configure);
         if(!p.getStringSet("planAccounts",Collections.emptySet()).isEmpty()){
             item(star,1,"ChatGPT accounts",ChatPlan.active(a)?p.getString("planName."+p.getString("plan",""),"ChatGPT"):"Pick a model, switch account or sign out.","Manage",()->ChatPlan.choose(a));

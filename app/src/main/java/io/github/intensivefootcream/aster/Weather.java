@@ -290,22 +290,19 @@ final class Weather {
     }
     LinearLayout outside(Forecast f,boolean full){
         LinearLayout row=a.bar(false),lines=a.bar(true);
-        Hour h=f.first();boolean strong=!f.windows(x->x.windy(f.limit)).isEmpty();
-        String wind=strong?"Strong wind  "+f.windows(x->x.windy(f.limit)):f.partial()?"Partial wind data":"Below wind limit";
-        String rain=f.rain();
-        TextView rainText=a.label(rain,13,a.fg,true);
-        TextView windText=a.label(wind,12.5f,strong?a.color(4):a.color(1),true);
-        if(!full){
-            windText.setSingleLine(false);rainText.setSingleLine(false);
-            windText.setMaxLines(2);rainText.setMaxLines(2);
-        }else{
-            windText.setText(f.bike());
-            windText.setSingleLine(false);rainText.setSingleLine(false);
+        Hour h=f.first();
+        String periods=f.windows(x->x.windy(f.limit));
+        String outlook=h.effort(f.limit);
+        if(!periods.isEmpty())outlook=h.windy(f.limit)?outlook+"  "+periods:"Above limit  "+periods;
+        TextView rain=a.label(f.rain(),13,a.fg,true);
+        TextView ride=a.label(outlook,12.5f,periods.isEmpty()?a.color(1):a.color(4),true);
+        TextView wind=a.label(h.windReadout(),12,a.fg,false);
+        for(TextView t:new TextView[]{rain,ride,wind}){
+            t.setSingleLine(false);t.setMaxLines(full?3:2);lines.addView(t);
+            if(t!=wind)a.gap(lines,2);
         }
-        lines.addView(rainText);a.gap(lines,2);lines.addView(windText);a.gap(lines,1);
-        lines.addView(a.label(h.speed()+(h.gust>=0?"  ·  wind / gust":"  ·  wind"),11.5f,a.muted,false));
-        row.addView(lines,a.lp(0,WRAP_CONTENT,1));a.gap(row,4);
-        row.addView(new Breeze(a,h,motion()),a.lp(full?64:53,full?52:45,0));
+        row.addView(lines,a.lp(0,WRAP_CONTENT,1));a.gap(row,5);
+        row.addView(new Breeze(a,h,motion()),a.lp(full?75:65,full?61:54,0));
         return row;
     }
     android.app.AlertDialog details(){
@@ -401,7 +398,7 @@ final class Weather {
             if(small&&!compact){a.gap(card,8);card.addView(outside(report,true));}
             else if(small){
                 a.gap(card,5);
-                TextView wind=a.label("Wind   "+h.speed(),12,h.windy(report.limit)?a.color(4):a.color(1),true);
+                TextView wind=a.label(h.windReadout(),12,h.windy(report.limit)?a.color(4):a.color(1),true);
                 card.addView(wind);
             }
             if(!compact&&a.maxHeight>=460){
@@ -416,7 +413,7 @@ final class Weather {
                 strip.addView(new RainChart(a,report,report.timeline(hours),null),a.lp(0,50,1));
                 card.addView(strip);
             }
-            label=location()+" "+Math.round(h.temp)+"°C "+h.sky+" · "+h.feelsLike()+" · "+(sun==null?"":sun.describe(report)+" · ")+origin(report)+" · "+report.rain()+" · "+report.bike()+" · "+h.speed();
+            label=location()+" "+Math.round(h.temp)+"°C "+h.sky+" · "+h.feelsLike()+" · "+(sun==null?"":sun.describe(report)+" · ")+origin(report)+" · "+report.rain()+" · "+report.bike()+" · "+h.windReadout();
         }
         a.home.weather=card;card.setTag("weather");
         a.click(card,label+" · Weather details and settings",this::show);

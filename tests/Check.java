@@ -150,6 +150,26 @@ public class Check {
         same(1,Day.next(Arrays.asList(full,sync,call),noon+5400000,march).size());
         same("2 timed commitments left today. Events overlap at 12:30.",Day.local(Arrays.asList(call,sync),noon,march,2,0,true));
         same("One timed commitment left today. 1 task is overdue.",Day.local(Arrays.asList(call),noon,march,0,1,true));
+        ZonedDateTime sample=ZonedDateTime.parse("2026-12-28T11:00:00+01:00[Europe/Copenhagen]");
+        long ms=sample.toInstant().toEpochMilli();
+        Allowance.Reading[] both=Allowance.parse("Usage 5-hour limit 73% remaining Resets in 2h 25m Weekly 58% left Resets Fri 1:15 PM",sample);
+        same(27,both[0].used);same(42,both[1].used);same("2h 25m",Allowance.left(both[0].reset,ms));
+        same("4d 2h",Allowance.left(both[1].reset,ms));
+        both=Allowance.parse("Current session Resets in 5 hours 0% used Weekly limits All models Resets Dec 30, 2:00 pm 91% used Extra usage 78% used",sample);
+        same(0,both[0].used);same(91,both[1].used);same("5h 0m",Allowance.left(both[0].reset,ms));
+        same("2d 3h",Allowance.left(both[1].reset,ms));
+        same("Refresh",Allowance.left(ms-1000,ms));
+        same("No time",Allowance.left(0,ms));
+        same(null,Allowance.parse("Usage Send 20% to a weekly meeting",sample)[1]);
+        same(null,Allowance.parse("Weekly 25% used 18% used",sample)[1]);
+        same(null,Allowance.parse("Weekly 101% used",sample)[1]);
+        same(null,Allowance.parse("Weekly 70%",sample)[1]);
+        same(100,Allowance.parse("Weekly 0% left",sample)[1].used);
+        same(0L,Allowance.parse("Current session 58% used resets in 6h",sample)[0].reset);
+        same(0L,Allowance.parse("Weekly 58% used resets Sun 26:99",sample)[1].reset);
+        same("Strong gusts",new Forecast.Hour(0,10,14,39,0,0,"").effort(25));
+        same("Strong wind",new Forecast.Hour(0,10,25,30,0,0,"").effort(25));
+        same("Wind 7 km/h",new Forecast.Hour(0,10,7,-1,0,0,"").windReadout());
         System.out.println(checks+" checks passed");
     }
 }
