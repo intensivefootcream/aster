@@ -159,6 +159,14 @@ public class ChatTest extends Instrumentation {
             check(a.horizon.getVisibility()==View.VISIBLE&&a.sky.getVisibility()==View.VISIBLE,"Keep calendar and weather");
         });
         photo("minimalDay");
+        ui(()->{a.prefs.edit().putBoolean("homeTasks",false).apply();a.update();});
+        photo("quietDay");
+        ui(()->{
+            check(a.sky.isShown()&&a.horizon.isShown()&&a.rows.isEmpty(),"Quiet day cards");
+            check(a.panel.getHeight()-a.sky.getBottom()>=a.dp(14),"Bottom card needs breathing room");
+            a.prefs.edit().remove("homeTasks").apply();a.update();
+        });
+        waitForIdleSync();
         ui(()->{
             check(a.list.getHeight()>=a.list.getChildAt(0).getHeight()*2-2,"Tasks fit under cards");
             a.prefs.edit().remove("minimalHome").apply();a.update();

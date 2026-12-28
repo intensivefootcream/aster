@@ -32,7 +32,7 @@ final class EventForm {
         this.cal=cal;a=cal.a;
         List<Source> choices=cal.editable();source=choices.get(0);
         for(Source s:choices)if(s.id==cal.p.getLong("calDefault",-1))source=s;
-        l=a.form("Review before saving   ·   "+zone+"   ·   Ctrl+S");
+        l=a.form(zone+"   ·   Ctrl+D date & time   ·   Ctrl+S save");
         String[] parts=seed.trim().split("\n",2);
         title=a.field(l,"Event title or a sentence for AI",parts[0],false);
         LinearLayout bar=a.bar(false);l.addView(bar);
@@ -53,9 +53,13 @@ final class EventForm {
         d=a.organizer.card("New event",l);
         buttons.addView(button("Cancel",this::cancel),a.lp(0,47,1));a.gap(buttons,8);
         saveButton=a.organizer.button("Save event",true,this::save);buttons.addView(saveButton,a.lp(0,47,2));
-        d.setOnKeyListener((x,k,e)->{
+        Keys.bind(d,(x,k,e)->{
+            if(writing)return true;
+            if(Keys.command(e)&&k==KeyEvent.KEYCODE_D){
+                if(Keys.first(e))typeSchedule();return true;
+            }
             boolean close=k==KeyEvent.KEYCODE_BACK||k==KeyEvent.KEYCODE_ESCAPE;
-            if(!close&&!((e.isCtrlPressed()||e.isMetaPressed())&&(k==KeyEvent.KEYCODE_S||k==KeyEvent.KEYCODE_ENTER)))return false;
+            if(!close&&!((e.isCtrlPressed()||e.isMetaPressed())&&(k==KeyEvent.KEYCODE_S||Keys.enter(k))))return false;
             if(e.getAction()==0&&e.getRepeatCount()==0){if(close)cancel();else save();}return true;
         });
         d.setOnDismissListener(x->{if(cal.pending==this)cal.pending=null;if(a.inline==null)a.query.requestFocus();});
@@ -81,7 +85,14 @@ final class EventForm {
     void changeFrom(LocalDateTime value){
         Duration span=Duration.between(from,to);from=value;to=from.plus(span.isNegative()||span.isZero()?Duration.ofHours(1):span);render();
     }
+    void typeSchedule(){
+        When.edit(a,"Event date and time",from,all.isChecked()?null:to,false,(startTime,endTime)->{
+            if(all.isChecked())changeFrom(startTime);
+            else {from=startTime;to=endTime;render();}
+        });
+    }
     void pickDate(boolean ending){
+        if(!d.getWindow().getDecorView().isInTouchMode()){typeSchedule();return;}
         LocalDate day=(ending?to:from).toLocalDate();
         new DatePickerDialog(a,(v,y,m,n)->{
             LocalDate value=LocalDate.of(y,m+1,n);
@@ -91,9 +102,10 @@ final class EventForm {
     void finishTime(){
         LinkedHashMap<String,Runnable> m=new LinkedHashMap<>();
         for(int n:new int[]{15,30,45,60,90,120})m.put(n+" minutes",()->{to=from.plusMinutes(n);render();});
-        m.put("Choose end time",()->pickTime(true));m.put("Choose end date",()->pickDate(true));a.menu("Event duration",m);
+        m.put("Type date and time…",this::typeSchedule);m.put("Choose end time",()->pickTime(true));m.put("Choose end date",()->pickDate(true));a.menu("Event duration",m);
     }
     void pickTime(boolean ending){
+        if(!d.getWindow().getDecorView().isInTouchMode()){typeSchedule();return;}
         LocalDateTime v=ending?to:from;
         new TimePickerDialog(a,(p,h,m)->{
             LocalTime t=LocalTime.of(h,m);

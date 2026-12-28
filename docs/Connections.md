@@ -1,6 +1,6 @@
 # Connect notes and tasks
 
-For the fastest setup, type `n Shopping` or `t Buy apples`, press Enter and choose Save. No online account is required. Type `organizer` to see the connection options. Settings → Notes & tasks also opens with Ctrl+0 inside Settings.
+For the fastest setup, type `t Buy apples` and press Enter to save. For a note, type `n Shopping`, press Enter, write the body and press Ctrl+S. No online account is required. Type `organizer` to see the connection options. Settings → Notes & tasks also opens with Ctrl+0 inside Settings.
 
 ## Choose where the original lives
 

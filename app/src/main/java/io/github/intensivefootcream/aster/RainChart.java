@@ -29,7 +29,7 @@ final class RainChart extends View {
         scale=peak;
         paint.setTextAlign(Paint.Align.CENTER);
         if(readout!=null){
-            setFocusable(true);setClickable(true);
+            Keys.ring(a,this);setClickable(true);
             setContentDescription("Hourly precipitation. Use left and right arrows to select an hour.");
             select(0);
         }else setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);

@@ -19,6 +19,32 @@ final class Preferences extends Dialog {
     final Palette a;
     final SharedPreferences p;
     int page;
+    final int[] sections={0,8,11,10,9,1,2,3,4,5,6,7};
+    int position(){for(int i=0;i<sections.length;i++)if(page==sections[i])return i;return 0;}
+    void focusPage(){
+        ArrayList<View> options=Keys.order(body);
+        if(!options.isEmpty())Keys.focus(options.get(0));
+        else Keys.focus(nav.getChildAt(position()*2));
+    }
+    @Override public boolean dispatchKeyEvent(KeyEvent e){
+        int k=e.getKeyCode();
+        if(root!=null&&e.getAction()==KeyEvent.ACTION_DOWN){
+            View current=getCurrentFocus();
+            if(k==KeyEvent.KEYCODE_F1){if(Keys.first(e))a.help();return true;}
+            if(k==KeyEvent.KEYCODE_TAB&&Keys.command(e)){
+                go(sections[(position()+sections.length+(e.isShiftPressed()?-1:1))%sections.length]);return true;
+            }
+            if(k==KeyEvent.KEYCODE_F6){
+                if(nav.hasFocus())focusPage();else Keys.focus(nav.getChildAt(position()*2));return true;
+            }
+            if(k==KeyEvent.KEYCODE_TAB||Keys.vertical(k)){
+                Keys.step(Keys.order(root),current,k==KeyEvent.KEYCODE_DPAD_UP||e.isShiftPressed());return true;
+            }
+            if(Keys.page(k)){Keys.read(scroll,k);return true;}
+            if(Keys.click(current,k,e))return true;
+        }
+        return super.dispatchKeyEvent(e);
+    }
     boolean compact;
     LinearLayout root,body,nav;
     ScrollView scroll;
@@ -70,11 +96,14 @@ final class Preferences extends Dialog {
         if(e.isCtrlPressed()&&key>=KeyEvent.KEYCODE_1&&key<=KeyEvent.KEYCODE_9){int i=key-KeyEvent.KEYCODE_1;go(i==1?8:i>1?i-1:0);return true;}
         return super.onKeyDown(key,e);
     }
-    void go(int n){page=n;draw(0);}
+    void go(int n){page=n;draw(0);if(!root.isInTouchMode())focusPage();}
     void refresh(){
         if(!isShowing()||a.isFinishing())return;
         int offset=scroll==null?0:scroll.getScrollY();
+        int index=Keys.order(root).indexOf(getCurrentFocus());
         draw(offset);
+        ArrayList<View> next=Keys.order(root);
+        if(index>=0&&index<next.size())Keys.focus(next.get(index));
     }
     void draw(int offset){
         int w=a.getResources().getConfiguration().screenWidthDp,h=a.getResources().getConfiguration().screenHeightDp;
@@ -95,7 +124,7 @@ final class Preferences extends Dialog {
         LinearLayout main=a.bar(compact);root.addView(main,a.lp(MATCH_PARENT,0,1));
         nav=a.bar(!compact);nav.setGravity(Gravity.TOP);pad(nav,compact?9:13,compact?6:15);
         for(int i=0;i<pages.length;i++){
-            int pos=new int[]{0,8,11,10,9,1,2,3,4,5,6,7}[i];boolean current=page==pos;
+            int pos=sections[i];boolean current=page==pos;
             LinearLayout row=a.bar(false);pad(row,12,0);
             if(current)row.setBackground(a.bg(a.selected,12,a.tint(a.accent,55)));
             insert(row,a.glyph(icons[pos],current?a.accent:a.muted,1),20,20);space(row,10);
@@ -109,7 +138,7 @@ final class Preferences extends Dialog {
         }else{
             LinearLayout rail=a.bar(true);rail.setBackgroundColor(a.tint(a.fg,5));
             ScrollView left=new ScrollView(a);left.addView(nav);left.setVerticalScrollBarEnabled(false);rail.addView(left,a.lp(MATCH_PARENT,0,1));
-            if(height>540){TextView tip=a.label("Ctrl 1–9    Switch section",12,a.muted,false);pad(tip,23,0);insert(rail,tip,MATCH_PARENT,46);}
+            if(height>540){TextView tip=a.label("Ctrl+Tab   ·   F6 panes",12,a.muted,false);pad(tip,23,0);insert(rail,tip,MATCH_PARENT,46);}
             insert(main,rail,211,MATCH_PARENT);
             View line=new View(a);line.setBackgroundColor(a.edge);main.addView(line,1,MATCH_PARENT);
         }
@@ -121,7 +150,7 @@ final class Preferences extends Dialog {
             case 0:themes();break;case 1:files();break;case 2:launch();break;case 3:currency();break;
             case 4:ai();break;case 5:shortcuts();break;case 6:updates();break;case 7:discover();break;case 8:permissions();break;case 9:organizer();break;case 10:forecast();break;case 11:calendarSettings();break;
         }
-        space(body,12);setContentView(root);getWindow().setLayout(d(width),d(height));
+        space(body,18);setContentView(root);getWindow().setLayout(d(width),d(height));
         ScrollView target=scroll;target.post(()->target.scrollTo(0,offset));
     }
     void section(String text){
@@ -130,7 +159,7 @@ final class Preferences extends Dialog {
     void note(String text){fill(body,copyText(text,13));space(body,12);}
     void item(int icon,int hue,String caption,String subtitle,String action,Runnable run){
         int ink=a.color(hue);
-        LinearLayout row=a.bar(false);pad(row,13,11);row.setMinimumHeight(d(64));
+        LinearLayout row=a.bar(false);pad(row,14,12);row.setMinimumHeight(d(64));
         row.setBackground(a.bg(a.tint(a.fg,a.dark?10:7),14,a.edge));
         ImageView symbol=a.glyph(icon,ink,8);symbol.setBackground(a.bg(a.tint(ink,29),11,0));
         if(!compact||a.getResources().getConfiguration().screenWidthDp>410){insert(row,symbol,35,35);space(row,12);}
@@ -138,8 +167,8 @@ final class Preferences extends Dialog {
         if(!subtitle.isEmpty()){space(text,4);fill(text,copyText(subtitle,12.5f));}
         row.addView(text,a.lp(0,WRAP_CONTENT,1));space(row,8);
         if(!action.isEmpty()){
-            TextView c=title(action,13,ink);c.setGravity(Gravity.CENTER);pad(c,10,5);c.setBackground(a.bg(a.tint(ink,24),10,0));
-            insert(row,c,WRAP_CONTENT,34);
+            TextView c=title(action,13,ink);c.setGravity(Gravity.CENTER);pad(c,10,5);c.setMaxWidth(d(compact?104:158));c.setSingleLine(false);c.setMaxLines(2);c.setMinHeight(d(34));c.setBackground(a.bg(a.tint(ink,24),10,0));
+            insert(row,c,WRAP_CONTENT,WRAP_CONTENT);
         }
         if(run!=null)select(row,null,run);
         fill(body,row);space(body,9);

@@ -31,7 +31,7 @@ final class Tour {
         dialog=a.organizer.card("Welcome to Aster",body);
         dialog.setOnDismissListener(d->{if(a.tour==this)a.tour=null;});
         dialog.setOnCancelListener(d->seen());
-        dialog.setOnKeyListener((d,key,e)->{
+        Keys.bind(dialog,(d,key,e)->{
             if(key==KeyEvent.KEYCODE_ESCAPE){if(e.getAction()==KeyEvent.ACTION_UP)finish();return true;}
             return false;
         });
@@ -71,11 +71,11 @@ final class Tour {
         }else if(page==1){
             example(calendar,0,"agenda","See the week   ·   Ctrl+G");
             example(weather,5,"wx","Check rain and cycling wind");
-            example(clock,4,"t Call Alex","Create a task   ·   Ctrl+S to save");
+            example(clock,4,"t Call Alex","Enter saves   ·   Ctrl+Enter adds details");
         }else{
             example(sliders,0,"Settings   ·   Ctrl+,","Appearance, permissions and optional connections");
             example(star,1,"Explore at your pace","Replay this tour in Settings → Discover");
-            CheckBox minimal=new CheckBox(a);
+            CheckBox minimal=new CheckBox(a);Keys.ring(a,minimal);
             minimal.setText("Minimal mode");minimal.setTextColor(a.fg);
             minimal.setChecked(a.prefs.getBoolean("minimalHome",false));
             minimal.setOnCheckedChangeListener((b,on)->{a.prefs.edit().putBoolean("minimalHome",on).apply();a.update();});

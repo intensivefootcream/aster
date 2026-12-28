@@ -58,7 +58,7 @@ final class CloudTasks {
         LinearLayout l=a.form(g?"Choose a Google account and approve Tasks access. Google may require an Android OAuth registration for Aster and a Google Cloud project with the Tasks API enabled.":"Use your Microsoft public app registration with delegated Tasks.ReadWrite. To see Samsung reminders, enable Microsoft To Do sync in Reminder first. Aster will give you a sign-in code.");
         EditText key=a.field(l,g?(old.isEmpty()?"Tasks API key (optional)":"Blank keeps your saved API key"):"Application (client) ID",g?"":old,g);
         TextView tip=a.label("How to connect  ↗",15,a.accent,true);l.addView(tip,a.lp(-1,46,0));
-        tip.setOnClickListener(v->a.systemPage(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/intensivefootcream/aster/blob/main/docs/Connections.md"))));
+        Keys.ring(a,tip);tip.setOnClickListener(v->a.systemPage(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/intensivefootcream/aster/blob/main/docs/Connections.md"))));
         AlertDialog d=a.dialog(names[provider]).setView(l).setNegativeButton("Cancel",null).setPositiveButton("Connect",null).create();
         d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);d.show();
         d.getButton(-1).setOnClickListener(v->{
@@ -105,7 +105,7 @@ final class CloudTasks {
                     if(generation!=g)return;
                     AlertDialog d=a.dialog("Connect Microsoft To Do").setMessage("Enter this code at microsoft.com/devicelogin\n\n"+shown+"\n\nApprove only your own app and Tasks permission. Return here after signing in.")
                         .setNegativeButton("Cancel",(x,i)->clear()).setPositiveButton("Sign in",null).create();
-                    d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);d.setCancelable(false);d.show();dialog[0]=d;
+                    d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);d.setCancelable(false);Keys.bind(d,(x,k,e)->{if(k!=KeyEvent.KEYCODE_ESCAPE)return false;if(Keys.first(e))d.getButton(-2).performClick();return true;});d.show();dialog[0]=d;
                     d.getButton(-1).setOnClickListener(v->a.systemPage(new Intent(Intent.ACTION_VIEW,Uri.parse("https://microsoft.com/devicelogin"))));
                 });
                 try{
@@ -241,7 +241,7 @@ final class CloudTasks {
                     writing=false;if(d!=null)d.dismiss();if(g!=generation)return;
                     if(old!=null)items.remove(old);items.add(0,saved);
                     if(result!=null)versions.put(saved.id,result.optString(source==1?"etag":"@odata.etag"));
-                    a.update();a.toast("Saved to "+label());
+                    a.update();if(a.inline==null&&old!=null&&!a.raw().isEmpty()&&a.rows.stream().anyMatch(r->r.entry==saved))a.organizer.select(saved);a.toast("Saved to "+label());
                 });
             }catch(Exception e){a.post(()->{
                 writing=false;if(d!=null)d.setCancelable(true);if(buttons!=null)for(int i=0;i<buttons.getChildCount();i++)buttons.getChildAt(i).setEnabled(true);

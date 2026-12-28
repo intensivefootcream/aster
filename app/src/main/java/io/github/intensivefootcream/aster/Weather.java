@@ -294,7 +294,7 @@ final class Weather {
         l.addView(chart,a.lp(MATCH_PARENT,92,0));a.gap(l,9);l.addView(reading);
         l.addView(wrap("Tap a bar or use ← →. Bars show mm per hour. A dot marks a chance of 50% or more. × means no data.",12,a.muted));
         a.gap(l,12);
-        android.app.AlertDialog d=a.organizer.card("Today’s forecast",l);
+        android.app.AlertDialog d=a.organizer.card("Today’s forecast",l);chart.requestFocus();
         LinearLayout actions=a.bar(false);
         actions.addView(a.organizer.button("Settings",false,()->{d.dismiss();a.settings(10);}),a.lp(0,46,1));a.gap(actions,7);
         actions.addView(a.organizer.button("Done",true,d::dismiss),a.lp(0,46,1));l.addView(actions);
@@ -311,13 +311,14 @@ final class Weather {
         return d;
     }
     void show(){details();}
-    void render(LinearLayout view){
+    void render(LinearLayout view){render(view,false);}
+    void render(LinearLayout view,boolean compact){
         view.removeAllViews();
         if(!visible()||a.filter!=0||!a.raw().isEmpty()||a.maxHeight<320){view.setVisibility(View.GONE);return;}
         view.setVisibility(View.VISIBLE);
         LinearLayout card=a.bar(true);
-        card.setBackground(a.bg(a.tint(a.color(5),a.dark?18:13),14,a.tint(a.color(5),45)));
-        card.setPadding(a.dp(12),a.dp(8),a.dp(12),a.dp(8));
+        card.setBackground(a.bg(a.tint(a.color(5),a.dark?18:13),17,a.tint(a.color(5),45)));
+        card.setPadding(a.dp(12),a.dp(11),a.dp(12),a.dp(12));
         view.addView(card,a.lp(MATCH_PARENT,WRAP_CONTENT,0));
         Forecast report=forecast();Hour h=report.first();
         LinearLayout lines=a.bar(true);
@@ -340,8 +341,8 @@ final class Weather {
                 TextView conditions=a.label(report.rain()+"   ·   "+report.bike(),12,a.fg,true);
                 conditions.setSingleLine(false);conditions.setMaxLines(2);card.addView(conditions);
             }
-            if(a.maxHeight>=460){
-                a.gap(card,6);
+            if(!compact&&a.maxHeight>=460){
+                a.gap(card,9);
                 LinearLayout strip=a.bar(false);
                 if(!a.narrow){
                     LinearLayout caption=a.bar(true);

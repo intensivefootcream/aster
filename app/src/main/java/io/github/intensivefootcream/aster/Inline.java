@@ -24,10 +24,10 @@ final class Inline {
         a.inline=this;
         a.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(a.query.getWindowToken(),0);
         root=a.bar(true);root.setBackground(a.bg(a.base,22,a.edge));root.setClipToOutline(true);
-        bar=a.bar(false);bar.setPadding(a.dp(11),a.dp(5),a.dp(11),a.dp(5));
+        bar=a.bar(false);bar.setPadding(a.dp(16),a.dp(8),a.dp(16),a.dp(8));
         bar.addView(button("‹  Back",this::close));a.gap(bar,10);
         title=a.label(heading,15,a.fg,true);bar.addView(title,a.lp(0,48,1));
-        root.addView(bar,a.lp(MATCH_PARENT,58,0));
+        root.addView(bar,a.lp(MATCH_PARENT,64,0));
         View line=new View(a);line.setBackgroundColor(a.edge);root.addView(line,MATCH_PARENT,1);
         body=new FrameLayout(a);root.addView(body,a.lp(MATCH_PARENT,0,1));
         a.panel.setVisibility(View.INVISIBLE);
@@ -35,7 +35,7 @@ final class Inline {
     }
     TextView button(String s,Runnable action){
         TextView t=a.label(s,14,a.accent,true);t.setGravity(Gravity.CENTER);t.setPadding(a.dp(13),0,a.dp(13),0);
-        t.setMinHeight(a.dp(42));t.setBackground(a.bg(a.tint(a.accent,24),11,0));t.setOnClickListener(v->action.run());t.setFocusable(true);return t;
+        t.setMinHeight(a.dp(42));t.setBackground(a.bg(a.tint(a.accent,24),11,0));t.setOnClickListener(v->action.run());Keys.ring(a,t);return t;
     }
     void close(){
         if(closed)return;closed=true;a.inline=null;

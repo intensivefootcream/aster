@@ -3,14 +3,14 @@
 <p align="center">
   <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="Download APK" src="docs/images/badges/download.svg"></a>
   <a href="#compatibility"><img alt="Android 10+" src="docs/images/badges/android.svg"></a>
-  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 222 KiB" src="docs/images/badges/size.svg"></a>
+  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 230 KiB" src="docs/images/badges/size.svg"></a>
   <a href="#permissions-and-privacy"><img alt="Local tools work offline" src="docs/images/badges/offline.svg"></a>
   <a href="https://github.com/intensivefootcream/aster/actions/workflows/android.yml"><img alt="Android build" src="https://github.com/intensivefootcream/aster/actions/workflows/android.yml/badge.svg"></a>
 </p>
 
 **One Android search bar for your apps, files, calendar, notes, tasks and AI conversations.**
 
-Use Aster on a phone, tablet or desktop display. Tap a command or type `aliases` to see keyboard shortcuts. Use `f report` to find a document, `pv report` to preview it, or `tr da Good morning` to translate in the same window. Type `ai` and press **Space** for chat. **Esc** brings you back to search.
+Use Aster on a phone, tablet or desktop display. Press **F1** for keyboard help or type `aliases` to browse commands. Use `f report` to find a document, `pv report` to preview it, or `tr da Good morning` to translate in the same window. Type `ai` and press **Space** for chat. **Esc** brings you back to search.
 
 ## The problem
 
@@ -41,7 +41,7 @@ Aster uses a floating Android activity. Android handles focus, dismissal and inp
 | Find a file | Browse to a folder | Find it by name on shared storage or in a selected folder |
 | Clean a URL | Edit the query string manually | Preview which URL will be copied |
 | Repeat a search | Open a site and find its search field | Type a saved keyword and query |
-| Capture a task | Switch to a task list and find the add button | Type `t Order lunch`, press Enter and save |
+| Capture a task | Switch to a task list and find the add button | Type `t Order lunch` and press Enter |
 | Ask a model | Open a chat client | Send a question, refine the answer and copy a reply in the same window |
 
 ## Screens
@@ -193,9 +193,11 @@ The selected provider receives your IP address and coordinates rounded to two de
 
 ## Notes and tasks
 
-Type `n Design review` to start a local note or `t Send the proposal` to create a task. Press Enter to edit, then Save or Ctrl+S. Type `notes` or `tasks` to browse. Normal search includes matching titles and body text after two characters. The task title keeps focus when you open a new task. Press Enter there to save. Enter in a note title moves to the body. Ctrl+S or Ctrl+Enter saves either editor.
+**Quick capture.** Type `t Send the proposal` and press Enter once to save on this device. To add details first, press Ctrl+Enter or F2 instead. Empty titles, multiline text and titles over 140 characters open the editor. For notes, use `n Design review`, press Enter to write the body and Ctrl+S to save.
 
-**Complete a task.** Up to three open tasks appear first on home, prioritised by reminder time or due date. Use ↑ and ↓ to select one. Enter or the checkbox toggles completion, including for a loaded remote task. Tap the title or press Ctrl+Enter to edit. To undo, type `tasks`, select the completed item and press Enter. Reopening does not reinstate a cancelled reminder. Hide this list in **Notes & tasks → Tasks on home**.
+**Complete a task.** Use ↑ and ↓ to select a task on Home or in search, then press Enter to complete or reopen it. The checkbox does the same. Press Ctrl+Z immediately after a local toggle to undo it, including its previous reminder. Typing a new query or making another local change clears this undo. A normal reopen leaves the reminder off. Remote changes go to the connected list.
+
+**Edit a task.** Press Ctrl+Enter or F2, or tap the title. Ctrl+D focuses the due date. Ctrl+R opens local reminders. Ctrl+K opens more actions. Save with Ctrl+S or Ctrl+Enter. Type `notes` or `tasks` to browse. Home shows up to three open tasks, ordered by reminder or due date. Change this in **Notes & tasks → Tasks on home**.
 
 **Set a reminder.** Edit a local task, select **Remind me** and choose 10 minutes, 30 minutes, one hour, a morning or evening time, or a custom date and time. A due date alone sends no notification. The alert is a one-time event stored as a fixed instant. Complete or delete the task to cancel it. Aster opens the task when you tap its notification. Remote reminders stay with the original provider.
 
@@ -286,7 +288,19 @@ Results show an extension or MIME type and size, when supplied. Text previews sh
 | `event` followed by a description | Prepare an event, optionally using AI |
 | `brief` | Review today and choose context to send |
 | `wx`, `weather`, `forecast` | View the hourly forecast or set up weather |
-| Enter on a task / Ctrl+Enter on a task | Complete or reopen / edit |
+| F1 / F6 | Keyboard help / focus Home cards and controls |
+| Ctrl+T / Ctrl+N | Search tasks / notes |
+| `t Buy milk` + Enter | Save a short local task immediately |
+| Enter on a task / Ctrl+Enter or F2 | Complete or reopen / edit |
+| Ctrl+Z after a local toggle | Undo the last completion or reopen |
+| Ctrl+D / Ctrl+R in the task editor | Type the date / choose a reminder |
+| Ctrl+E / Ctrl+B / Ctrl+W | New event / daily brief / weather |
+| Ctrl+D in an event | Type the date, start and end times |
+| Tab / Shift+Tab inside panels | Move forward / backward through controls |
+| Ctrl+Tab / Ctrl+Shift+Tab in Settings | Next / previous section. F6 switches panes |
+| PgUp / PgDn | Move through results or scroll panel content |
+| Ctrl+K / Ctrl+L in direct chat | Attach context / focus message |
+| Ctrl+S / Ctrl+. in direct chat | Use the latest finished reply / stop generation |
 | Ctrl+S or Ctrl+Enter in the editor | Save the current task or note |
 | Ctrl+J or `ai` then Space | Open chat or resume your draft |
 | Paste a complete `ai question` into search | Enter sends a direct request. Edit in chat opens a draft |
@@ -301,9 +315,11 @@ Results show an extension or MIME type and size, when supplied. Text previews sh
 | Ctrl+Shift+V or `clip` | Use current text or search manually saved clips |
 | **New snippet** | Use a keyword with placeholders such as `{date}`, `{tomorrow}` and `{time}` |
 | Tab / Shift+Tab or Ctrl+1–4 | Cycle through or jump to All, Apps, Files and Tools |
-| ↑ / ↓, Enter, Esc | Select, run or dismiss |
+| ↑ / ↓, Enter, Esc | Select, run, go back one layer, clear search or dismiss an empty palette |
 | Ctrl+K or long press | Actions including Set alias for apps and tools, pin, share and delete where applicable |
 | Ctrl+P, Ctrl+L, Ctrl+, | Pin, select input or open settings |
+
+Shortcuts work while Aster has focus. Android permission screens, other apps and websites in the web panel have their own keyboard behaviour.
 
 The palette supports Midnight, AMOLED black, Light and system appearance. Search for an app by name or initials. The All tab includes filenames after two characters. The Files tab also lists them without a query.
 
@@ -362,6 +378,7 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 | Source | Responsibility |
 | --- | --- |
 | `Palette.java` | Window, matching, command routing and keyboard actions |
+| `Keys.java`, `When.java` | Native focus and traversal, shortcuts in dialogs, typed calendar and reminder dates |
 | `Engine.java` | Expression parser, units, text, clock, URL handling |
 | `Agenda.java`, `Day.java`, `EventForm.java`, `Brief.java` | Calendar provider, occurrence timing, event editor and daily brief |
 | `Weather.java`, `Forecast.java`, `RainChart.java`, `SkyIcon.java` | Foreground location, forecast providers, hourly intervals and cycling wind |

@@ -1,10 +1,19 @@
-# Aster 1.10 on a phone, tablet or external display
+# Aster 1.11 on a phone, tablet or external display
 
 These checks use the official signed Aster and Stay Awake releases. Use a disposable calendar or an account you control. Do not clear the data of an everyday installation or share signing backups.
 
+## Keyboard and spacing
+
+1. Open Aster and type `t Buy apples`. Press Enter once. The new task should be highlighted without a dialog. Enter completes it, Ctrl+Z reverses the local change, and F2 edits it. Hold Enter briefly and check that it acts only once.
+2. In the task editor, use Ctrl+D to type a due date, Ctrl+R to choose a reminder, Tab and Shift+Tab to move, Ctrl+S to save. Check that the selected task is still visible. Esc should back out one layer at a time.
+3. Press F6 to reach the Home cards. Check that each focused item has a visible outline. In the weather detail panel use ← and →. Press Ctrl+, then Ctrl+Tab through all 12 settings sections. Use F6 to change panes.
+4. In Minimal mode, compare the spacing around the last card with no tasks, one task and three tasks. Resize the window, try portrait and landscape, and check light and AMOLED themes. A short window can hide cards to keep search results usable.
+5. In a direct chat, press Ctrl+K to add context. Use Tab to reach the starter actions, Ctrl+L to return to the message, Shift+Enter for a line break and Ctrl+S for the latest finished reply. Check that Esc returns to the previous query.
+6. In a file preview, test Tab, Shift+Tab, PgUp and PgDn. Check that Esc restores search. Verify the Android file chooser separately on the device.
+
 ## Install and verify
 
-- [Aster release](https://github.com/intensivefootcream/aster/releases/tag/v1.10) · [Stay Awake 1.3 pre-release](https://github.com/intensivefootcream/stay-awake/releases/tag/v1.3) · [Stay Awake 1.2](https://github.com/intensivefootcream/stay-awake/releases/tag/v1.2)
+- [Aster release](https://github.com/intensivefootcream/aster/releases/tag/v1.11) · [Stay Awake 1.3 pre-release](https://github.com/intensivefootcream/stay-awake/releases/tag/v1.3) · [Stay Awake 1.2](https://github.com/intensivefootcream/stay-awake/releases/tag/v1.2)
 - Use the 1.3 tag directly while it is a pre-release. Record the current timeout, Stay Awake’s duration and the display being used.
 - On a development computer with the Android SDK, run the following for each APK. Compare the package, version and signer before installing.
 
@@ -17,7 +26,7 @@ aapt2 dump badging StayAwake.apk
 
 | Application | Package and version | SHA-256 signing certificate |
 | --- | --- | --- |
-| Aster | `io.github.intensivefootcream.aster`, 1.10 (11) | `bd109951a69bafdbd0519cc65bd67c799b021e79f4a006190193fabab8a1daf3` |
+| Aster | `io.github.intensivefootcream.aster`, 1.11 (12) | `bd109951a69bafdbd0519cc65bd67c799b021e79f4a006190193fabab8a1daf3` |
 | Stay Awake | `app.stayawake`, 1.3 (4) and original 1.2 | `6cd93cf6a6c533b42735358ef0167084c2bd6fd15d0062056ad1e996124635be` |
 
 ## Home and weather

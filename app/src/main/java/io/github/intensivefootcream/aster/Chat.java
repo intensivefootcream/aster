@@ -98,13 +98,13 @@ final class Chat {
         composer.setPadding(a.dp(8),a.dp(5),a.dp(6),a.dp(5));
         composer.setBackground(a.bg(a.shade,17,a.tint(a.accent,104)));
         LinearLayout.LayoutParams cp=a.lp(MATCH_PARENT,WRAP_CONTENT,0);
-        cp.setMargins(a.dp(14),a.dp(5),a.dp(14),0);
+        cp.setMargins(a.dp(16),a.dp(8),a.dp(16),a.dp(a.maxHeight<280?14:3));
         box.addView(composer,cp);
         ImageView paste=a.glyph(R.drawable.plus,a.accent,10);
         a.click(paste,"Add a note, task or clipboard text",a.organizer::chatMenu);
         composer.addView(paste,a.lp(40,44,0));
         input=new EditText(a);
-        input.setBackground(null);input.setTextSize(16);input.setTextColor(a.fg);input.setHintTextColor(a.muted);
+        Keys.ring(a,input);input.setBackground(null);input.setTextSize(16);input.setTextColor(a.fg);input.setHintTextColor(a.muted);
         input.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         input.setImeOptions(EditorInfo.IME_FLAG_NO_EXTRACT_UI|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING|EditorInfo.IME_ACTION_SEND);
         input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
@@ -120,7 +120,7 @@ final class Chat {
         send=page.button("Send",()->{if(active==null)submit();else stop();});
         send.setPadding(0,0,0,0);composer.addView(send,a.lp(70,44,0));
         hint=a.label("",12,a.muted,false);hint.setGravity(Gravity.CENTER);
-        box.addView(hint,a.lp(MATCH_PARENT,a.maxHeight<280?0:33,0));
+        box.addView(hint,a.lp(MATCH_PARENT,a.maxHeight<280?0:37,0));
         render();
     }
     TextView text(String s,int size,int ink,boolean bold){
@@ -198,8 +198,24 @@ final class Chat {
         input.setHint(history.turns.isEmpty()&&!busy?"Message "+Providers.label(a):"Ask a follow-up…");
         send.setText(busy?"Stop":"Send");
         send.setBackground(a.bg(busy?a.selected:a.accent,12,0));send.setTextColor(busy?a.accent:a.dark?0xff1a1529:Color.WHITE);
-        hint.setText(a.narrow?"Recent messages only":busy?"You can draft your next message while you wait":"Enter to send    ·    Shift+Enter for a new line    ·    Esc to search");
+        hint.setText(a.narrow?"Enter send   ·   Ctrl+K add   ·   F1 keys":busy?"You can draft your next message while you wait":"Enter send  ·  Shift+Enter newline  ·  Ctrl+K add  ·  F1 keys");
         if(used())bottom();else scroll.scrollTo(0,0);
+    }
+    boolean shortcut(int k,KeyEvent e){
+        if(Keys.page(k)&&!e.isShiftPressed()){Keys.read(scroll,k);return true;}
+        if(k==KeyEvent.KEYCODE_F6){if(input.hasFocus())Keys.step(Keys.order(page.bar),null,false);else focus();return true;}
+        if(!Keys.command(e))return false;
+        switch(k){
+            case KeyEvent.KEYCODE_L:focus();return true;
+            case KeyEvent.KEYCODE_K:if(Keys.first(e))a.organizer.chatMenu();return true;
+            case KeyEvent.KEYCODE_PERIOD:if(Keys.first(e))stop();return true;
+            case KeyEvent.KEYCODE_S:
+                if(Keys.first(e)){
+                    if(history.turns.isEmpty())a.toast("No finished reply yet");
+                    else a.organizer.saveReply(history.turns.get(history.turns.size()-1).reply);
+                }return true;
+            default:return false;
+        }
     }
     boolean handleEnter(int key,KeyEvent e){
         if(key!=KeyEvent.KEYCODE_ENTER&&key!=KeyEvent.KEYCODE_NUMPAD_ENTER)return false;

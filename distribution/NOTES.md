@@ -1,15 +1,15 @@
-### Aster 1.10 · Weather at a glance
+### Aster 1.11 · Keyboard controls and layout
 
-Install **Aster.apk** over your current version or go to **Settings → Updates → Check now**.
+Install **Aster.apk** over your current copy to keep your notes, tasks and settings.
 
-- Tap the weather card or type **wx** to explore the next 12 hours. Pick an hour to see precipitation, temperature and wind. Forecast bars show millimetres. Dots mark a 50% or higher chance of precipitation. Missing data has its own symbol.
-- Weather icons move briefly. Use **Settings → Weather → Animate weather** to turn motion off.
-- First time here? The skippable tour covers search, planning and personalising Home. Replay it in **Settings → Discover → Quick tour**.
-- Stay Awake keeps the screen on while you read or present. Type **awake** for commands or an optional download link to the compatible 1.3 pre-release.
-- For a quieter Home, turn on **Settings → Appearance → Minimal mode**. Pins, tasks, calendar and weather remain. Start typing or open Tools to find any command.
+- Type **t Buy milk** and press **Enter** to save. On an existing task, Enter completes or reopens it. **Ctrl+Z** immediately undoes a local task toggle. **Ctrl+Enter** or **F2** opens the editor.
+- **Ctrl+D** edits a date or an event schedule. **Ctrl+R** opens task reminders. **Ctrl+S** saves. **Ctrl+K** opens more actions in the editor.
+- **F1** shows the shortcuts. **F6** moves through Home controls. **Tab** and **Shift+Tab** move through open panels. Use **Ctrl+Tab** to change settings sections.
+- **Ctrl+T** finds tasks, **Ctrl+N** finds notes, **Ctrl+W** opens weather and **Ctrl+G** opens the agenda. In direct chat, use **Ctrl+K** to add context and **Ctrl+S** to use the latest reply.
+- Home has more space below the last card. Agenda entries avoid duplicate all-day labels. Settings, editors, previews and chat have clearer focus marks and more room around controls.
 
-No new permissions or services.
+No new permissions. Android system dialogs, third-party websites and shortcuts reserved by the OS can behave differently.
 
 **APK SHA-256**
 
-`b71a5d25f18c9b6cc0aef55d65e12421e57159a31b5f53918439fa3c6827f3f2`
+`63775b5e3ca5d23961d7167aea34ccc2978388963472ef73c69c33bf22f6029b`

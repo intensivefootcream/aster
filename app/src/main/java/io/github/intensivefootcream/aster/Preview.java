@@ -88,7 +88,7 @@ final class Preview {
         a.click(v,label,task);return v;
     }
     void content(){
-        LinearLayout header=a.bar(false);header.setPadding(a.dp(18),0,a.dp(12),0);
+        LinearLayout header=a.bar(false);header.setPadding(a.dp(18),0,a.dp(16),0);
         header.addView(a.glyph(R.drawable.file,a.accent,3),a.lp(26,26,0));a.gap(header,9);
         header.addView(a.label("File preview",16,a.fg,true),a.lp(0,46,1));
         TextView close=action("Close",false,this::close);close.setContentDescription("Close preview");
@@ -107,10 +107,10 @@ final class Preview {
         t.setSingleLine(false);t.setEllipsize(null);t.setMaxLines(180);t.setTextIsSelectable(true);
         t.setPadding(a.dp(15),a.dp(15),a.dp(15),a.dp(15));t.setLineSpacing(a.dp(4),1f);surface.addView(t);
         scroll.addView(l);pane.addView(scroll,a.lp(MATCH_PARENT,0,1));
-        LinearLayout buttons=a.bar(false);buttons.setPadding(a.dp(16),0,a.dp(16),0);
-        buttons.addView(action("Share",false,()->a.openDoc(doc,true)),a.lp(0,43,1));a.gap(buttons,10);
-        buttons.addView(action("Open file",true,()->a.openDoc(doc,false)),a.lp(0,43,1));
-        pane.addView(buttons,a.lp(MATCH_PARENT,69,0));
+        LinearLayout buttons=a.bar(false);buttons.setPadding(a.dp(16),a.dp(10),a.dp(16),a.dp(16));
+        buttons.addView(action("Share",false,()->a.openDoc(doc,true)),a.lp(0,48,1));a.gap(buttons,10);
+        buttons.addView(action("Open file",true,()->a.openDoc(doc,false)),a.lp(0,48,1));
+        pane.addView(buttons,a.lp(MATCH_PARENT,74,0));
         String ext=kind(doc.name,doc.type);
         boolean pdf=doc.type.equals("application/pdf")||ext.equals("PDF");
         if(pdf){page=new Page(a,t,surface,doc);page.bind();return;}

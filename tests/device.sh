@@ -325,18 +325,26 @@ assert_screen searchbody 'Design review'
 start_palette
 adb shell input text 't%sPrepare%sthe%sworkshop'
 adb shell input keyevent 66
-assert_screen newtask 'Completed'
-grep -q 'text="Prepare the workshop".*focused="true"' screens/current.xml
-adb shell input keycombination 113 66
-assert_screen tasks 'Prepare the workshop'
-tap 'Prepare the workshop'
-assert_screen edittask 'Completed'
-tap Completed
-tap Save
+assert_screen tasks 'Open task'
+grep -q 'Prepare the workshop' screens/current.xml
+if grep -q 'text="Completed"' screens/current.xml;then exit 1;fi
+adb shell input keyevent 66
 assert_screen taskdone 'Done  ·  Aster'
-
+adb shell input keycombination 113 54
+assert_screen undo 'Open task'
+adb shell input keyevent 66
+assert_screen doneagain 'Done  ·  Aster'
 adb shell input keyevent 66
 assert_screen reopened 'Open task'
+adb shell input keycombination 113 66
+assert_screen edittask 'Completed'
+adb shell input keyevent 61
+adb shell input keycombination 113 47
+assert_screen savedEdit 'Prepare the workshop'
+tap 'Prepare the workshop'
+assert_screen touchEdit 'Completed'
+adb shell input keyevent 111
+assert_screen backFromEdit 'Open task'
 start_palette
 assert_screen homeTask 'Prepare the workshop'
 grep -q 'android.widget.CheckBox' screens/current.xml
@@ -354,13 +362,15 @@ adb shell input keyevent 4
 start_palette
 adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
 adb shell input text 't%sCall%sAlex'
-adb shell input keyevent 66
+adb shell input keycombination 113 66
 assert_screen reminderEdit 'Remind me'
-tap 'Remind me   ·   Choose a time'
+adb shell input keycombination 113 46
 assert_screen timeChoices 'In 30 minutes'
-tap 'In 30 minutes'
+adb shell input keyevent KEYCODE_MOVE_HOME
+adb shell input keyevent KEYCODE_DPAD_DOWN
+adb shell input keyevent KEYCODE_ENTER
 assert_screen preset 'Completed'
-tap Save
+adb shell input keycombination 113 47
 assert_screen upcoming 'Call Alex'
 start_palette
 assert_screen planned 'Call Alex'

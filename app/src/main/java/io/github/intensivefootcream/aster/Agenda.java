@@ -206,12 +206,12 @@ final class Agenda {
         if(!a.raw().isEmpty()||a.filter!=0||a.maxHeight<365)return;
         boolean calendarShown=home();
         if(!calendarShown&&(a.maxHeight<525||!brief.available()))return;
-        host.setVisibility(View.VISIBLE);host.setPadding(a.dp(13),a.dp(7),a.dp(13),0);
+        host.setVisibility(View.VISIBLE);host.setPadding(a.dp(14),a.dp(10),a.dp(14),0);
         LinearLayout card=a.bar(true);
         android.graphics.drawable.GradientDrawable surface=a.bg(a.tint(a.accent,24),17,a.tint(a.accent,58));
         surface.setOrientation(android.graphics.drawable.GradientDrawable.Orientation.TL_BR);
         surface.setColors(new int[]{a.tint(a.accent,35),a.tint(a.color(2),13),a.tint(a.color(1),15)});
-        card.setBackground(surface);card.setPadding(a.dp(10),a.dp(7),a.dp(8),a.dp(7));
+        card.setBackground(surface);card.setPadding(a.dp(12),a.dp(10),a.dp(12),a.dp(10));
         host.addView(card,a.lp(MATCH_PARENT,WRAP_CONTENT,0));
         long now=System.currentTimeMillis();LocalDate day=LocalDate.now();
         boolean shortView=a.maxHeight<525;
@@ -240,25 +240,26 @@ final class Agenda {
                 View marker=new View(a);marker.setBackground(a.bg(ink,3,0));row.addView(marker,a.lp(4,i==0?34:27,0));a.gap(row,9);
                 LinearLayout label=a.bar(true);
                 label.addView(a.label(e.title,i==0?16:14,a.fg,true));
-                if(i==0){a.gap(label,2);label.addView(a.label(e.range()+(e.place.isEmpty()?"":"   ·   "+e.place),12,a.muted,false));}
+                String sub=e.range().equals(badge)?e.place:e.range()+(e.place.isEmpty()?"":"   ·   "+e.place);
+                if(i==0&&!sub.isEmpty()){a.gap(label,3);label.addView(a.label(sub,12,a.muted,false));}
                 row.addView(label,a.lp(0,WRAP_CONTENT,1));a.gap(row,5);
                 if(i>0)badge=today?e.range():badge+"  "+(e.all?"":Day.CLOCK.format(e.at(e.start)));
                 TextView chip=center("  "+badge+"  ",12,i==0?a.color(1):a.muted);
                 if(i==0)chip.setBackground(a.bg(a.tint(a.color(1),26),9,0));
                 row.addView(chip,a.lp(WRAP_CONTENT,26,0));
                 a.click(row,e.title+" · "+e.info(),()->details(e));
-                upcoming.addView(row,a.lp(MATCH_PARENT,i==0?46:37,0));
+                upcoming.addView(row,a.lp(MATCH_PARENT,i==0?46:40,0));
             }
             lane.addView(upcoming,a.lp(0,WRAP_CONTENT,1));a.gap(lane,5);
             ImageView add=a.glyph(plus,a.accent,10);add.setBackground(a.bg(a.tint(a.accent,24),12,0));a.click(add,"Add event",()->create(""));
             lane.addView(add,a.lp(40,42,0));card.addView(lane);
         }
         if(!shortView&&p.getBoolean("briefShow",true)&&brief.available()){
-            if(calendarShown){a.gap(card,5);View line=new View(a);line.setBackgroundColor(a.edge);card.addView(line,MATCH_PARENT,1);}
-            LinearLayout strip=a.bar(false);strip.setPadding(a.dp(4),a.dp(6),a.dp(3),a.dp(1));
+            if(calendarShown){a.gap(card,8);View line=new View(a);line.setBackgroundColor(a.edge);card.addView(line,MATCH_PARENT,1);}
+            LinearLayout strip=a.bar(false);strip.setPadding(a.dp(3),a.dp(8),a.dp(3),a.dp(2));
             String summary=brief.current();
             strip.addView(a.glyph(ai,a.accent,1),a.lp(19,19,0));a.gap(strip,8);
-            TextView txt=a.label(summary,13,a.fg,false);txt.setSingleLine(false);txt.setMaxLines(a.narrow?3:2);txt.setLineSpacing(a.dp(2),1);
+            TextView txt=a.label(summary,13,a.fg,false);txt.setSingleLine(false);txt.setMaxLines(a.narrow?3:2);txt.setEllipsize(android.text.TextUtils.TruncateAt.END);txt.setLineSpacing(a.dp(2),1);
             strip.addView(txt,a.lp(0,WRAP_CONTENT,1));a.gap(strip,6);
             strip.addView(center(brief.generated()?"AI  ›":"Brief  ›",12,a.accent));
             strip.setMinimumHeight(a.dp(39));a.click(strip,"Daily brief · "+summary,brief::review);card.addView(strip);

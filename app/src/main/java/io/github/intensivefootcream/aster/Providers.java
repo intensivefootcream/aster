@@ -52,7 +52,7 @@ final class Providers {
             mark.setBackground(a.bg(a.tint(ink,35),10,0));row.addView(mark,a.lp(34,34,0));a.gap(row,11);
             row.addView(a.label(name,16,a.fg,true),a.lp(0,40,1));row.addView(a.label(current?"Selected":"›",14,a.muted,false));
             row.setForeground(new RippleDrawable(ColorStateList.valueOf(a.tint(a.accent,50)),null,a.bg(Color.WHITE,13,0)));
-            row.setFocusable(true);row.setOnClickListener(v->{dialog.dismiss();if(custom)a.customProvider();else mode(a,pos);});
+            Keys.ring(a,row);row.setOnClickListener(v->{dialog.dismiss();if(custom)a.customProvider();else mode(a,pos);});
             l.addView(row,a.lp(MATCH_PARENT,WRAP_CONTENT,0));a.gap(l,6);
         }
         dialog.show();
@@ -80,13 +80,13 @@ final class Providers {
     }
     static void option(Palette a,LinearLayout l,AlertDialog d,String name,Runnable action){
         TextView t=a.label(name,15,a.fg,true);t.setGravity(Gravity.CENTER);
-        t.setBackground(a.bg(a.selected,12,a.edge));t.setFocusable(true);t.setOnClickListener(v->{d.dismiss();action.run();});l.addView(t,a.lp(MATCH_PARENT,50,0));a.gap(l,9);
+        t.setBackground(a.bg(a.selected,12,a.edge));Keys.ring(a,t);t.setOnClickListener(v->{d.dismiss();action.run();});l.addView(t,a.lp(MATCH_PARENT,50,0));a.gap(l,9);
     }
     static void api(Palette a,int i){
         boolean existing=services[i].equals(a.prefs.getString("url",""));
         LinearLayout l=a.form("Paste your "+(i==0?"OpenAI":names[i])+" API key. The address and a suggested model are filled in for you. You can change the model if needed.");
         EditText token=a.field(l,existing?"Blank keeps the saved key":"API key","",true);
-        TextView get=a.label("Get an API key  ↗",14,a.accent,true);get.setOnClickListener(v->a.systemPage(new Intent(Intent.ACTION_VIEW,Uri.parse(keys[i]))));
+        TextView get=a.label("Get an API key  ↗",14,a.accent,true);Keys.ring(a,get);get.setOnClickListener(v->a.systemPage(new Intent(Intent.ACTION_VIEW,Uri.parse(keys[i]))));
         l.addView(get,a.lp(MATCH_PARENT,44,0));l.addView(a.label("Model",13,a.muted,true));
         EditText model=a.field(l,"Model",existing?a.prefs.getString("model",models[i]):models[i],false);
         AlertDialog d=a.editor(names[i]+" in Aster",l,false);
