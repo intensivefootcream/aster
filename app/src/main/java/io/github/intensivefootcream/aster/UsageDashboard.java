@@ -132,7 +132,8 @@ class UsageDashboard extends Dialog {
             if(e.isAltPressed()&&k>=KEYCODE_1&&k<=KEYCODE_3){display(k-KEYCODE_1,true);return true;}
             if(e.isAltPressed()&&k==KEYCODE_H){dismiss();a.usage.manage();return true;}
             if(Keys.command(e)&&k==KEYCODE_R){refresh();return true;}
-            for(Pane p:panes)if(p.column.hasFocus())active=p.index;
+            if(mode!=2)active=mode;
+            else for(Pane p:panes)if(p.column.hasFocus())active=p.index;
             if(Keys.command(e)&&Keys.enter(k)){panes[active].save();return true;}
             if(e.isAltPressed()&&k==KEYCODE_B){panes[active].browser();return true;}
             if(e.isAltPressed()&&k==KEYCODE_C&&panes[0].column.isShown()){panes[0].switchPage();return true;}
@@ -224,6 +225,9 @@ class UsageDashboard extends Dialog {
                 String text="";
                 try{Object value=new JSONTokener(json).nextValue();if(value instanceof String)text=(String)value;}
                 catch(Exception ignored){}
+                if(text.trim().isEmpty()){
+                    note.setText("No selection. Select usage labels and percentages first.");return;
+                }
                 if(!Usage.store(a,index,text,true)){
                     note.setText("Select the window and % used or left. Home unchanged.");return;
                 }

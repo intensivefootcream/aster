@@ -155,9 +155,18 @@ public class ChatTest extends Instrumentation {
         ui(()->{
             UsageDashboard d=new UsageDashboard(a,2){
                 void load(android.webkit.WebView w,String url){
-                    String data=provider(url)==0?"5-hour limit 77% remaining Resets in 1h":"Weekly limits 19% used";
-                    w.loadDataWithBaseURL(url,"<html><body>"+data+"</body></html>","text/html","UTF-8",null);
-                    loads.incrementAndGet();
+                    // Serve an offline HTTPS response so WebView commits a real document URL.
+                    android.webkit.WebViewClient original=w.getWebViewClient();
+                    w.setWebViewClient(new android.webkit.WebViewClient(){
+                        public android.webkit.WebResourceResponse shouldInterceptRequest(android.webkit.WebView v,android.webkit.WebResourceRequest request){
+                            String data=provider(url)==0?"5-hour limit 77% remaining Resets in 1h":"Weekly limits 19% used";
+                            String html="<html><body>"+data+"</body></html>";
+                            return new android.webkit.WebResourceResponse("text/html","UTF-8",new ByteArrayInputStream(html.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                        }
+                        public void onPageStarted(android.webkit.WebView v,String address,Bitmap icon){original.onPageStarted(v,address,icon);}
+                        public void onPageFinished(android.webkit.WebView v,String address){original.onPageFinished(v,address);}
+                    });
+                    loads.incrementAndGet();super.load(w,url);
                 }
             };
             ref.set(d);d.show();
@@ -171,12 +180,24 @@ public class ChatTest extends Instrumentation {
             AtomicBoolean selected=new AtomicBoolean();
             ui(()->{
                 chord(d,KeyEvent.KEYCODE_1+index,KeyEvent.META_ALT_ON);
-                d.panes[index].web.evaluateJavascript("window.getSelection().selectAllChildren(document.body);String(window.getSelection())",
+                check(d.mode==index&&d.panes[index].column.isShown(),"Show fixture "+index);
+            });
+            waitForIdleSync();
+            ui(()->{
+                check(UsageDashboard.provider(d.panes[index].web.getUrl())==index,"Committed usage URL "+index);
+                d.panes[index].web.evaluateJavascript("window.getSelection().selectAllChildren(document.body);location.href === "+
+                    JSONObject.quote(d.panes[index].web.getUrl())+" && String(window.getSelection())",
                     value->selected.set(value!=null&&value.contains("%")));
             });
             until(selected::get,"Fixture selection");
             ui(()->chord(d,KeyEvent.KEYCODE_ENTER,KeyEvent.META_CTRL_ON));
-            until(()->a.usage.ready(index),"Transfer selected limits");
+            until(()->{
+                if(a.usage.ready(index))return true;
+                String hint=d.panes[index].note.getText().toString();
+                check(!hint.contains("unchanged")&&!hint.contains("No selection"),"Dashboard "+index+" "+hint);
+                return false;
+            },"Transfer selected limits "+index);
+            report("Dashboard "+index+" saved");
         }
         ui(()->{
             check(!UsageAssist.enabled(a)&&a.usage.visible(),"Save independent of assistant");
