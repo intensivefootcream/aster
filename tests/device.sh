@@ -39,6 +39,9 @@ assert_screen() {
 }
 start_palette
 sleep 3
+work=screens
+. tests/system-ui.sh
+wait_for_system_ui
 assert_screen home 'Set up local weather'
 grep -q 'Calculator' screens/current.xml
 adb shell input text '100%sEUR%sto%sDKK'

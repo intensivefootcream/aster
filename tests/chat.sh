@@ -68,6 +68,14 @@ if [ "${GITHUB_ACTIONS:-}" = true ] && [ "$(adb shell getprop ro.kernel.qemu | t
     adb reboot
     timeout 120 adb wait-for-device
     timeout 120 sh -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 2;done'
-    adb shell input keyevent 82
-    sleep 3
+    adb shell input keyevent KEYCODE_WAKEUP
+    adb shell wm dismiss-keyguard
+    timeout 90 sh -c 'until adb shell dumpsys user | grep -q RUNNING_UNLOCKED; do sleep 2;done'
+    adb shell input keyevent KEYCODE_HOME
+    sleep 12
+    work=$(mktemp -d)
+    . tests/system-ui.sh
+    wait_for_system_ui
+    rm -f "$work/boot-ui.xml"
+    rmdir "$work"
 fi

@@ -14,4 +14,4 @@ This follow-up to 1.13 keeps Settings clear of Android navigation, fits four the
 
 **APK SHA-256**
 
-`d899b3359f032db2cbda45d7807c4418476fc3f14ef2ef92b7226e59f048b4a4`
+`4019667b8761c1bccacd4cdfe5dd9103bb6599075090fb0be05e7a45fd40b5a6`

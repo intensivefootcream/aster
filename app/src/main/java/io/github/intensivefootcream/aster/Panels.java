@@ -21,12 +21,14 @@ final class Panels {
         header.setPadding(a.dp(19),a.dp(17),a.dp(19),a.dp(12));
         String key=title.toLowerCase(Locale.ROOT);
         int icon=key.contains("welcome")?aster:key.contains("forecast")||key.contains("wind")||key.contains("weather")?weather:
+            key.contains("clipboard")||key.contains("clip ")?copy:
+            key.contains("link")?link:key.contains("folder")?folder:key.contains("file")?file:
             key.contains("remind")||key.contains("time")||key.contains("date")?clock:
             key.contains("calendar")||key.contains("event")?calendar:
             key.contains("keyboard")||key.contains("shortcut")||key.contains("action")?bolt:
             key.contains("task")||key.contains("note")?text:
             key.contains("ai ")||key.contains("chat")||key.contains("model")?ai:sliders;
-        int hue=icon==weather?5:icon==clock?4:icon==calendar?2:icon==text?1:0;
+        int hue=icon==weather?5:icon==clock?4:icon==calendar?2:icon==text||icon==copy?1:0;
         ImageView mark=a.glyph(icon,icon==aster?0:a.color(hue),icon==aster?0:7);mark.setBackground(a.bg(a.tint(a.color(hue),30),11,0));
         header.addView(mark,a.lp(34,34,0));a.gap(header,11);
         TextView heading=a.label(title,19,a.fg,true);
