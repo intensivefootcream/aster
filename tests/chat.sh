@@ -62,3 +62,12 @@ adb shell wm size 1600x1050
 sleep 2
 adb uninstall "$pkg.test"
 adb uninstall "$pkg"
+
+# Release checks run on a clean boot after the temporary display overrides.
+if [ "${GITHUB_ACTIONS:-}" = true ] && [ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ];then
+    adb reboot
+    timeout 120 adb wait-for-device
+    timeout 120 sh -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 2;done'
+    adb shell input keyevent 82
+    sleep 3
+fi

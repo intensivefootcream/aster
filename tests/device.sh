@@ -4,6 +4,13 @@ set -eu
 pkg=io.github.intensivefootcream.aster
 mkdir -p screens
 adb install -r "$1"
+diagnostics(){
+    echo "Checking emulator and Android crash log"
+    adb devices
+    timeout 8 adb logcat -d -b crash | tail -35
+    if [ -f emulator.log ];then tail -15 emulator.log;fi
+}
+trap 'status=$?; if [ "$status" != 0 ];then diagnostics;fi' EXIT
 start_palette() {
     adb shell am start -W -n "$pkg/.Palette" -a android.intent.action.ASSIST
     sleep 1
@@ -16,9 +23,9 @@ assert_screen() {
         sleep 1
         attempt=$((attempt+1))
         : > screens/current.xml
-        adb shell rm -f /sdcard/aster.xml
-        adb shell uiautomator dump /sdcard/aster.xml >/dev/null || continue
-        adb exec-out cat /sdcard/aster.xml > screens/current.xml
+        timeout 10 adb shell rm -f /sdcard/aster.xml || continue
+        timeout 15 adb shell uiautomator dump /sdcard/aster.xml >/dev/null || continue
+        timeout 10 adb exec-out cat /sdcard/aster.xml > screens/current.xml || continue
         if grep -Fq "$2" screens/current.xml;then break;fi
     done
     if ! grep -Fq "$2" screens/current.xml; then
@@ -58,7 +65,11 @@ assert_screen files 'Add a folder'
 start_palette
 adb shell input text 'clip'
 assert_screen clipboard 'Use current clipboard'
+echo 'Opening clipboard actions'
 adb shell input keyevent 66
+echo 'Waiting for clipboard menu'
+sleep 1
+adb exec-out screencap -p > screens/clipOpening.png
 assert_screen clipmenu 'Save to encrypted clips'
 coords=$(python3 - <<'PY'
 import re, xml.etree.ElementTree as ET

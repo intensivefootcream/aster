@@ -69,31 +69,54 @@ final class Panels {
         if(list==null)return;
         list.setSelector(new ColorDrawable(0));list.setDivider(new ColorDrawable(0));list.setDividerHeight(a.dp(5));
         list.setPadding(a.dp(16),a.dp(4),a.dp(16),a.dp(12));list.setClipToPadding(true);
-        list.setVerticalFadingEdgeEnabled(true);list.setFadingEdgeLength(a.dp(9));
+        list.setVerticalScrollBarEnabled(true);list.setScrollBarSize(a.dp(3));
+        list.setVerticalScrollbarThumbDrawable(a.bg(a.tint(a.muted,135),2,0));
+        if(list.getAdapter() instanceof Actions)return;
         list.setOnScrollListener(new AbsListView.OnScrollListener(){
             public void onScrollStateChanged(AbsListView v,int state){}
             public void onScroll(AbsListView v,int first,int count,int size){styleRows(a,list);}
         });
         styleRows(a,list);
     }
+    // Give the ListView its final row geometry before the first measurement.
+    // In particular, long clipboard and reminder menus must not relayout while scrolling.
+    static final class Actions extends BaseAdapter {
+        final Palette a;
+        final String[] labels;
+        Actions(Palette a,String[] labels){this.a=a;this.labels=labels;}
+        public int getCount(){return labels.length;}
+        public String getItem(int i){return labels[i];}
+        public long getItemId(int i){return i;}
+        public View getView(int i,View recycled,ViewGroup parent){
+            TextView t=recycled instanceof TextView?(TextView)recycled:new TextView(a);
+            if(!(t.getBackground() instanceof Choice)){
+                t.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+                t.setLayoutParams(new AbsListView.LayoutParams(MATCH_PARENT,WRAP_CONTENT));
+                styleRow(a,t);
+            }
+            t.setText(labels[i]);return t;
+        }
+    }
     static final class Choice extends StateListDrawable {}
     static void styleRows(Palette a,ListView list){
         for(int i=0;i<list.getChildCount();i++){
             View v=list.getChildAt(i);
             if(!(v instanceof TextView)||v.getBackground() instanceof Choice)continue;
-            TextView t=(TextView)v;
-            t.setTextSize(15);t.setTextColor(a.fg);t.setTypeface(Typeface.create("sans-serif-medium",0));
-            t.setSingleLine(false);t.setMaxLines(5);t.setMinHeight(a.dp(50));
-            t.setPadding(a.dp(14),a.dp(11),a.dp(14),a.dp(11));
-            StateListDrawable state=new Choice();
-            GradientDrawable focus=a.bg(a.selected,13,a.accent);focus.setStroke(a.dp(2),a.accent);
-            state.addState(new int[]{android.R.attr.state_selected},focus);
-            state.addState(new int[]{android.R.attr.state_pressed},a.bg(a.tint(a.accent,65),13,0));
-            state.addState(new int[]{android.R.attr.state_hovered},a.bg(a.tint(a.accent,35),13,0));
-            state.addState(new int[]{android.R.attr.state_checked},a.bg(a.tint(a.accent,32),13,a.tint(a.accent,90)));
-            state.addState(new int[]{},a.bg(a.tint(a.fg,11),13,a.edge));
-            t.setBackground(state);
-            if(t instanceof CheckedTextView)((CheckedTextView)t).setCheckMarkTintList(ColorStateList.valueOf(a.accent));
+            styleRow(a,(TextView)v);
         }
+    }
+    static void styleRow(Palette a,TextView t){
+        t.setTextSize(15);t.setTextColor(a.fg);t.setTypeface(Typeface.create("sans-serif-medium",0));
+        t.setSingleLine(false);t.setMaxLines(5);t.setMinHeight(a.dp(50));
+        t.setPadding(a.dp(14),a.dp(11),a.dp(14),a.dp(11));
+        StateListDrawable state=new Choice();
+        GradientDrawable focus=a.bg(a.selected,13,a.accent);focus.setStroke(a.dp(2),a.accent);
+        state.addState(new int[]{android.R.attr.state_selected},focus);
+        state.addState(new int[]{android.R.attr.state_pressed},a.bg(a.tint(a.accent,65),13,0));
+        state.addState(new int[]{android.R.attr.state_hovered},a.bg(a.tint(a.accent,35),13,0));
+        state.addState(new int[]{android.R.attr.state_checked},a.bg(a.tint(a.accent,32),13,a.tint(a.accent,90)));
+        state.addState(new int[]{},a.bg(a.tint(a.fg,11),13,a.edge));
+        t.setBackground(state);
+        if(t instanceof CheckedTextView)((CheckedTextView)t).setCheckMarkTintList(ColorStateList.valueOf(a.accent));
     }
 }
