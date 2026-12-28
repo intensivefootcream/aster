@@ -12,6 +12,15 @@ final class Forecast {
         Hour(long t,double temp,double wind,double gust,double mm,double chance,String sky){
             time=t;this.temp=temp;this.wind=wind;this.gust=gust;this.mm=mm;this.chance=chance;this.sky=sky;
         }
+        double apparent=Double.NaN;
+        Hour feels(double c){apparent=c;return this;}
+        // Shade apparent temperature. Wind is stored in km/h, the equation takes m/s.
+        Hour humidity(double rh){
+            if(!Double.isFinite(rh)||rh<0||rh>100)return this;
+            double vapour=rh*.06105*Math.exp(17.27*temp/(237.7+temp));
+            return feels(temp+.33*vapour-.70*wind/3.6-4);
+        }
+        String feelsLike(){return Double.isFinite(apparent)?"Feels like "+Math.round(apparent)+"°":"";}
         boolean wet(){return mm>=.1||chance>=50;}
         boolean windy(int limit){return wind>=limit||gust>=limit*1.5;}
         String speed(){return Math.round(wind)+(gust>=0?" / "+Math.round(gust):"")+" km/h";}

@@ -60,7 +60,7 @@ final class Keys {
         focus(list.get(i<0?(reverse?n-1:0):(i+(reverse?-1:1)+n)%n));
     }
     static boolean click(View v,int k,KeyEvent e){
-        if(v==null||!v.isEnabled()||v instanceof EditText||v instanceof ListView||v instanceof RainChart||
+        if(v==null||!v.isEnabled()||v instanceof EditText||v instanceof ListView||v instanceof RainChart||v instanceof Outlook||
            v instanceof android.webkit.WebView||v instanceof TextView&&((TextView)v).isTextSelectable()||
            !v.isClickable()||!e.hasNoModifiers()||(!enter(k)&&k!=KEYCODE_SPACE))return false;
         if(first(e))v.performClick();
@@ -80,15 +80,6 @@ final class Keys {
         return null;
     }
     static void read(ScrollView sc,int k){sc.scrollBy(0,(k==KEYCODE_PAGE_UP?-1:1)*sc.getHeight()*4/5);}
-    static AlertDialog.Builder builder(Palette a,int style){
-        return new AlertDialog.Builder(a,style){
-            @Override public AlertDialog create(){
-                AlertDialog dialog=super.create();
-                bind(dialog,null);
-                return dialog;
-            }
-        };
-    }
     static void bind(AlertDialog d,DialogInterface.OnKeyListener special){
         d.setOnKeyListener((x,k,e)->{
             if(special!=null&&special.onKey(x,k,e))return true;

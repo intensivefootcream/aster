@@ -108,6 +108,14 @@ public class Check {
         Instant at=Instant.parse("2026-02-11T19:24:00Z");
         ZoneId zone=ZoneId.of("Europe/Copenhagen");
         long hourStart=Instant.parse("2026-02-11T19:00:00Z").getEpochSecond();
+        Sun winter=new Sun(55.68,12.57,LocalDate.of(2026,12,28),zone);
+        same(true,Math.abs(winter.rise-Instant.parse("2026-12-28T07:39:00Z").getEpochSecond())<240);
+        same(true,Math.abs(winter.set-Instant.parse("2026-12-28T14:46:00Z").getEpochSecond())<240);
+        Sun north=new Sun(69.65,18.96,LocalDate.of(2026,6,21),zone);
+        same(true,north.rise<0&&north.set<0&&north.above);
+        same("Polar night",new Sun(69.65,18.96,LocalDate.of(2026,12,21),zone).polar());
+        Forecast.Hour cold=new Forecast.Hour(0,5,21,39,0,0,"Cloudy");
+        same("",cold.humidity(Double.NaN).feelsLike());same("Feels like -1°",cold.humidity(80).feelsLike());
         List<Forecast.Hour> data=new ArrayList<>();
         for(int i=-1;i<=5;i++)data.add(new Forecast.Hour(hourStart+i*3600,9,i==3?25:10,i==2?38:-1,i==1||i==4?.1:0,i==0?50:5,"Cloudy"));
         Forecast f=new Forecast(data,at,zone,25);

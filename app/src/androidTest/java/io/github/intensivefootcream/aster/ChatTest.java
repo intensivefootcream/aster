@@ -164,13 +164,24 @@ public class ChatTest extends Instrumentation {
         ui(()->{
             check(a.sky.isShown()&&a.horizon.isShown()&&a.rows.isEmpty(),"Quiet day cards");
             check(a.panel.getHeight()-a.sky.getBottom()>=a.dp(14),"Bottom card needs breathing room");
+            Keys.focus(a.query);key(KeyEvent.KEYCODE_DPAD_DOWN,0);
+            check(a.home.events.get(0).hasFocus(),"Down from empty Home enters first event");
+            key(KeyEvent.KEYCODE_DPAD_RIGHT,0);check(a.home.add.hasFocus(),"Right for new event");
+            key(KeyEvent.KEYCODE_DPAD_LEFT,0);check(a.home.events.get(0).hasFocus(),"Return to event");
+            key(KeyEvent.KEYCODE_ESCAPE,0);check(a.query.hasFocus(),"Escape returns to search");
+            key(KeyEvent.KEYCODE_DPAD_UP,0);check(a.sky.hasFocus(),"Up to weather");
+            a.update();check(a.sky.hasFocus(),"Weather retains focus on refresh");
+            key(KeyEvent.KEYCODE_DPAD_DOWN,0);check(a.query.hasFocus(),"Down to search");
             a.prefs.edit().remove("homeTasks").apply();a.update();
         });
         waitForIdleSync();
         ui(()->{
             check(a.list.getHeight()>=a.list.getChildAt(0).getHeight()*2-2,"Tasks fit under cards");
+            a.selectRow(0);key(KeyEvent.KEYCODE_DPAD_UP,0);check(a.sky.hasFocus(),"Up from first task");
+            key(KeyEvent.KEYCODE_DPAD_DOWN,0);check(a.query.hasFocus()&&a.focus==0,"Back to first task");
             a.prefs.edit().remove("minimalHome").apply();a.update();
         });
+        report("Verified arrow navigation across tasks, weather and agenda");
         ui(()->{key(KeyEvent.KEYCODE_G,KeyEvent.META_CTRL_ON);check("agenda".equals(a.raw()),"Ctrl G");});
         photo("week");
         ui(()->{
@@ -219,6 +230,16 @@ public class ChatTest extends Instrumentation {
             check(a.rows.get(0).name.equals("Get Stay Awake"),"Missing companion offers download");
         });
         photo("getAwake");
+        ShortcutGuide keys=new ShortcutGuide(a);
+        AtomicReference<AlertDialog> how=new AtomicReference<>();
+        ui(()->how.set(keys.show()));
+        photo("keyboardGuide");
+        ui(()->{
+            check(keys.scroll.getHeight()>a.dp(100),"Shortcut guide has readable content");
+            how.get().dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_DPAD_RIGHT));
+            check(keys.page==1,"Arrow to Plan shortcuts");
+            how.get().dismiss();
+        });
         ui(()->a.set(""));
         ui(()->{
             check(a.rows.stream().anyMatch(r->r.name.equals("Calculator")),"Default home");
@@ -303,19 +324,21 @@ public class ChatTest extends Instrumentation {
                 boolean stale=false;
                 try{b2.change(null,java.util.Collections.singletonList(t));}catch(Exception e){stale=true;}
                 check(stale,"Reject stale writes");
-                JSONObject met=new JSONObject("{properties:{timeseries:[{time:'2026-09-10T12:00:00Z',data:{instant:{details:{air_temperature:10,wind_speed:6,wind_speed_of_gust:11}},next_1_hours:{details:{precipitation_amount:0.6},summary:{symbol_code:'rain'}}}}]}}");
+                JSONObject met=new JSONObject("{properties:{timeseries:[{time:'2026-09-10T12:00:00Z',data:{instant:{details:{air_temperature:10,relative_humidity:80,wind_speed:6,wind_speed_of_gust:11}},next_1_hours:{details:{precipitation_amount:0.6},summary:{symbol_code:'rain'}}}}]}}");
                 Forecast.Hour hour=Weather.parse(0,met).get(0);
+                check(Math.round(hour.apparent)==5,"MET shade estimate");
                 check(hour.wet()&&hour.windy(25)&&Math.round(hour.wind)==22,"MET wind and rain");
-                JSONObject om=new JSONObject("{hourly:{time:[3600,7200],temperature_2m:[12,13],wind_speed_10m:[8,9],precipitation:[0,1],precipitation_probability:[0,70],wind_gusts_10m:[2,40],weather_code:[0,61]}}");
+                JSONObject om=new JSONObject("{hourly:{time:[3600,7200],temperature_2m:[12,13],apparent_temperature:[7,9],wind_speed_10m:[8,9],precipitation:[0,1],precipitation_probability:[0,70],wind_gusts_10m:[2,40],weather_code:[0,61]}}");
                 Forecast.Hour next=Weather.parse(1,om).get(0);
+                check(next.apparent==7,"Open-Meteo apparent hour");
                 check(next.time==3600&&next.mm==1&&next.gust==40&&next.wind==8,"Open-Meteo preceding hour");
                 long base=System.currentTimeMillis()/3600000*3600;
                 Weather w=a.weatherPanel;
-                w.place="Copenhagen";w.fetched=System.currentTimeMillis();
+                w.point="55.68,12.57";w.place="Copenhagen";w.fetched=System.currentTimeMillis();
                 double[] sample={.4,.85,1.3,.6,.1,0,0,0,.2,.4,0,0};
                 for(int i=0;i<24;i++){
                     double mm=i<sample.length?sample[i]:0;
-                    w.hours.add(new Forecast.Hour(base+i*3600,11,18,i<2?39:28,mm,mm>0?70:5,mm>0?"Rain":"Cloudy"));
+                    w.hours.add(new Forecast.Hour(base+i*3600,11,18,i<2?39:28,mm,mm>0?70:5,mm>0?"Rain":"Cloudy").humidity(80));
                 }
                 long alarm=System.currentTimeMillis()+1800000;
                 Book.Item call=Book.Item.fresh(true,"Call Alex").remind(alarm);
@@ -336,6 +359,9 @@ public class ChatTest extends Instrumentation {
             check(result.getText().toString().contains("0.6 mm"),"Keyboard chart navigation");
             a.prefs.edit().putBoolean("wxMotion",false).apply();
             check(!w.motion(),"Disable animations");a.prefs.edit().remove("wxMotion").apply();
+            Outlook graph=new Outlook(a,f,f.timeline(w.hours),result);
+            graph.onKeyDown(KeyEvent.KEYCODE_DPAD_RIGHT,null);
+            check(graph.selected==1&&graph.slots[1].mm==.85,"Shared forecast cursor");
             forecast.set(w.details());
         });
         photo("forecastDetails");

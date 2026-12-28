@@ -68,17 +68,17 @@ final class Weather {
                 JSONObject d=data.getJSONObject("instant").getJSONObject("details"),n=next.getJSONObject("details");
                 h.add(new Hour(Instant.parse(step.getString("time")).getEpochSecond(),d.getDouble("air_temperature"),
                     d.getDouble("wind_speed")*3.6,d.optDouble("wind_speed_of_gust",-1)*3.6,n.getDouble("precipitation_amount"),
-                    n.optDouble("probability_of_precipitation",-1),metSky(next.getJSONObject("summary").optString("symbol_code"))));
+                    n.optDouble("probability_of_precipitation",-1),metSky(next.getJSONObject("summary").optString("symbol_code"))).humidity(d.optDouble("relative_humidity")));
             }
         }else{
-            JSONObject data=root.getJSONObject("hourly");JSONArray times=data.getJSONArray("time");
+            JSONObject data=root.getJSONObject("hourly");JSONArray times=data.getJSONArray("time"),feels=data.optJSONArray("apparent_temperature");
             // Open-Meteo reports accumulated precipitation and maximum gust for the preceding hour.
             for(int i=0;i+1<times.length();i++){
                 double temp=data.getJSONArray("temperature_2m").optDouble(i),wind=data.getJSONArray("wind_speed_10m").optDouble(i),
                     mm=data.getJSONArray("precipitation").optDouble(i+1);
                 if(!Double.isFinite(temp)||!Double.isFinite(wind)||!Double.isFinite(mm))continue;
                 h.add(new Hour(times.getLong(i),temp,wind,data.getJSONArray("wind_gusts_10m").optDouble(i+1,-1),mm,
-                    data.getJSONArray("precipitation_probability").optDouble(i+1,-1),wmo(data.getJSONArray("weather_code").optInt(i+1,-1))));
+                    data.getJSONArray("precipitation_probability").optDouble(i+1,-1),wmo(data.getJSONArray("weather_code").optInt(i+1,-1))).feels(feels==null?Double.NaN:feels.optDouble(i)));
             }
         }
         if(h.isEmpty())throw new JSONException("No hours");
@@ -91,7 +91,7 @@ final class Weather {
             if(o.getInt("provider")!=source())return;
             JSONArray list=o.getJSONArray("hours");
             for(int i=0;i<list.length();i++){
-                JSONArray j=list.getJSONArray(i);hours.add(new Hour(j.getLong(0),j.getDouble(1),j.getDouble(2),j.getDouble(3),j.getDouble(4),j.getDouble(5),j.getString(6)));
+                JSONArray j=list.getJSONArray(i);hours.add(new Hour(j.getLong(0),j.getDouble(1),j.getDouble(2),j.getDouble(3),j.getDouble(4),j.getDouble(5),j.getString(6)).feels(j.optDouble(7)));
             }
             place=o.getString("place");point=o.getString("grid");fetched=o.getLong("time");expires=o.getLong("expires");
         }catch(Exception e){hours.clear();status="Set location again";}
@@ -99,7 +99,7 @@ final class Weather {
     void persist(){
         try{
             JSONArray list=new JSONArray();
-            for(Hour h:hours)list.put(new JSONArray().put(h.time).put(h.temp).put(h.wind).put(h.gust).put(h.mm).put(h.chance).put(h.sky));
+            for(Hour h:hours)list.put(new JSONArray().put(h.time).put(h.temp).put(h.wind).put(h.gust).put(h.mm).put(h.chance).put(h.sky).put(Double.isFinite(h.apparent)?(Object)h.apparent:JSONObject.NULL));
             String data=new JSONObject().put("provider",source()).put("place",place).put("grid",point).put("time",fetched)
                 .put("expires",expires).put("hours",list).toString();
             p.edit().putString("wxData",Connections.wrap(data,"weather")).apply();
@@ -187,9 +187,9 @@ final class Weather {
             try{
                 String[] xy=grid.split(",");
                 String url=provider==0?"https://api.met.no/weatherapi/locationforecast/2.0/complete?lat="+xy[0]+"&lon="+xy[1]:
-                    "https://api.open-meteo.com/v1/forecast?latitude="+xy[0]+"&longitude="+xy[1]+"&forecast_days=3&timeformat=unixtime&wind_speed_unit=kmh&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,precipitation,precipitation_probability,weather_code";
+                    "https://api.open-meteo.com/v1/forecast?latitude="+xy[0]+"&longitude="+xy[1]+"&forecast_days=3&timeformat=unixtime&wind_speed_unit=kmh&hourly=temperature_2m,apparent_temperature,wind_speed_10m,wind_gusts_10m,precipitation,precipitation_probability,weather_code";
                 HttpURLConnection con=(HttpURLConnection)new URL(url).openConnection();
-                con.setRequestProperty("User-Agent","AsterAndroid/1.10 https://github.com/intensivefootcream/aster");
+                con.setRequestProperty("User-Agent","AsterAndroid/1.12 https://github.com/intensivefootcream/aster");
                 con.setConnectTimeout(9000);con.setReadTimeout(12000);con.setInstanceFollowRedirects(false);
                 try{
                     if(con.getResponseCode()!=200)throw new java.io.IOException();
@@ -255,60 +255,109 @@ final class Weather {
     TextView wrap(String s,int size,int color){
         TextView t=a.label(s,size,color,false);t.setSingleLine(false);t.setEllipsize(null);return t;
     }
-    LinearLayout overview(Forecast report,boolean narrow){
-        Hour h=report.first();
-        LinearLayout row=a.bar(false);
-        row.addView(new SkyIcon(a,h.sky,motion()),a.lp(44,44,0));a.gap(row,7);
-        row.addView(a.label(Math.round(h.temp)+"°",23,a.fg,true));a.gap(row,10);
+    LinearLayout sunTimes(Forecast f,Sun sun){
+        LinearLayout l=a.bar(false);
+        if(sun.rise<0&&sun.set<0){l.addView(a.label(sun.polar(),12,a.muted,false));return l;}
+        l.setContentDescription(sun.describe(f));
+        for(boolean rise:new boolean[]{true,false}){
+            if(!rise)a.gap(l,11);
+            l.addView(new HorizonIcon(a,rise),a.lp(17,17,0));a.gap(l,4);
+            l.addView(a.label(sun.time(f,rise?sun.rise:sun.set),12,a.fg,true));
+        }
+        return l;
+    }
+    LinearLayout current(Forecast f,Sun sun,boolean full){
+        Hour h=f.first();
+        LinearLayout row=a.bar(false),temp=a.bar(true),degrees=a.bar(false);
+        temp.setGravity(Gravity.CENTER_HORIZONTAL);
+        degrees.addView(new SkyIcon(a,h.sky,motion()),a.lp(34,34,0));a.gap(degrees,3);
+        degrees.addView(a.label(Math.round(h.temp)+"°",23,a.fg,true));
+        temp.addView(degrees);
+        if(!h.feelsLike().isEmpty())temp.addView(a.label(h.feelsLike(),12,a.muted,true));
+        row.addView(temp);a.gap(row,12);
         LinearLayout info=a.bar(true);
         info.addView(a.label(location()+(h.sky.isEmpty()?"":"  ·  "+h.sky),14,a.fg,true));
-        a.gap(info,3);info.addView(a.label(origin(report),11.5f,a.muted,false));
+        if(sun!=null){a.gap(info,2);info.addView(sunTimes(f,sun));}
+        a.gap(info,2);info.addView(a.label(origin(f),11.5f,a.muted,false));
         row.addView(info,a.lp(0,WRAP_CONTENT,1));
-        if(!narrow){
+        if(!full){
             a.gap(row,10);
-            LinearLayout lines=a.bar(true);
-            lines.addView(a.label(report.rain(),13,a.fg,true));a.gap(lines,3);
-            boolean windy=report.bike().contains("strong wind");
-            TextView wind=a.label(windy?report.bike():("Bike   ·   "+h.speed()),12.5f,windy?a.color(4):a.color(1),true);
-            if(!windy&&report.partial())wind.setText("Wind   ·   "+h.speed()+"   ·   Partial");
-            lines.addView(wind);
-            if(windy)lines.addView(a.label(h.speed()+" now",11.5f,a.muted,false));
-            row.addView(lines,a.lp(0,WRAP_CONTENT,1.15f));
+            row.addView(outside(f,false),a.lp(0,WRAP_CONTENT,1.48f));
         }
+        return row;
+    }
+    LinearLayout outside(Forecast f,boolean full){
+        LinearLayout row=a.bar(false),lines=a.bar(true);
+        Hour h=f.first();boolean strong=!f.windows(x->x.windy(f.limit)).isEmpty();
+        String wind=strong?"Strong  "+f.windows(x->x.windy(f.limit)):f.partial()?"Partial wind data":"Below wind limit";
+        String rain=f.rain();
+        TextView rainText=a.label(rain,13,a.fg,true);
+        TextView windText=a.label(wind,12.5f,strong?a.color(4):a.color(1),true);
+        if(full){
+            windText.setText(f.bike());
+            windText.setSingleLine(false);rainText.setSingleLine(false);
+        }
+        lines.addView(rainText);a.gap(lines,2);lines.addView(windText);a.gap(lines,1);
+        lines.addView(a.label(h.speed()+(h.gust>=0?"  ·  wind / gust":"  ·  wind"),11.5f,a.muted,false));
+        row.addView(lines,a.lp(0,WRAP_CONTENT,1));a.gap(row,4);
+        row.addView(new Breeze(a,h,motion()),a.lp(full?64:53,full?52:45,0));
         return row;
     }
     android.app.AlertDialog details(){
         Forecast report=forecast();Hour h=report.first();
         if(h==null||!visible()){a.settings(10);return null;}
-        LinearLayout l=a.bar(true);l.setPadding(a.dp(20),a.dp(10),a.dp(20),a.dp(18));
-        l.addView(overview(report,true));a.gap(l,13);
-        l.addView(wrap(report.rain(),15,a.fg));a.gap(l,6);
-        l.addView(wrap(report.bike(),14,report.bike().contains("strong wind")?a.color(4):a.color(1)));
-        a.gap(l,5);l.addView(wrap("Wind now   "+h.speed()+(h.gust>=0?"  ·  sustained / gust":"  ·  sustained"),13,a.muted));
+        LinearLayout l=a.bar(true);l.setPadding(a.dp(18),a.dp(5),a.dp(18),a.dp(18));
+        Sun sun=Sun.today(point,report);
+        boolean small=a.panelWidth<a.dp(550)||a.getResources().getConfiguration().fontScale>1.1f;
+        l.addView(current(report,sun,small));
+        if(small){a.gap(l,9);l.addView(outside(report,true));}
         if(!status.isEmpty())l.addView(wrap(status,13,a.muted));
-        a.gap(l,18);
-        l.addView(a.label("Precipitation   ·   Next 12 hours",14,a.fg,true));
-        a.gap(l,8);
-        TextView reading=wrap("",14,a.fg);reading.setMinLines(2);reading.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        RainChart chart=new RainChart(a,report,report.timeline(hours),reading);
-        l.addView(chart,a.lp(MATCH_PARENT,92,0));a.gap(l,9);l.addView(reading);
-        l.addView(wrap("Tap a bar or use ← →. Bars show mm per hour. A dot marks a chance of 50% or more. × means no data.",12,a.muted));
+        a.gap(l,15);
+        LinearLayout plots=a.bar(true);
+        plots.setBackground(a.bg(a.tint(a.color(2),14),16,a.edge));
+        LinearLayout head=a.bar(false);head.setPadding(a.dp(12),a.dp(12),a.dp(12),a.dp(3));
+        TextView reading=wrap("",14,a.fg);
+        reading.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        head.addView(reading,a.lp(0,WRAP_CONTENT,1));
+        head.addView(a.label("12 hours    ←  →",12,a.accent,true));
+        plots.addView(head);
+        Outlook chart=new Outlook(a,report,report.timeline(hours),reading);
+        plots.addView(chart,a.lp(MATCH_PARENT,Math.round(262*chart.scale),0));
+        l.addView(plots);a.gap(l,8);
+        l.addView(wrap("Dashed lines show feels like and gusts. Dots above bars mean at least a 50% chance of precipitation.",12,a.muted));
         a.gap(l,12);
-        android.app.AlertDialog d=a.organizer.card("Today’s forecast",l);chart.requestFocus();
+        android.app.AlertDialog d=a.organizer.card("Today’s forecast",l);
         LinearLayout actions=a.bar(false);
         actions.addView(a.organizer.button("Settings",false,()->{d.dismiss();a.settings(10);}),a.lp(0,46,1));a.gap(actions,7);
         actions.addView(a.organizer.button("Done",true,d::dismiss),a.lp(0,46,1));l.addView(actions);
-        a.gap(l,18);
-        l.addView(a.label("Hourly forecast   ·   Today",14,a.fg,true));a.gap(l,5);
-        for(Hour x:report.hours){
-            TextView hour=wrap(report.time(x.time)+"   "+Math.round(x.temp)+"°   "+x.mm+" mm"+
-                (x.chance>=0?"  ("+Math.round(x.chance)+"%)":"")+"   ·   "+x.speed(),13,x.wet()?a.color(5):a.fg);
-            hour.setPadding(0,a.dp(7),0,a.dp(7));l.addView(hour);
-        }
-        a.gap(l,10);
-        l.addView(wrap("Device time · °C. Rain is flagged from 0.1 mm or 50% chance. Your wind limit is "+limit()+
-            " km/h or gusts of "+(limit()*1.5)+" km/h if available. Conditions vary by route. Forecast from "+credit()+" · CC BY 4.0.",12,a.muted));
+        a.gap(l,19);
+        l.addView(a.label("Rest of today",15,a.fg,true));a.gap(l,7);
+        l.addView(wrap(report.rain()+"   ·   "+report.bike(),13,a.muted));a.gap(l,10);
+        LinearLayout table=a.bar(true);
+        table.setBackground(a.bg(a.tint(a.fg,9),14,a.edge));
+        table.setPadding(a.dp(10),a.dp(6),a.dp(10),a.dp(6));
+        table.addView(hourRow(report,null));
+        for(Hour x:report.hours)table.addView(hourRow(report,x));
+        l.addView(table);a.gap(l,10);
+        l.addView(wrap("Times follow your device. Temperatures in °C, precipitation in mm and wind / gusts in km/h. Cycling limit "+limit()+
+            " km/h or gusts of "+(limit()*1.5)+" km/h. "+(source()==0?"Feels like is estimated in shade from humidity and wind. ":"")+
+            "Sun times are estimates for a flat horizon. Forecast from "+credit()+" · CC BY 4.0.",12,a.muted));
+        chart.requestFocus();
         return d;
+    }
+    LinearLayout hourRow(Forecast f,Hour h){
+        LinearLayout row=a.bar(false);
+        String[] cells=h==null?new String[]{"Time","Air","Feels","mm","Wind / gust"}:
+            new String[]{f.time(h.time),Math.round(h.temp)+"°",Double.isFinite(h.apparent)?Math.round(h.apparent)+"°":"—",
+                String.format(Locale.US,"%.1f",h.mm),Math.round(h.wind)+(h.gust<0?"":" / "+Math.round(h.gust))};
+        for(int i=0;i<cells.length;i++){
+            int ink=h==null?a.muted:i==3&&h.wet()?a.color(5):i==4&&h.windy(f.limit)?a.color(4):a.fg;
+            TextView t=a.label(cells[i],h==null?11:13,ink,h!=null&&i==0);
+            t.setGravity(Gravity.CENTER_VERTICAL|(i==0?Gravity.START:Gravity.END));
+            t.setSingleLine(false);t.setPadding(0,a.dp(8),0,a.dp(8));
+            row.addView(t,a.lp(0,WRAP_CONTENT,i==4?1.7f:i==0?1.2f:1));
+        }
+        return row;
     }
     void show(){details();}
     void render(LinearLayout view){render(view,false);}
@@ -334,13 +383,10 @@ final class Weather {
             lines.addView(a.label("Today’s rain and wind for cycling",12,a.muted,false));
             row.addView(lines,a.lp(0,WRAP_CONTENT,1));row.addView(a.glyph(sliders,a.color(5),3),a.lp(22,22,0));card.addView(row);
         }else{
-            boolean small=a.narrow||a.maxHeight<460;
-            card.addView(overview(report,small));
-            if(small){
-                a.gap(card,4);
-                TextView conditions=a.label(report.rain()+"   ·   "+report.bike(),12,a.fg,true);
-                conditions.setSingleLine(false);conditions.setMaxLines(2);card.addView(conditions);
-            }
+            boolean small=a.panelWidth<a.dp(550)||a.getResources().getConfiguration().fontScale>1.1f;
+            Sun sun=Sun.today(point,report);
+            card.addView(current(report,sun,small));
+            if(small){a.gap(card,8);card.addView(outside(report,true));}
             if(!compact&&a.maxHeight>=460){
                 a.gap(card,9);
                 LinearLayout strip=a.bar(false);
@@ -353,8 +399,9 @@ final class Weather {
                 strip.addView(new RainChart(a,report,report.timeline(hours),null),a.lp(0,50,1));
                 card.addView(strip);
             }
-            label=location()+" "+Math.round(h.temp)+"°C "+h.sky+" · "+origin(report)+" · "+report.rain()+" · "+report.bike()+" · "+h.speed();
+            label=location()+" "+Math.round(h.temp)+"°C "+h.sky+" · "+h.feelsLike()+" · "+(sun==null?"":sun.describe(report)+" · ")+origin(report)+" · "+report.rain()+" · "+report.bike()+" · "+h.speed();
         }
+        a.home.weather=card;card.setTag("weather");
         a.click(card,label+" · Weather details and settings",this::show);
     }
 }

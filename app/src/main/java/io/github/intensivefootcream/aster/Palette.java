@@ -38,6 +38,7 @@ public class Palette extends Activity {
     int fg,muted,edge,selected,accent,base,shade,focus,filter;
     boolean dark,narrow,scanning,refreshing;
     String note="";
+    final HomeKeys home=new HomeKeys(this);
     final Chat chat=new Chat(this);
     Connections.Rates rates;
     Files index;
@@ -231,7 +232,7 @@ public class Palette extends Activity {
         getWindow().setAttributes(attr);
         query.setTextSize(narrow?17:20);
         foot.removeAllViews();
-        TextView name=label(narrow?"F1  Keys":"F1  Keys    ·    F6  Focus",13,muted,true);
+        TextView name=label(narrow?"F1  Keys":"F1  Keys    ·    ↑ ↓  Move",13,muted,true);
         click(name,"Keyboard shortcuts",this::help);foot.addView(name,lp(0,48,1));
         if(!narrow){
             TextView chatKey=label("Chat   Ctrl J",13,accent,true);
@@ -329,9 +330,14 @@ public class Palette extends Activity {
             if(preview==null){controls.remove(query);controls.add(0,query);}
             Keys.step(controls,current,e.isShiftPressed());return true;
         }
+        if(home.move(current,k,e))return true;
         if(current!=null&&current!=query&&current!=list){
-            if(k==KeyEvent.KEYCODE_ESCAPE){if(preview!=null)preview.close();else query.requestFocus();return true;}
+            if(k==KeyEvent.KEYCODE_ESCAPE){if(preview!=null)preview.close();else Keys.focus(query);return true;}
             if(Keys.click(current,k,e))return true;
+            if(home.active()&&(k==KeyEvent.KEYCODE_F2||Keys.command(e)&&(Keys.enter(k)||k==KeyEvent.KEYCODE_K||k==KeyEvent.KEYCODE_P))){
+                if(Keys.first(e))current.performClick();
+                return true;
+            }
             if(k==KeyEvent.KEYCODE_TAB&&!e.isCtrlPressed()||Keys.vertical(k)&&preview==null){
                 Keys.step(Keys.order(horizon,sky,panel.getChildAt(0),tabs,foot),current,k==KeyEvent.KEYCODE_DPAD_UP||e.isShiftPressed());return true;
             }
@@ -407,18 +413,19 @@ public class Palette extends Activity {
         if(focus<=list.getFirstVisiblePosition()||focus>=list.getLastVisiblePosition())list.setSelection(focus);
     }
     void activate(){
+        if(home.current()!=null){home.current().performClick();return;}
         if(focus<0||focus>=rows.size())return;
         Row r=rows.get(focus);
         if(r.entry!=null&&r.entry.task){organizer.toggle(r.entry);return;}
         r.run.run();
     }
-    void footer(){runLabel.setText(rows.isEmpty()?"—":rows.get(focus).action);}
+    void footer(){runLabel.setText(home.active()?home.action():rows.isEmpty()?"—":rows.get(focus).action);}
     final class Results extends BaseAdapter {
         public int getCount(){return rows.size();}
         public Row getItem(int i){return rows.get(i);}
         public long getItemId(int i){return i;}
         public View getView(int i,View old,ViewGroup parent){
-            Row r=getItem(i);boolean on=i==focus;
+            Row r=getItem(i);boolean on=i==focus&&!home.active();
             LinearLayout line=bar(false);int inset=prefs.getBoolean("dense",false)?4:7;
             line.setPadding(dp(11),dp(inset),dp(9),dp(inset));line.setMinimumHeight(dp(r.hero?83:inset==4?49:58));
             line.setBackground(bg(on?selected:0,13,on?tint(accent,138):0));
@@ -1030,6 +1037,8 @@ public class Palette extends Activity {
             }
             if(!minimal&&rows.isEmpty())rows.add(new Row("No matches","Clear to see everything","Clear",search,2,()->set("")));
         }
+        String anchor=home.current()==null?null:(String)home.current().getTag();
+        home.reset();
         agenda.render(horizon);
         weatherPanel.render(sky);
         // An empty home has no selected action. Restore these views on the first keystroke.
@@ -1063,6 +1072,7 @@ public class Palette extends Activity {
             params.width=panelWidth;params.height=target;params.x=0;getWindow().setAttributes(params);
         }
         focus=Math.max(0,Math.min(focus,rows.size()-1));
+        home.bind(anchor);
         footer();adapter.notifyDataSetChanged();
     }
     // The usual long list fills the window. A short home must include the actual
@@ -1142,7 +1152,7 @@ public class Palette extends Activity {
         menu("Actions",menu);
     }
     AlertDialog.Builder dialog(String name){
-        return Keys.builder(this,dark?android.R.style.Theme_Material_Dialog_Alert:android.R.style.Theme_Material_Light_Dialog_Alert).setTitle(name);
+        return Panels.builder(this,name);
     }
     void menu(String name,LinkedHashMap<String,Runnable> actions){
         String[] names=actions.keySet().toArray(new String[0]);
@@ -1173,9 +1183,7 @@ public class Palette extends Activity {
             d.dismiss();update();redraw();
         });
     }
-    void help(){
-        show("Keyboard and commands","F1   Keyboard help\nF6 / Shift+F6   Home cards and controls\nTab / Shift+Tab   Move through a panel\nEnter / Space   Use focused control\nPgUp / PgDn   Scroll or jump results\nCtrl+T / Ctrl+N   Tasks / Notes\nt Buy milk + Enter   Save immediately\nCtrl+Enter or F2   Edit first\nCtrl+Z   Undo last local task toggle\nCtrl+R in task editor   Reminder\nCtrl+D   Task date or event schedule\nCtrl+K in editor   More actions\nCtrl+E   New event   ·   Ctrl+B   Brief\nCtrl+W   Weather   ·   ← →   Hour\nSettings   Ctrl+Tab changes section, F6 switches panes\nChat   Ctrl+K adds context, Ctrl+S saves a reply, Ctrl+L focuses input, Ctrl+. stops\n\n↑ ↓   Select a result\nEnter   Run or copy\nTab   Switch category\nCtrl 1–4   Jump to category\nCtrl L   Select input\nCtrl Shift V   Clipboard\nCtrl P   Pin or unpin\nCtrl K   Actions (or long press)\nai + Space   Start chat\nCtrl+J   Open or resume AI chat\nn title   New note   ·   t title   New task\nCtrl+S or Ctrl+Enter   Save\nTask row   Enter to complete   ·   Ctrl+Enter to edit\nwx   Weather and cycling wind\nCtrl+G   Calendar   ·   event title   New event\nbrief   Review the day and choose AI context\nnotes / tasks   Search your items\nCtrl+Enter   Preview selected file\nf name   Files   ·   pv name   Preview\nvol 40   ·   song   ·   awake   ·   lock\naliases   List typed commands\nCtrl ,   Settings\nEsc   Back, clear search, then dismiss\n\n12 x (9 + 1)    ·    240 + 15%\nsqrt(81)    ·    sin(pi/2) in radians\n10 km to miles    ·    100 EUR to DKK\ntime Istanbul    ·    count hello\nclean https://example.com/?utm_source=chat\nupper text    ·    lower text\nai your prompt\ng, gm, yt or wiki followed by a search\n\ntr da Good morning   ·   extract paste notes here\ncase weekly update   ·   today + 3 weeks\n\nUse Permissions to check storage and assistant access. ECB rates refresh automatically by default. Enter sends an ai question to your connected provider.");
-    }
+    void help(){new ShortcutGuide(this).show();}
     LinearLayout form(String tip){
         LinearLayout l=bar(true);l.setPadding(dp(22),dp(12),dp(22),dp(18));
         TextView t=label(tip,14,muted,false);t.setSingleLine(false);t.setLineSpacing(dp(2),1);l.addView(t);gap(l,12);return l;

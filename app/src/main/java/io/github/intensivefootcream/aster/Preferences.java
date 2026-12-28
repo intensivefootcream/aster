@@ -34,6 +34,10 @@ final class Preferences extends Dialog {
             if(k==KeyEvent.KEYCODE_TAB&&Keys.command(e)){
                 go(sections[(position()+sections.length+(e.isShiftPressed()?-1:1))%sections.length]);return true;
             }
+            if(!compact&&e.hasNoModifiers()){
+                if(k==KeyEvent.KEYCODE_DPAD_LEFT&&body.hasFocus()){Keys.focus(nav.getChildAt(position()*2));return true;}
+                if(k==KeyEvent.KEYCODE_DPAD_RIGHT&&nav.hasFocus()){focusPage();return true;}
+            }
             if(k==KeyEvent.KEYCODE_F6){
                 if(nav.hasFocus())focusPage();else Keys.focus(nav.getChildAt(position()*2));return true;
             }
@@ -138,7 +142,7 @@ final class Preferences extends Dialog {
         }else{
             LinearLayout rail=a.bar(true);rail.setBackgroundColor(a.tint(a.fg,5));
             ScrollView left=new ScrollView(a);left.addView(nav);left.setVerticalScrollBarEnabled(false);rail.addView(left,a.lp(MATCH_PARENT,0,1));
-            if(height>540){TextView tip=a.label("Ctrl+Tab   ·   F6 panes",12,a.muted,false);pad(tip,23,0);insert(rail,tip,MATCH_PARENT,46);}
+            if(height>540){TextView tip=a.label("Ctrl+Tab   ·   ← → panes",12,a.muted,false);pad(tip,23,0);insert(rail,tip,MATCH_PARENT,46);}
             insert(main,rail,211,MATCH_PARENT);
             View line=new View(a);line.setBackgroundColor(a.edge);main.addView(line,1,MATCH_PARENT);
         }
@@ -356,7 +360,7 @@ final class Preferences extends Dialog {
             w.refresh();
         });
         item(globe,2,"Forecast provider",Weather.names[w.source()],"Change",w::provider);
-        item(weather,5,"Animate weather","A few seconds of motion when the forecast appears.",w.motion()?"On":"Off",()->{
+        item(weather,5,"Animate weather","Animate the sky and cycling cat briefly when the forecast appears.",w.motion()?"On":"Off",()->{
             p.edit().putBoolean("wxMotion",!w.motion()).apply();a.update();refresh();
         });
         item(bolt,4,"Cycling wind limit",w.limit()+" km/h sustained or "+(w.limit()*1.5)+" km/h gusts when available.","Change",w::threshold);
@@ -395,6 +399,7 @@ final class Preferences extends Dialog {
         }
     }
     void shortcuts(){
+        item(bolt,0,"Keyboard shortcuts","Browse shortcuts by activity. Press F1 anywhere in search, settings or chat.","View",a::help);
         item(bolt,0,"Command aliases","Type f report, pv invoice, a maps, vol 40 or song.","Explore",()->{dismiss();a.set("aliases");});
         item(plus,1,"New quicklink","Turn a site search into a short keyword.","Create",()->a.entry(false));
         item(copy,3,"New snippet","Reuse text with {date}, {time} and {tomorrow}.","Create",()->a.entry(true));

@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="Download APK" src="docs/images/badges/download.svg"></a>
   <a href="#compatibility"><img alt="Android 10+" src="docs/images/badges/android.svg"></a>
-  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 230 KiB" src="docs/images/badges/size.svg"></a>
+  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 246 KiB" src="docs/images/badges/size.svg"></a>
   <a href="#permissions-and-privacy"><img alt="Local tools work offline" src="docs/images/badges/offline.svg"></a>
   <a href="https://github.com/intensivefootcream/aster/actions/workflows/android.yml"><img alt="Android build" src="https://github.com/intensivefootcream/aster/actions/workflows/android.yml/badge.svg"></a>
 </p>
@@ -176,11 +176,13 @@ The generated brief is encrypted on the device. Aster falls back to local text w
 
 ### Weather setup
 
-The card shows the current forecast and a 12-hour precipitation chart when there is room. Tap the card or type `wx` and press Enter. Tap or drag across the larger chart to see the temperature, precipitation and wind for that hour. With the chart focused, use ← or →. The chart continues past midnight even though the summary covers the rest of today.
+The card shows the forecast, feels-like temperature, sunrise and sunset with a 12-hour rain chart when space allows. Sunrise and sunset are calculated on the device from the same rounded coordinates. These are estimates for a flat horizon, shown in your device time zone. Open-Meteo provides apparent temperature. For MET Norway, Aster estimates how it feels in the shade from temperature, humidity and sustained wind. Previously cached data may lack this reading until the next refresh.
+
+The expanded forecast aligns three plots to the same hour. Dashed lines show apparent temperature and gusts. The table below lists the rest of the day. Tap the card or type `wx` and press Enter. Tap or drag across the larger chart to see the temperature, precipitation and wind for that hour. With the chart focused, use ← or →. The chart continues past midnight even though the summary covers the rest of today.
 
 - Bar height represents forecast precipitation in millimetres for each hour. The tallest bar sets the scale, with a minimum scale of 1 mm.
 - A dot means at least a 50% chance of precipitation. Some providers omit probabilities. A faint dash means zero forecast precipitation. × marks missing hours.
-- Weather icons animate briefly. Turn off **Settings → Weather → Animate weather** to keep them still.
+- The sky and the small cycling cat animate briefly. Stronger wind speeds up the pedals and scarf. Turn off **Settings → Weather → Animate weather** to keep them still.
 
 1. Tap **Set up local weather** or type `wx` and press Enter. Choose **Forecast provider** in Weather settings.
 2. Choose **Current location → Use** to allow approximate location while Aster is open. Alternatively, choose **Fixed city**, enter a city and country or a latitude and longitude, and select the match. Android’s geocoder may use the network to look up a city.
@@ -288,7 +290,10 @@ Results show an extension or MIME type and size, when supplied. Text previews sh
 | `event` followed by a description | Prepare an event, optionally using AI |
 | `brief` | Review today and choose context to send |
 | `wx`, `weather`, `forecast` | View the hourly forecast or set up weather |
-| F1 / F6 | Keyboard help / focus Home cards and controls |
+| ↑ ↓ on Home | Move through cards and results. From the first task, ↑ selects weather when shown. With no results, ↓ enters the first card |
+| ← → from an event | Focus the calendar or new event button. The opposite arrow returns to the event |
+| F1 | Keyboard shortcuts. Switch topics with ← and →, scroll with ↑ and ↓ |
+| F6 | Cycle through Home controls including the toolbar |
 | Ctrl+T / Ctrl+N | Search tasks / notes |
 | `t Buy milk` + Enter | Save a short local task immediately |
 | Enter on a task / Ctrl+Enter or F2 | Complete or reopen / edit |
@@ -297,7 +302,7 @@ Results show an extension or MIME type and size, when supplied. Text previews sh
 | Ctrl+E / Ctrl+B / Ctrl+W | New event / daily brief / weather |
 | Ctrl+D in an event | Type the date, start and end times |
 | Tab / Shift+Tab inside panels | Move forward / backward through controls |
-| Ctrl+Tab / Ctrl+Shift+Tab in Settings | Next / previous section. F6 switches panes |
+| Ctrl+Tab / Ctrl+Shift+Tab in Settings | Next / previous section. ← and → switch panes on wide screens. F6 also switches panes |
 | PgUp / PgDn | Move through results or scroll panel content |
 | Ctrl+K / Ctrl+L in direct chat | Attach context / focus message |
 | Ctrl+S / Ctrl+. in direct chat | Use the latest finished reply / stop generation |
@@ -381,7 +386,7 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 | `Keys.java`, `When.java` | Native focus and traversal, shortcuts in dialogs, typed calendar and reminder dates |
 | `Engine.java` | Expression parser, units, text, clock, URL handling |
 | `Agenda.java`, `Day.java`, `EventForm.java`, `Brief.java` | Calendar provider, occurrence timing, event editor and daily brief |
-| `Weather.java`, `Forecast.java`, `RainChart.java`, `SkyIcon.java` | Foreground location, forecast providers, hourly intervals and cycling wind |
+| `Weather.java`, `Forecast.java`, `Sun.java`, `RainChart.java`, `Outlook.java`, `SkyIcon.java`, `Breeze.java` | Foreground location, forecast providers, hourly intervals and cycling wind |
 | `Reminders.java` | Schedule local reminders, restore after restart and post notifications |
 | `Book.java`, `Organizer.java`, `CloudTasks.java` | Encrypted local storage, editors, AI actions, sharing and task providers |
 | `Connections.java` | ECB XML, HTTPS requests and Android Keystore |
@@ -401,7 +406,7 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 
 Android 10+ (API 29). Compiled and targeted against Android 15 (API 35).
 
-The 148 Java checks and five HTTPS request checks passed. The [Android 15 tablet run](https://github.com/intensivefootcream/aster/actions/runs/52164714110) tested a signed upgrade from 1.8 to 1.10 and covered note creation, search after restart, task title focus, both save shortcuts, Enter to complete and reopen, reminder presets, weather settings, file previews, clipboard commands, Google Translate, web chat navigation, sending a sample link to SongHop and launching Stay Awake.
+The 154 Java checks and five HTTPS request checks passed. The [Android 15 tablet run](https://github.com/intensivefootcream/aster/actions/runs/52164714110) tested a signed upgrade from 1.8 to 1.10 and covered note creation, search after restart, task title focus, both save shortcuts, Enter to complete and reopen, reminder presets, weather settings, file previews, clipboard commands, Google Translate, web chat navigation, sending a sample link to SongHop and launching Stay Awake.
 
 The emulator checked first launch, skipping and replaying the tour, the optional Stay Awake prompt, Minimal mode across a restart, tool access, manual pins and reading a selected precipitation bar. The debug test used two disposable Android calendars. It checked the agenda, filtering, search, a saved event with a 15-minute reminder, isolation of the daily brief and validation of AI draft dates. The AI transport was simulated.
 

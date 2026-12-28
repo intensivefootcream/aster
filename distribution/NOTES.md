@@ -1,15 +1,14 @@
-### Aster 1.11 · Keyboard controls and layout
+### Aster 1.12 · Arrow navigation and hourly weather
 
-Install **Aster.apk** over your current copy to keep your notes, tasks and settings.
+Install **Aster.apk** over your current copy. Your data and settings stay in place.
 
-- Type **t Buy milk** and press **Enter** to save. On an existing task, Enter completes or reopens it. **Ctrl+Z** immediately undoes a local task toggle. **Ctrl+Enter** or **F2** opens the editor.
-- **Ctrl+D** edits a date or an event schedule. **Ctrl+R** opens task reminders. **Ctrl+S** saves. **Ctrl+K** opens more actions in the editor.
-- **F1** shows the shortcuts. **F6** moves through Home controls. **Tab** and **Shift+Tab** move through open panels. Use **Ctrl+Tab** to change settings sections.
-- **Ctrl+T** finds tasks, **Ctrl+N** finds notes, **Ctrl+W** opens weather and **Ctrl+G** opens the agenda. In direct chat, use **Ctrl+K** to add context and **Ctrl+S** to use the latest reply.
-- Home has more space below the last card. Agenda entries avoid duplicate all-day labels. Settings, editors, previews and chat have clearer focus marks and more room around controls.
+- Use **↑ and ↓** to move between tasks, weather, the daily brief and events. From an event, use **←** for the calendar or **→** to add an event. Press **Enter** to open and **Esc** to return. F6 remains optional.
+- **F1** opens a grouped keyboard guide. Switch topics with **← and →**. Menus and editors follow your Aster theme.
+- See **Feels like**, sunrise and sunset on Home. A tiny cycling cat responds to the wind. Turn off weather animation in Settings for a still icon.
+- Open weather with **Ctrl+W** and use **← and →** or drag across the graphs. One hour is selected across temperature, rain, wind and gusts. Home and End go to the ends of the graph.
 
-No new permissions. Android system dialogs, third-party websites and shortcuts reserved by the OS can behave differently.
+Sun times are calculated on the device for a flat horizon. The forecast follows device time. An older cached forecast can lack feels-like data until its next refresh. No new permissions.
 
 **APK SHA-256**
 
-`63775b5e3ca5d23961d7167aea34ccc2978388963472ef73c69c33bf22f6029b`
+`0b0cbfd0d5e18cfa7abb174b4b1e7481464915008306964f1e36fca72bf21e8d`

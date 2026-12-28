@@ -158,7 +158,7 @@ final class EventForm {
                         Draft parsed=new Draft(reply);
                         title.setText(parsed.title);place.setText(parsed.place);detail.setText(parsed.detail);from=parsed.from;to=parsed.to;
                         alert=source.alarm?parsed.alert:-1;all.setChecked(parsed.all);render();
-                        d.setTitle("Review AI draft");title.requestFocus();a.toast("Check the date, time and calendar");
+                        ((TextView)d.findViewById(Panels.headingId)).setText("Review AI draft");title.requestFocus();a.toast("Check the date, time and calendar");
                     }catch(Exception e){a.toast("Couldn’t read this draft. Your original text is unchanged.");}
                 })).show();
     }

@@ -38,7 +38,7 @@ if grep -q 'Start typing' screens/tour.xml;then exit 1;fi
 echo 'Verified first launch tour and dismissal across restart'
 adb shell am force-stop "$pkg"
 adb shell am instrument -w "$pkg.test/$pkg.ChatTest" | tee chat-test.log
-for image in chatHome chat noteEdit today agendaHome minimalDay forecastDetails tourHome getAwake week eventForm;do
+for image in keyboardGuide quietDay chatHome chat noteEdit today agendaHome minimalDay forecastDetails tourHome getAwake week eventForm;do
     adb exec-out run-as "$pkg" cat "files/$image.png" > "screens/$image.png"
     test -s "screens/$image.png"
 done

@@ -221,6 +221,7 @@ final class Agenda {
             date.setBackground(a.bg(a.tint(a.accent,31),13,0));
             date.addView(center(day.getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT,Locale.ENGLISH).toUpperCase(Locale.ROOT),11,a.accent),a.lp(MATCH_PARENT,17,0));
             date.addView(center(""+day.getDayOfMonth(),23,a.fg),a.lp(MATCH_PARENT,26,0));
+            a.home.date=date;date.setTag("date");
             a.click(date,"Open seven-day agenda",this::open);
             lane.addView(date,a.lp(a.narrow?44:54,53,0));a.gap(lane,a.narrow?8:13);
             LinearLayout upcoming=a.bar(true);
@@ -229,6 +230,7 @@ final class Agenda {
                 TextView empty=a.label(!loaded||!problem.isEmpty()||count()==0?state():"Your week is clear",15,a.fg,true);
                 upcoming.addView(empty,a.lp(MATCH_PARENT,24,0));
                 upcoming.addView(a.label(count()==0?"Select calendars":"Open agenda",13,a.accent,false),a.lp(MATCH_PARENT,22,0));
+                a.home.events.add(upcoming);upcoming.setTag("empty");
                 a.click(upcoming,"Calendar",()->{if(count()==0)a.settings(11);else open();});
             }
             int amount=Math.min(list.size(),shortView||a.narrow?1:2);
@@ -247,11 +249,13 @@ final class Agenda {
                 TextView chip=center("  "+badge+"  ",12,i==0?a.color(1):a.muted);
                 if(i==0)chip.setBackground(a.bg(a.tint(a.color(1),26),9,0));
                 row.addView(chip,a.lp(WRAP_CONTENT,26,0));
+                a.home.events.add(row);row.setTag("event:"+e.id+":"+e.start);
                 a.click(row,e.title+" · "+e.info(),()->details(e));
                 upcoming.addView(row,a.lp(MATCH_PARENT,i==0?46:40,0));
             }
             lane.addView(upcoming,a.lp(0,WRAP_CONTENT,1));a.gap(lane,5);
-            ImageView add=a.glyph(plus,a.accent,10);add.setBackground(a.bg(a.tint(a.accent,24),12,0));a.click(add,"Add event",()->create(""));
+            ImageView add=a.glyph(plus,a.accent,10);add.setBackground(a.bg(a.tint(a.accent,24),12,0));a.home.add=add;add.setTag("add");
+            a.click(add,"Add event",()->create(""));
             lane.addView(add,a.lp(40,42,0));card.addView(lane);
         }
         if(!shortView&&p.getBoolean("briefShow",true)&&brief.available()){
@@ -262,6 +266,7 @@ final class Agenda {
             TextView txt=a.label(summary,13,a.fg,false);txt.setSingleLine(false);txt.setMaxLines(a.narrow?3:2);txt.setEllipsize(android.text.TextUtils.TruncateAt.END);txt.setLineSpacing(a.dp(2),1);
             strip.addView(txt,a.lp(0,WRAP_CONTENT,1));a.gap(strip,6);
             strip.addView(center(brief.generated()?"AI  ›":"Brief  ›",12,a.accent));
+            a.home.brief=strip;strip.setTag("brief");
             strip.setMinimumHeight(a.dp(39));a.click(strip,"Daily brief · "+summary,brief::review);card.addView(strip);
         }
     }
