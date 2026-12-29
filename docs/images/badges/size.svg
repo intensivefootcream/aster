@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="119" height="28" viewBox="0 0 119 28" role="img" aria-labelledby="title">
-  <title id="title">SIZE 311 KiB</title>
+  <title id="title">SIZE 315 KiB</title>
   <rect width="119" height="28" fill="#555"/>
   <rect x="49" width="70" height="28" fill="#31304B"/>
   <g text-anchor="middle" font-family="Verdana, DejaVu Sans, sans-serif" font-size="11" letter-spacing="1.3">
     <text x="25" y="18" fill="#fff">SIZE</text>
-    <text x="84.5" y="18" font-weight="bold" fill="#FFFFFF">311 KiB</text>
+    <text x="84.5" y="18" font-weight="bold" fill="#FFFFFF">315 KiB</text>
   </g>
 </svg>

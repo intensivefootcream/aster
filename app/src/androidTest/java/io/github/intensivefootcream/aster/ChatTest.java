@@ -161,6 +161,30 @@ public class ChatTest extends Instrumentation {
         });
         report("Verified provider logos, original timestamps, mismatched and expired readings");
     }
+    void browserShares(){
+        ui(()->{
+            check(!a.usage.offerShared(UsageDashboard.URL[0]),"A shared URL cannot update Home");
+            check(!a.usage.offerShared("Weekly 25%"),"Missing used or left");
+            a.incoming(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,"Weekly 37% used Resets in 3d"));
+            check(a.usage.shared!=null&&!a.usage.ready(0)&&!a.usage.ready(1),"Sharing requires confirmation");
+            a.usage.shared.cancel();
+            check(!a.usage.ready(0)&&!a.usage.ready(1),"Cancel share");
+            a.incoming(new Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain").putExtra(Intent.EXTRA_PROCESS_TEXT,"Current session 35% used Resets in 1h"));
+            a.usage.shared.getButton(DialogInterface.BUTTON_NEUTRAL).performClick();
+        });
+        until(()->a.usage.ready(1),"Claude share");
+        ui(()->{
+            check(!a.usage.ready(0)&&a.prefs.getInt(Usage.key(1,0),-1)==35,"Explicit Claude destination");
+            a.incoming(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,"Weekly 74% remaining"));
+            a.usage.shared.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        });
+        until(()->a.usage.ready(0),"ChatGPT share");
+        ui(()->{
+            check(a.prefs.getInt(Usage.key(0,1),-1)==26,"ChatGPT shared percentage");
+            a.usage.toggle(false);Keys.focus(a.query);
+        });
+        report("Verified browser share confirmation, cancel and both providers without assistant access");
+    }
     void dashboards(){
         check(UsageAssist.browser("com.android.chrome",UsageDashboard.CODEX)==0,"Chrome usage page");
         check(UsageAssist.browser("com.sec.android.app.sbrowser",UsageDashboard.URL[1])==1,"Samsung usage page");
@@ -171,8 +195,16 @@ public class ChatTest extends Instrumentation {
             check(UsageDashboard.provider(url)<0,"Reject "+url);
         AtomicReference<UsageDashboard> ref=new AtomicReference<>();
         AtomicInteger loads=new AtomicInteger();
+        AtomicReference<String> destination=new AtomicReference<>();
+        check(Browser.google(android.net.Uri.parse("https://accounts.google.com/o/oauth2/auth")),"Google handoff");
+        check(!Browser.google(android.net.Uri.parse("https://accounts.google.com.evil.example/")),"Ignore lookalike");
+        check(!Browser.providerPage("https://chatgpt.com/settings/usage?code=private"),"Never forward state from web pages");
+        Intent browser=Browser.page(UsageDashboard.URL[1],"com.android.chrome");
+        check(browser.getDataString().equals(UsageDashboard.URL[1])&&"com.android.chrome".equals(browser.getPackage())
+            &&browser.hasCategory(Intent.CATEGORY_BROWSABLE)&&browser.getExtras()==null,"Explicit full browser intent");
         ui(()->{
             UsageDashboard d=new UsageDashboard(a,2){
+                boolean launch(String target){destination.set(target);return true;}
                 void load(android.webkit.WebView w,String url){
                     // Serve an offline HTTPS response so WebView commits a real document URL.
                     android.webkit.WebViewClient original=w.getWebViewClient();
@@ -226,6 +258,33 @@ public class ChatTest extends Instrumentation {
             chord(d,KeyEvent.KEYCODE_3,KeyEvent.META_ALT_ON);
             chord(d,KeyEvent.KEYCODE_R,KeyEvent.META_CTRL_ON);
             check(loads.get()==4,"Reload both");
+            chord(d,KeyEvent.KEYCODE_G,KeyEvent.META_ALT_ON);
+            check(d.panes[0].outside&&d.panes[0].web==null&&UsageDashboard.URL[0].equals(destination.get()),"ChatGPT browser shortcut");
+            chord(d,KeyEvent.KEYCODE_D,KeyEvent.META_ALT_ON);
+            check(d.panes[1].outside&&UsageDashboard.URL[1].equals(destination.get()),"Claude browser shortcut");
+            check(a.prefs.getLong(Usage.STAMP,0)==stamp,"Opening browser never claims a refresh");
+            d.panes[1].save();
+            check(d.panes[1].web!=null&&!d.panes[1].outside,"Switch back to embedded");
+            destination.set(null);
+        });
+        until(()->d.panes[1].web!=null&&d.panes[1].web.isShown()&&d.panes[1].web.hasWindowFocus()
+            &&d.panes[1].note.getText().toString().startsWith("Select"),"Visible dashboard");
+        ui(()->{
+            android.webkit.WebView w=d.panes[1].web;
+            check(w.getSettings().supportMultipleWindows()&&!w.getSettings().getJavaScriptCanOpenWindowsAutomatically(),"Gesture-only popups");
+            android.webkit.WebChromeClient client=w.getWebChromeClient();
+            check(!client.onCreateWindow(w,false,false,null),"Reject script popup");
+        });
+        waitForIdleSync();
+        ui(()->{
+            check(destination.get()==null,"No browser launched by script");
+            android.webkit.WebView w=d.panes[1].web;
+            check(!w.getWebChromeClient().onCreateWindow(w,false,true,null),"No child WebView");
+        });
+        until(()->UsageDashboard.URL[1].equals(destination.get()),"Gesture opens provider in browser");
+        report("Verified browser shortcuts, gesture popup handoff and script popup rejection");
+        ui(()->{
+            a.prefs.edit().remove("usageOutside.0").remove("usageOutside.1").apply();
             chord(d,KeyEvent.KEYCODE_ESCAPE,0);
             check(!d.isShowing(),"Close dashboard");
             a.usage.toggle(false);Keys.focus(a.query);
@@ -273,6 +332,7 @@ public class ChatTest extends Instrumentation {
         });
         report("Verified usage parsing, opt-in, two provider card, arrows and clearing");
         linkedUsage();
+        browserShares();
         dashboards();
         ui(()->{a.prefs.edit().putBoolean("homeTasks",false).apply();a.update();});
         photo("quietDay");

@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="Download APK" src="docs/images/badges/download.svg"></a>
   <a href="#compatibility"><img alt="Android 10+" src="docs/images/badges/android.svg"></a>
-  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 311 KiB" src="docs/images/badges/size.svg"></a>
+  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 315 KiB" src="docs/images/badges/size.svg"></a>
   <a href="#permissions-and-privacy"><img alt="Local tools work offline" src="docs/images/badges/offline.svg"></a>
   <a href="https://github.com/intensivefootcream/aster/actions/workflows/android.yml"><img alt="Android build" src="https://github.com/intensivefootcream/aster/actions/workflows/android.yml/badge.svg"></a>
 </p>
@@ -95,24 +95,28 @@ These are English command patterns. They work without an AI account. Speech supp
 
 ## AI usage on Home
 
-**Optional local sync in 1.19.** Type **usage link** to connect [readings from Codex or Claude Code](docs/Usage.md). This requires a separate Linux environment. Codex can refresh every 15 minutes while the helper runs. Claude Code updates after responses in an active session. The regular Android apps alone cannot provide automatic updates. Aster displays a Codex reading as Codex because some plans have different limits.
+**Optional local sync.** Type **usage link** to connect [readings from Codex or Claude Code](docs/Usage.md). This requires a separate Linux environment. Codex can refresh every 15 minutes while the helper runs. Claude Code updates after responses in an active session. The regular Android apps alone cannot provide automatic updates. Aster displays a Codex reading as Codex because some plans have different limits.
 
 Type **usage** or open **Settings → AI & Translate → AI usage**. On a tablet, ChatGPT and Claude can appear side by side. Use **usage chatgpt** or **usage claude** for one provider.
 
 | Action | Key |
 | --- | --- |
 | Focus ChatGPT, Claude or both on wide screens | Alt+1, Alt+2, Alt+3 |
-| Reload the visible dashboards | Ctrl+R |
+| Open ChatGPT or Claude in a full browser | Alt+G or Alt+D |
+| Reload embedded dashboards and check linked files | Ctrl+R |
 | Switch between ChatGPT and Codex dashboards | Alt+C |
 | Open the current provider in a browser | Alt+B |
-| Save the selected usage labels to Home | Ctrl+Enter |
+| Save selected labels in an embedded page, or switch back from browser mode | Ctrl+Enter |
+| Sign-in help | Alt+I |
 | Link or disconnect local readings | Alt+L |
 | Manage saved readings and the assistant reader | Alt+H |
 | Close | Esc |
 
-**Live pages.** Opening the panel requests the selected [ChatGPT](https://chatgpt.com/settings/usage) and [Claude](https://claude.ai/settings/usage) pages directly. Sign in with each provider in Android WebView. Aster cannot reuse a native app login. Some accounts have a [separate Codex dashboard](https://chatgpt.com/codex/settings/usage). Only use that reading for the allowance it represents. A provider may block embedded sign-in or omit some limits.
+**Continue with Google.** Choose **Browser sign-in ↗** above the provider page before starting sign-in. In your regular browser choose **Continue with Google** and finish sign-in there. If a provider requests a popup inside Aster, a user gesture can open the provider’s starting page in the browser. Choose Google again there. Aster never forwards a popup URL or transfers cookies. [Google requires an external user agent](https://developers.google.com/identity/protocols/oauth2/policies). Aster remembers browser mode separately for each provider. Choose **Use in Aster** to return to a separate embedded session.
 
-**Home snapshots.** Select the English window labels, percentages used or left, and any reset times together on one dashboard. Press **Ctrl+Enter** or **Save to Home**. Repeat for the other provider. This replaces the previous snapshot for that provider, including any omitted windows. The card shows the remaining allowance, age of each reading and countdowns. Expired readings ask for a refresh. Opening a page alone never updates the saved snapshot. Aster does not poll provider websites in the background.
+**Live pages.** The [ChatGPT](https://chatgpt.com/settings/usage) and [Claude](https://claude.ai/settings/usage) pages show provider information. If sign-in lands on the chat screen, open Settings → Usage or use the same browser shortcut again. Aster cannot reuse a native app login. Some accounts have a [separate Codex dashboard](https://chatgpt.com/codex/settings/usage). Only use that reading for the allowance it represents.
+
+**Home snapshots.** Select the English window labels, percentages used or left, and any reset times together on one dashboard. In a browser, choose **Share → Aster** on the selected text, or the **Aster** text action if available. Check the numbers and select the provider to save. A URL alone contains no usage data. If a site makes its figures unselectable, this option cannot read them. In an embedded page, press **Ctrl+Enter** or **Save to Home**. Repeat for the other provider. This replaces the previous snapshot for that provider, including any omitted windows. The card shows the remaining allowance, age of each reading and countdowns. Expired readings ask for a refresh. Opening a page alone never updates the saved snapshot. Aster does not poll provider websites in the background.
 
 **Optional assistant shortcut on Android 12+.** Choose **Home options → Enable assistant reader**. Select Aster as the digital assistant and allow screen text. Invoke the assistant key or gesture with the usage screen open in the ChatGPT or Claude app. In Chrome and Samsung Internet this also requires Android to supply a recognised usage URL and readable labels. Existing assistant users can enable browser support separately in Home options. Protected pages, missing labels and unsupported screens can prevent updates. This is experimental.
 
@@ -300,7 +304,7 @@ Open **Settings → AI & Translate → AI provider** and choose **ChatGPT, Claud
 
 - **Continue with ChatGPT** uses [OpenAI’s open-source plan flow](https://developers.openai.com/siwc/token-sharing-open-source). Eligible users can approve plan access in the system browser without pasting an API key. Return to Aster and choose a model. Account access, availability and plan limits apply. ChatGPT plan replies appear as they arrive. Your separate ChatGPT history is unavailable to Aster.
 - **Use an API key** gives direct replies for the named providers. The app supplies the provider address and a suggested model. A personal key can incur separate charges. An ordinary Claude subscription does not provide API credentials.
-- **Use web panel in Aster** can copy your entered text and display the provider’s website inside the palette. Paste and send it there. Some sites limit embedded sessions or login. Aster does not read website replies or inherit your browser cookies.
+- **Use web panel in Aster** can copy your entered text and display the provider’s website inside the palette. Paste and send it there. In a ChatGPT or Claude web panel, press **Alt+B** to sign in and continue in the browser. Aster does not read website replies or inherit your browser cookies.
 - **Custom connection** accepts an HTTPS Chat Completions endpoint. Changing providers replaces the active API key. Use **ChatGPT accounts** to sign out of a saved plan separately.
 
 ### Your first conversation
@@ -474,7 +478,7 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 | `RatesJob.java` | Scheduled and foreground ECB updates |
 | `Command.java`, `Controls.java`, `ScreenLock.java` | Alias parsing, media controls, app integrations and lock-only policy |
 | `Preview.java`, `PdfPage.java` | File metadata, bounded previews and isolated PDF rendering |
-| `ChatPlan.java`, `Inline.java` | Plan authorisation, model choice, streamed replies and web panels |
+| `ChatPlan.java`, `Inline.java`, `Browser.java` | Plan authorisation, model choice, streamed replies and web panels |
 | `Chat.java`, `Conversation.java`, `Dialogue.java` | Composer, history, Aster instructions, request formats and cancellation |
 | `Providers.java`, `Extras.java`, `Utility.java` | Provider selection, AI actions, translation, text, dates and colours |
 | `Updates.java`, `UpdateResult.java` | Release checks, signature verification and Android installer callbacks |

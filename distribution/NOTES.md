@@ -1,12 +1,12 @@
-### Aster 1.19 · Subscription icons and optional local readings
+### Aster 1.20 · Google sign-in in your browser
 
 Install **Aster.apk** over your current version.
 
-- The usage dashboard and Home card now identify ChatGPT and Claude with their official marks. The PNGs load offline in light and dark themes.
-- Type **usage link** to connect local readings from Codex or Claude Code. Aster uses the file picker, keeps original reading times and rejects old or invalid updates. No new Android permissions.
-- The [optional helper](https://github.com/intensivefootcream/aster/blob/v1.19/docs/Usage.md) needs a signed-in Linux command line. Codex can refresh on a timer. Claude Code reports after a response in an active session. Installing Aster alone cannot fetch personal balances from the regular apps.
-- A blocked embedded sign-in can be opened in an external browser. Its account session stays outside Aster.
+- In **usage**, open the ChatGPT or Claude dashboard in a full browser before choosing **Continue with Google**. Press **Alt+G** for ChatGPT or **Alt+D** for Claude. **Alt+B** opens the active provider.
+- The web chat panels support **Alt+B** too. A user-initiated popup restarts from the provider’s official page in the browser so sign-in can finish there.
+- Select the usage window names, percentages and reset times in the browser. Choose **Share → Aster**, then confirm the provider to update Home. If the browser shares just the URL, select the text and use the Android text action instead.
+- Browser sign-in stays in your browser. It does not sign in the embedded panel or enable automatic usage tracking. No additional Android permissions are required.
 
 **APK SHA-256**
 
-`b46912cbdafce2203806c402210272f8c62c24e0379f1054a285d990d69218da`
+`7f822951aba48fc8f42b9bcc3bfb6e25374f691193446a965c2b74e81b591d6a`

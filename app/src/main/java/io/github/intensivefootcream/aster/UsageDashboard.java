@@ -1,7 +1,6 @@
 package io.github.intensivefootcream.aster;
 
 import android.app.Dialog;
-import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -116,6 +115,7 @@ class UsageDashboard extends Dialog {
         if(remember&&panes[active].web!=null)Keys.focus(panes[active].web);
     }
     void refresh(){a.usage.files.read(true);for(Pane pane:panes)if(pane.column.isShown())pane.refresh();}
+    boolean launch(String target){return Browser.open(a,target);}
     void load(WebView w,String url){w.loadUrl(url);}
     public void dismiss(){
         if(!closed){
@@ -131,12 +131,18 @@ class UsageDashboard extends Dialog {
         if(Keys.first(e)){
             if(k==KEYCODE_ESCAPE){dismiss();return true;}
             if(e.isAltPressed()&&k>=KEYCODE_1&&k<=KEYCODE_3){display(k-KEYCODE_1,true);return true;}
+            if(e.hasModifiers(META_ALT_ON)&&(k==KEYCODE_G||k==KEYCODE_D)){
+                int i=k==KEYCODE_G?0:1;
+                if(!panes[i].column.isShown())display(i,false);
+                panes[i].browser();return true;
+            }
             if(e.isAltPressed()&&k==KEYCODE_L){dismiss();a.usage.files.menu();return true;}
             if(e.isAltPressed()&&k==KEYCODE_H){dismiss();a.usage.manage();return true;}
             if(Keys.command(e)&&k==KEYCODE_R){refresh();return true;}
             if(mode!=2)active=mode;
             else for(Pane p:panes)if(p.column.hasFocus())active=p.index;
             if(Keys.command(e)&&Keys.enter(k)){panes[active].save();return true;}
+            if(e.isAltPressed()&&k==KEYCODE_I){panes[active].help();return true;}
             if(e.isAltPressed()&&k==KEYCODE_B){panes[active].browser();return true;}
             if(e.isAltPressed()&&k==KEYCODE_C&&panes[0].column.isShown()){panes[0].switchPage();return true;}
             if(k==KEYCODE_TAB&&!(getCurrentFocus() instanceof WebView)){
@@ -152,41 +158,71 @@ class UsageDashboard extends Dialog {
         WebView web;
         String target;
         boolean started,failed;
+        boolean outside;
+        final TextView signIn;
+        final TextView save;
+        final ScrollView guide=new ScrollView(a);
         int generation;
         Pane(int i){
             index=i;target=URL[i];int pad=a.dp(4);column.setPadding(pad,0,pad,pad);
             LinearLayout header=a.bar(false);
             header.addView(a.usage.logo(i),a.lp(22,22,0));a.gap(header,8);
             header.addView(title,a.lp(0,36,1));title.setText(host(target));title.setTextColor(a.fg);
-            column.addView(header,a.lp(MATCH_PARENT,38,0));
+            signIn=a.organizer.button("Browser sign-in ↗",true,this::browser);
+            signIn.setTextSize(13);signIn.setPadding(a.dp(8),0,a.dp(8),0);
+            signIn.setTag(Keycaps.TAG,null);Keycaps.mark(signIn,i==0?"Alt+G":"Alt+D",true);
+            header.addView(signIn,a.lp(138,44,0));column.addView(header,a.lp(MATCH_PARENT,54,0));
+            TextView detail=a.label("Using Google?\n\nChoose Browser sign-in, then Continue with Google on the provider’s site. Sign-in stays in that browser.\n\nTo update Home, select the usage labels, percentages and reset times. Choose Share → Aster and confirm the provider.",15,a.fg,false);
+            detail.setSingleLine(false);detail.setLineSpacing(a.dp(4),1);detail.setPadding(a.dp(18),a.dp(18),a.dp(18),a.dp(18));
+            guide.setBackground(a.bg(a.tint(a.accent,14),14,a.edge));guide.addView(detail);
+            guide.setVisibility(View.GONE);column.addView(guide,a.lp(MATCH_PARENT,0,1));
             note.setSingleLine(false);note.setMaxLines(2);note.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
             column.addView(note,a.lp(MATCH_PARENT,41,0));
             column.addView(actions);
-            button(actions,"Save to Home","Ctrl+Enter",this::save);
+            save=button(actions,"Save to Home","Ctrl+Enter",this::save);
             if(i==0)button(actions,"Plan / Codex","Alt+C",this::switchPage);
-            button(actions,"Browser","Alt+B",this::browser);
+            button(actions,"Help","Alt+I",this::help);
         }
-        void switchPage(){target=target.equals(CODEX)?URL[0]:CODEX;refresh();}
+        void switchPage(){
+            target=target.equals(CODEX)?URL[0]:CODEX;
+            if(outside)browser();else refresh();
+        }
+        void help(){
+            a.dialog(Usage.NAMES[index]+" sign-in").setMessage("For Google, start in your browser. The browser has its own cookies. To update Home, share the selected limit text with Aster. A shared link alone has no figures.\n\nFor other sign-in methods, try the embedded page. Select usage labels and percentages there and press Ctrl+Enter.")
+                .setPositiveButton("Done",null).setNeutralButton("Browser",(d,i)->browser()).show();
+        }
         void browser(){
-            Intent page=new Intent(Intent.ACTION_VIEW,Uri.parse(target));
-            a.systemPage(new Intent(page).setPackage("com.sec.android.app.sbrowser"),
-                new Intent(page).setPackage("com.android.chrome"),page);
+            if(closed||!column.isShown())return;
+            active=index;
+            if(!launch(target))return;
+            a.prefs.edit().putBoolean("usageOutside."+index,true).apply();
+            showGuide();
+        }
+        void showGuide(){
+            generation++;outside=true;started=true;
+            if(web!=null){web.stopLoading();column.removeView(web);web.destroy();web=null;}
+            guide.setVisibility(View.VISIBLE);
+            title.setText(host(target));save.setText("Use in Aster");
+            note.setText("Browser session   ·   Home: "+a.usage.age(index,System.currentTimeMillis()));
         }
         void start(){
             started=true;
+            if(a.prefs.getBoolean("usageOutside."+index,false)){showGuide();return;}
+            outside=false;guide.setVisibility(View.GONE);save.setText("Save to Home");
             try{
                 web=new WebView(a);
                 WebSettings s=web.getSettings();
                 s.setAllowContentAccess(false);s.setAllowFileAccess(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+                s.setSupportMultipleWindows(true);s.setJavaScriptCanOpenWindowsAutomatically(false);
+                web.setWebChromeClient(new Browser.Popups(this::browser));
                 s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setCacheMode(WebSettings.LOAD_NO_CACHE);
                 CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
                 web.setWebViewClient(new WebViewClient(){
                     public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){
                         if(!r.isForMainFrame()||trusted(index,r.getUrl().toString()))return false;
-                        note.setText("Sign in separately in Browser. Your browser session stays there.");
-                        a.dialog("Open "+Usage.NAMES[index]+" in your browser?")
-                            .setMessage("This sign-in needs an external browser. You can view usage there. Signing in there won’t connect the Home card.")
-                            .setNegativeButton("Cancel",null).setPositiveButton("Browser",(d,i)->browser()).show();
+                        if(Browser.google(r.getUrl())&&w.isShown()&&w.hasWindowFocus())
+                            w.post(()->{if(!closed&&w==web&&w.isShown())browser();});
+                        else note.setText("For Google or another sign-in window, use Browser sign-in.");
                         return true;
                     }
                     public void onPageStarted(WebView w,String url,Bitmap icon){
@@ -195,10 +231,10 @@ class UsageDashboard extends Dialog {
                         title.setText(host(url));note.setText("Loading…");
                     }
                     public void onPageFinished(WebView w,String url){
-                        if(closed||failed||!trusted(index,url))return;
+                        if(closed||w!=web||failed||!trusted(index,url))return;
                         title.setText(host(url)+"   ·   Home: "+a.usage.age(index,System.currentTimeMillis()));
                         note.setText(provider(url)==index?"Select the usage labels and percentages, then save to Home.":
-                            "Sign in, then refresh. If sign-in fails, use Browser.");
+                            "For Google, choose Browser sign-in above.");
                     }
                     public void onReceivedError(WebView w,WebResourceRequest r,WebResourceError e){
                         if(r.isForMainFrame()){failed=true;note.setText("Couldn’t load the page. Check your connection and refresh.");}
@@ -218,10 +254,15 @@ class UsageDashboard extends Dialog {
         }
         void refresh(){
             generation++;
+            if(outside){showGuide();return;}
             if(web!=null){web.stopLoading();load(web,target);}
             else if(!started)start();
         }
         void save(){
+            if(outside){
+                a.prefs.edit().remove("usageOutside."+index).apply();
+                start();return;
+            }
             if(web==null||failed||provider(web.getUrl())!=index){
                 note.setText("Open the signed-in Usage page first. Home unchanged.");return;
             }

@@ -52,6 +52,35 @@ final class Usage {
         if(selection)edit.putBoolean(SHOW,true);
         edit.putString("meter."+i+".source",source).putLong("meter."+i,stamp).putLong(STAMP,System.currentTimeMillis()).apply();
     }
+    // A browser share does not prove which account it came from. Always ask before writing.
+    AlertDialog shared;
+    boolean offerShared(String text){
+        if(text==null||text.length()>12000||!text.contains("%"))return false;
+        ZonedDateTime now=ZonedDateTime.now();
+        long stamp=now.toInstant().toEpochMilli();
+        Allowance.Reading[] values=Allowance.parse(text,now);
+        if(values[0]==null&&values[1]==null)return false;
+        StringBuilder preview=new StringBuilder("Choose the provider for this selection. Its previous Home reading will be replaced.\n");
+        for(int w=0;w<2;w++){
+            Allowance.Reading r=values[w];if(r==null)continue;
+            preview.append(w==0?"\n5 hours":"\nWeekly").append("   ·   ").append(100-r.used).append("% left");
+            if(r.reset>0)preview.append("   ·   ").append(Allowance.left(r.reset,stamp));
+        }
+        if(dashboard!=null)dashboard.dismiss();
+        if(shared!=null)shared.dismiss();
+        shared=a.dialog("Save usage to Home?").setMessage(preview)
+            .setNegativeButton("Cancel",null)
+            .setNeutralButton("Claude",(x,i)->confirmShared(1,values,stamp))
+            .setPositiveButton("ChatGPT",(x,i)->confirmShared(0,values,stamp)).create();
+        shared.setOnDismissListener(x->{if(shared==x)shared=null;});
+        shared.show();
+        return true;
+    }
+    void confirmShared(int index,Allowance.Reading[] values,long stamp){
+        if(p.getLong("meter."+index,0)>stamp){a.toast("A newer reading is already on Home.");return;}
+        commit(a,index,values,stamp,true,"Shared text");
+        a.set("");a.resize();a.toast(NAMES[index]+" usage saved to Home");
+    }
     boolean visible(){return p.getBoolean(SHOW,false);}
     void clear(){
         files.disconnect(0);files.disconnect(1);

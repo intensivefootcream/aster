@@ -336,14 +336,19 @@ public class Palette extends Activity {
             }
         }
         if(Intent.ACTION_PROCESS_TEXT.equals(action))t=it.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT);
-        String s=t==null?"":t.toString();set(s.isEmpty()||Engine.web(s.trim())?s.trim():"count "+s);
+        String s=t==null?"":t.toString();
+        if((Intent.ACTION_SEND.equals(action)||Intent.ACTION_PROCESS_TEXT.equals(action))&&usage.offerShared(s)){
+            it.removeExtra(Intent.EXTRA_TEXT);it.removeExtra(Intent.EXTRA_PROCESS_TEXT);it.setClipData(null);
+            return;
+        }
+        set(s.isEmpty()||Engine.web(s.trim())?s.trim():"count "+s);
     }
     @Override protected void onNewIntent(Intent i){super.onNewIntent(i);if(inline!=null)inline.close();if(inSettings())preferences.dismiss();setIntent(i);incoming(i);if(tour!=null&&!Intent.ACTION_MAIN.equals(i.getAction()))tour.dialog.dismiss();else if(tour==null&&Tour.first(this))new Tour(this);}
     @Override public void onWindowFocusChanged(boolean focused){
         super.onWindowFocusChanged(focused);
         if(focused&&pictures!=null&&!pictures.ticket.isEmpty())ui.post(pictures::resume);
     }
-    @Override public void onDestroy(){if(usage!=null&&usage.dashboard!=null)usage.dashboard.dismiss();if(pictures.active!=null)pictures.active.dismiss();if(tour!=null)tour.dialog.dismiss();agenda.stop();agenda.brief.cancel();if(preview!=null)preview.detach();if(inline!=null)inline.close();organizer.cloud.generation++;chat.reset();prefs.unregisterOnSharedPreferenceChangeListener(observer);if(inSettings())preferences.dismiss();pool.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
+    @Override public void onDestroy(){if(usage!=null&&usage.shared!=null)usage.shared.dismiss();if(usage!=null&&usage.dashboard!=null)usage.dashboard.dismiss();if(pictures.active!=null)pictures.active.dismiss();if(tour!=null)tour.dialog.dismiss();agenda.stop();agenda.brief.cancel();if(preview!=null)preview.detach();if(inline!=null)inline.close();organizer.cloud.generation++;chat.reset();prefs.unregisterOnSharedPreferenceChangeListener(observer);if(inSettings())preferences.dismiss();pool.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
     @Override public void onBackPressed(){if(preview!=null)preview.close();else if(inline!=null)inline.close();else super.onBackPressed();}
     @Override public boolean dispatchKeyEvent(KeyEvent e){
         if(e.getAction()!=KeyEvent.ACTION_DOWN)return super.dispatchKeyEvent(e);
