@@ -590,7 +590,7 @@ public class Palette extends Activity {
         int g=++generation;
         if(lookup!=null)lookup.cancel(true);
         index=null;matching=null;lastQuery="";filePending=false;
-        if(!Files.allowed()&&getContentResolver().getPersistedUriPermissions().isEmpty()){
+        if(!Files.allowed()&&Files.folders(this)==0){
             Files.invalidate();scanning=false;update();redraw();return;
         }
         Files data=Files.cache;
@@ -686,6 +686,10 @@ public class Palette extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==UsageFiles.PICK||request==UsageFiles.PICK+1){
+            if(result==RESULT_OK&&data!=null)usage.files.attach(request-UsageFiles.PICK,data.getData());
+            return;
+        }
         if(request>=Snapshot.REQUEST&&request<=Pictures.EXPORT){pictures.result(request,result,data);return;}
         if(request==Assistant.SPEAK){if(result==RESULT_OK&&data!=null)companion.heard(data);return;}
         if(request==81){if(result==RESULT_OK)organizer.cloud.google(data);return;}
@@ -759,6 +763,7 @@ public class Palette extends Activity {
         if(weatherPanel!=null)weatherPanel.resume();
         agenda.resume();
         if(prefs==null)return;
+        usage.files.read(false);
         if(!lastScope.equals(Files.scope(this)) || (index!=null&&SystemClock.elapsedRealtime()-index.finished>=300000L))scan();
         if(RatesJob.due(prefs))refresh(false);
         update();
@@ -1009,6 +1014,9 @@ public class Palette extends Activity {
         String rest=input.substring(space+1);
         String s=input.trim();
         if(!links.containsKey(Command.key(s))&&!prefs.contains("snip:"+Command.key(s))&&companion.handle(s))return true;
+        if(s.equalsIgnoreCase("usage link")){
+            rows.add(new Row("Link usage files","Codex and Claude Code   ·   Local readings","Choose",ai,1,usage.files::menu));return true;
+        }
         if(s.equalsIgnoreCase("usage claude")||s.equalsIgnoreCase("usage chatgpt")){
             int index=s.equalsIgnoreCase("usage claude")?1:0;
             rows.add(new Row(Usage.NAMES[index]+" usage","Subscription dashboard","Open",ai,1,()->usage.open(index)));return true;

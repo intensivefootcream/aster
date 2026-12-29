@@ -97,6 +97,7 @@ class UsageDashboard extends Dialog {
         for(int i=0;i<2;i++){panes[i]=new Pane(i);body.addView(panes[i].column,a.lp(0,MATCH_PARENT,1));}
         row=a.bar(false);root.addView(row);
         button(row,"Refresh","Ctrl+R",this::refresh);
+        button(row,"Link files","Alt+L",()->{dismiss();a.usage.files.menu();});
         button(row,"Home options","Alt+H",()->{dismiss();a.usage.manage();});
         if(mode==2&&a.getResources().getConfiguration().screenWidthDp<760)mode=0;
         display(mode,false);
@@ -114,7 +115,7 @@ class UsageDashboard extends Dialog {
         }
         if(remember&&panes[active].web!=null)Keys.focus(panes[active].web);
     }
-    void refresh(){for(Pane pane:panes)if(pane.column.isShown())pane.refresh();}
+    void refresh(){a.usage.files.read(true);for(Pane pane:panes)if(pane.column.isShown())pane.refresh();}
     void load(WebView w,String url){w.loadUrl(url);}
     public void dismiss(){
         if(!closed){
@@ -130,6 +131,7 @@ class UsageDashboard extends Dialog {
         if(Keys.first(e)){
             if(k==KEYCODE_ESCAPE){dismiss();return true;}
             if(e.isAltPressed()&&k>=KEYCODE_1&&k<=KEYCODE_3){display(k-KEYCODE_1,true);return true;}
+            if(e.isAltPressed()&&k==KEYCODE_L){dismiss();a.usage.files.menu();return true;}
             if(e.isAltPressed()&&k==KEYCODE_H){dismiss();a.usage.manage();return true;}
             if(Keys.command(e)&&k==KEYCODE_R){refresh();return true;}
             if(mode!=2)active=mode;
@@ -153,7 +155,10 @@ class UsageDashboard extends Dialog {
         int generation;
         Pane(int i){
             index=i;target=URL[i];int pad=a.dp(4);column.setPadding(pad,0,pad,pad);
-            column.addView(title,a.lp(MATCH_PARENT,30,0));title.setText(host(target));
+            LinearLayout header=a.bar(false);
+            header.addView(a.usage.logo(i),a.lp(22,22,0));a.gap(header,8);
+            header.addView(title,a.lp(0,36,1));title.setText(host(target));title.setTextColor(a.fg);
+            column.addView(header,a.lp(MATCH_PARENT,38,0));
             note.setSingleLine(false);note.setMaxLines(2);note.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
             column.addView(note,a.lp(MATCH_PARENT,41,0));
             column.addView(actions);
@@ -178,7 +183,11 @@ class UsageDashboard extends Dialog {
                 web.setWebViewClient(new WebViewClient(){
                     public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){
                         if(!r.isForMainFrame()||trusted(index,r.getUrl().toString()))return false;
-                        note.setText("External sign-in blocked. Use Browser and the assistant reader.");return true;
+                        note.setText("Sign in separately in Browser. Your browser session stays there.");
+                        a.dialog("Open "+Usage.NAMES[index]+" in your browser?")
+                            .setMessage("This sign-in needs an external browser. You can view usage there. Signing in there won’t connect the Home card.")
+                            .setNegativeButton("Cancel",null).setPositiveButton("Browser",(d,i)->browser()).show();
+                        return true;
                     }
                     public void onPageStarted(WebView w,String url,Bitmap icon){
                         generation++;failed=false;

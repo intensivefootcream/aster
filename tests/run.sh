@@ -10,3 +10,4 @@ if [ -f "$sdk" ]; then
     javac -encoding UTF-8 -cp "$dest:$sdk" -d "$dest" app/src/main/java/io/github/intensivefootcream/aster/Connections.java app/src/main/java/io/github/intensivefootcream/aster/Dialogue.java tests/CheckAuth.java
     java -cp "$dest:$sdk" io.github.intensivefootcream.aster.CheckAuth
 fi
+python3 -B tests/usage_helper.py

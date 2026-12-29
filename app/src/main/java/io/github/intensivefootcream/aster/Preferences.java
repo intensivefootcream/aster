@@ -285,7 +285,7 @@ final class Preferences extends Dialog {
         section("Optional folder access");
         item(plus,2,"Add a folder","Pick a subfolder, then tap Use this folder. Storage roots and Downloads can be blocked.","Choose",a::addFolder);
         for(UriPermission g:a.getContentResolver().getPersistedUriPermissions()){
-            Uri u=g.getUri();
+            Uri u=g.getUri();if(!android.provider.DocumentsContract.isTreeUri(u))continue;
             item(folder,4,android.provider.DocumentsContract.getTreeDocumentId(u),"Remove this folder grant without deleting files.","Remove",()->a.removeFolder(u));
         }
         section("File previews");
@@ -296,7 +296,7 @@ final class Preferences extends Dialog {
     }
     void permissions(){
         boolean all=Files.allowed(),held=a.assistantHeld(),install=a.getPackageManager().canRequestPackageInstalls();
-        int n=a.getContentResolver().getPersistedUriPermissions().size();
+        int n=Files.folders(a);
         section("Device access");
         if(Build.VERSION.SDK_INT>=30)
             item(folder,all?1:2,"All files access",all?"Granted  ·  Internal storage and mounted SD cards. Tap to manage.":"Off  ·  Enable to search shared internal storage and SD cards. Android grants read and write access.",all?"Granted":"Enable",a::deviceAccess);

@@ -1,12 +1,12 @@
-### Aster 1.18 · Subscription dashboards
+### Aster 1.19 · Subscription icons and optional local readings
 
 Install **Aster.apk** over your current version.
 
-- Type **usage** to open ChatGPT and Claude usage side by side on a tablet. Sign in on the provider pages. **Alt+1** and **Alt+2** focus one account, **Ctrl+R** reloads the visible dashboards.
-- To update Home, select the usage labels and percentages on a dashboard and press **Ctrl+Enter**. Aster reads only your selection. No clipboard, computer or accessibility service required.
-- Alternatively, enable the assistant reader and invoke Aster over the usage screen of a supported app or browser on Android 12+. This depends on screen context being available.
-- Home shows the last successful reading. Account sign-in and the figures available vary by plan and browser. There is no unattended account polling.
+- The usage dashboard and Home card now identify ChatGPT and Claude with their official marks. The PNGs load offline in light and dark themes.
+- Type **usage link** to connect local readings from Codex or Claude Code. Aster uses the file picker, keeps original reading times and rejects old or invalid updates. No new Android permissions.
+- The [optional helper](https://github.com/intensivefootcream/aster/blob/v1.19/docs/Usage.md) needs a signed-in Linux command line. Codex can refresh on a timer. Claude Code reports after a response in an active session. Installing Aster alone cannot fetch personal balances from the regular apps.
+- A blocked embedded sign-in can be opened in an external browser. Its account session stays outside Aster.
 
 **APK SHA-256**
 
-`05866f40634781138d4d8540f7a8e00c69646f6be0cad70cda1e3b47c3a528d8`
+`b46912cbdafce2203806c402210272f8c62c24e0379f1054a285d990d69218da`

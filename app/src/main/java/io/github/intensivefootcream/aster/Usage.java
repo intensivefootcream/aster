@@ -18,7 +18,14 @@ final class Usage {
     static final String SHOW="showUsage",STAMP="usageUpdated";
     final Palette a;
     final SharedPreferences p;
-    Usage(Palette a){this.a=a;p=a.prefs;}
+    final UsageFiles files;
+    Usage(Palette a){this.a=a;p=a.prefs;files=new UsageFiles(this);}
+    ImageView logo(int i){
+        ImageView mark=new ImageView(a);
+        mark.setImageResource(i==1?R.drawable.claude:a.dark?R.drawable.chatgpt_white:R.drawable.chatgpt_black);
+        mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        mark.setScaleType(ImageView.ScaleType.FIT_CENTER);return mark;
+    }
     static int provider(String pkg){return Arrays.asList(PACKAGES).indexOf(pkg);}
     static String key(int provider,int window){return "meter."+provider+"."+window;}
     static boolean save(Context c,String pkg,String text){
@@ -31,8 +38,11 @@ final class Usage {
         ZonedDateTime now=ZonedDateTime.now();
         Allowance.Reading[] readings=Allowance.parse(text,now);
         if(readings[0]==null&&readings[1]==null)return false;
+        commit(c,i,readings,now.toInstant().toEpochMilli(),selection,selection?"Selection":"Assistant");
+        return true;
+    }
+    static void commit(Context c,int i,Allowance.Reading[] readings,long stamp,boolean selection,String source){
         SharedPreferences.Editor edit=c.getSharedPreferences("aster",0).edit();
-        long stamp=now.toInstant().toEpochMilli();
         for(int w=0;w<2;w++){
             String k=key(i,w);Allowance.Reading r=readings[w];
             // Replace both windows together so a different account cannot inherit an old limit.
@@ -40,11 +50,11 @@ final class Usage {
             else edit.putInt(k,r.used).putLong(k+".time",r.reset);
         }
         if(selection)edit.putBoolean(SHOW,true);
-        edit.putLong("meter."+i,stamp).putLong(STAMP,stamp).apply();
-        return true;
+        edit.putString("meter."+i+".source",source).putLong("meter."+i,stamp).putLong(STAMP,System.currentTimeMillis()).apply();
     }
     boolean visible(){return p.getBoolean(SHOW,false);}
     void clear(){
+        files.disconnect(0);files.disconnect(1);
         SharedPreferences.Editor e=p.edit();
         for(String k:p.getAll().keySet())if(k.startsWith("meter.")||k.equals(STAMP))e.remove(k);
         e.apply();a.resize();
@@ -70,6 +80,7 @@ final class Usage {
     }
     void manage(){
         LinkedHashMap<String,Runnable> items=new LinkedHashMap<>();
+        items.put("Link local usage files",files::menu);
         items.put("Last readings and reset times",this::details);
         items.put(visible()?"Hide on Home":"Show on Home",()->{
             p.edit().putBoolean(SHOW,!visible()).apply();a.resize();a.redraw();
@@ -105,7 +116,7 @@ final class Usage {
         DateTimeFormatter fmt=DateTimeFormatter.ofPattern("EEE d MMM, HH:mm",Locale.getDefault());
         long now=System.currentTimeMillis();
         for(int i=0;i<2;i++){
-            text.append("\n").append(NAMES[i]).append("   ·   ").append(age(i,now)).append("\n");
+            text.append("\n").append(NAMES[i]).append("   ·   ").append(p.getString("meter."+i+".source","")).append("   ·   ").append(age(i,now)).append("\n");
             for(int w=0;w<2;w++){
                 String k=key(i,w);if(!p.contains(k))continue;
                 long reset=p.getLong(k+".time",0);
@@ -125,6 +136,7 @@ final class Usage {
     final Runnable tick=new Runnable(){
         public void run(){
             if(!a.meter.isShown())return;
+            files.read(false);
             View v=a.meter.getChildAt(0);
             if(v instanceof Strip){((Strip)v).bind();a.ui.postDelayed(this,15000);}
         }
@@ -155,7 +167,7 @@ final class Usage {
             StringBuilder desc=new StringBuilder("AI usage. ");
             LinearLayout row=a.bar(false);addView(row);
             if(!ready(0)&&!ready(1)){
-                row.addView(a.glyph(R.drawable.ai,a.accent,3),a.lp(26,26,0));a.gap(row,10);
+                row.addView(logo(0),a.lp(20,20,0));a.gap(row,6);row.addView(logo(1),a.lp(20,20,0));a.gap(row,10);
                 LinearLayout lines=a.bar(true);
                 lines.addView(a.label("AI usage   ·   ChatGPT and Claude",13,a.fg,true));
                 TextView hint=a.label("Open dashboards to update Home",12,a.muted,false);
@@ -171,12 +183,13 @@ final class Usage {
                 int hue=a.color(i==0?1:4);
                 LinearLayout group=a.bar(true),name=a.bar(false);
                 row.addView(group,a.lp(0,WRAP_CONTENT,1));group.addView(name);
-                View dot=new View(a);dot.setBackground(a.bg(hue,4,0));name.addView(dot,a.lp(7,7,0));a.gap(name,6);
-                name.addView(label(NAMES[i],14,a.fg,true),a.lp(0,19,1));
+                name.addView(logo(i),a.lp(18,18,0));a.gap(name,6);
+                String brand=i==0&&"Codex".equals(p.getString("meter.0.source",""))?"Codex":NAMES[i];
+                name.addView(label(brand,14,a.fg,true),a.lp(0,19,1));
                 TextView ageLabel=label(age(i,now),11,a.muted,false);
                 ageLabel.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
                 name.addView(ageLabel,a.lp(55,18,0));
-                desc.append(NAMES[i]+" "+age(i,now)+". ");
+                desc.append(brand+" "+age(i,now)+". ");
                 for(int w=0;w<2;w++){
                     String k=key(i,w);
                     if(!p.contains(k))continue;

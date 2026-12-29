@@ -51,9 +51,15 @@ final class Files {
     static final ExecutorService scanner=Executors.newSingleThreadExecutor();
     static final AtomicInteger ticket=new AtomicInteger();
     static volatile Files cache;
+    static int folders(Context c){
+        int n=0;
+        for(UriPermission g:c.getContentResolver().getPersistedUriPermissions())
+            if(g.isReadPermission()&&DocumentsContract.isTreeUri(g.getUri()))n++;
+        return n;
+    }
     static String scope(Context c){
         TreeSet<String> trees=new TreeSet<>();
-        for(UriPermission g:c.getContentResolver().getPersistedUriPermissions())if(g.isReadPermission())trees.add(g.getUri().toString());
+        for(UriPermission g:c.getContentResolver().getPersistedUriPermissions())if(g.isReadPermission()&&DocumentsContract.isTreeUri(g.getUri()))trees.add(g.getUri().toString());
         return (allowed()?new TreeSet<>(volumes(c).keySet()).toString():"folders")+trees;
     }
     final ArrayList<Entry> docs=new ArrayList<>();

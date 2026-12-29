@@ -142,6 +142,25 @@ public class ChatTest extends Instrumentation {
         v.put(Events.EVENT_LOCATION,location);v.put(Events.DESCRIPTION,"PRIVATE DETAILS");
         EventForm.insert(a.getContentResolver(),v,10);
     }
+    void linkedUsage()throws Exception{
+        long now=System.currentTimeMillis()/1000;
+        String valid=new JSONObject().put("aster",1).put("at",now-124).put("source","codex")
+            .put("windows",new JSONObject().put("300",new JSONArray().put(31).put(now+1260))
+                .put("10080",new JSONArray().put(67).put(now+9600))).toString();
+        UsageFiles.Sample sample=UsageFiles.parse(new ByteArrayInputStream(valid.getBytes("UTF-8")),0,now*1000);
+        check(sample!=null&&sample.at==(now-124)*1000&&sample.windows[1].used==67,"Read both local windows");
+        check(UsageFiles.parse(new ByteArrayInputStream(valid.getBytes("UTF-8")),1,now*1000)==null,"Reject wrong provider");
+        check(UsageFiles.parse(new ByteArrayInputStream(valid.getBytes("UTF-8")),0,(now+10000)*1000)==null,"Reject expired data");
+        check(UsageFiles.parse(new ByteArrayInputStream(new byte[2050]),0,now*1000)==null,"Reject oversized file");
+        ui(()->{
+            check(a.usage.files.apply(0,sample),"Apply linked sample");
+            check(!a.usage.files.apply(0,sample),"Preserve timestamp on re-read");
+            check(a.usage.age(0,now*1000).equals("2m ago"),"Preserve original sample age");
+            check(a.usage.logo(0).getDrawable()!=null&&a.usage.logo(1).getDrawable()!=null,"Bundled provider marks");
+            a.usage.toggle(false);
+        });
+        report("Verified provider logos, original timestamps, mismatched and expired readings");
+    }
     void dashboards(){
         check(UsageAssist.browser("com.android.chrome",UsageDashboard.CODEX)==0,"Chrome usage page");
         check(UsageAssist.browser("com.sec.android.app.sbrowser",UsageDashboard.URL[1])==1,"Samsung usage page");
@@ -253,6 +272,7 @@ public class ChatTest extends Instrumentation {
             Keys.focus(a.query);a.usage.toggle(false);check(!a.usage.ready(0)&&!a.usage.ready(1),"Clear readings");
         });
         report("Verified usage parsing, opt-in, two provider card, arrows and clearing");
+        linkedUsage();
         dashboards();
         ui(()->{a.prefs.edit().putBoolean("homeTasks",false).apply();a.update();});
         photo("quietDay");
