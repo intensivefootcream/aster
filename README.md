@@ -168,7 +168,7 @@ Turn on **Settings → Appearance → Minimal mode** for just your cards, tasks 
 | --- | --- |
 | ![Aster chat composer](docs/images/chatHome.jpg) | ![Aster chat with a follow-up](docs/images/chat.jpg) |
 
-These are Android 15 emulator screenshots of Aster 1.14 through 1.17. The calendars, documents, weather and chat replies are test examples. The animation link is a preview. Actual keyboard and system bar layouts vary by device.
+These are Android 15 emulator screenshots of Aster 1.14 through 1.19. The calendars, documents, weather and chat replies are test examples. The animation link is a preview. Actual keyboard and system bar layouts vary by device.
 
 ## Installation
 
@@ -495,7 +495,7 @@ Android 10+ (API 29). Compiled and targeted against Android 15 (API 35).
 
 The dashboard and Home card use local PNGs rendered from the [OpenAI Blossom](https://openai.com/brand/) and the [Claude mark](https://platform.claude.com/docs/en/manage-claude/oauth-apps/buttons). The marks belong to their owners. Their use identifies the services and does not imply endorsement. The MIT licence covers Aster’s code.
 
-The 1.18 Android tests use local dashboard fixtures for selection, refresh, origin restrictions and the two independent Home readings. Real provider sign-in requires a device check.
+The [1.19 Android run](https://github.com/intensivefootcream/aster/actions/runs/52416813379) verified the signed upgrade from 1.18, both logo resources, dashboard selection and refresh, original file times and handling of expired data. The screenshot above uses sample limits. Live account sign-in, persistent file access and on-device Linux remain unverified on Samsung hardware.
 
 The [1.17 Android run](https://github.com/intensivefootcream/aster/actions/runs/52314008825) covered the signed upgrade from 1.16 and used synthetic subscription labels to check percentages, reset countdowns, the two-provider layout, arrow navigation and clearing stored readings. Actual ChatGPT and Claude screens, Samsung DeX behaviour and Play Protect installation on a physical device remain unverified.
 
