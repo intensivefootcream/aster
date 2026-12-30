@@ -1,12 +1,12 @@
-### Aster 1.20 · Google sign-in in your browser
+### Aster 1.21 · A simpler Home screen
 
 Install **Aster.apk** over your current version.
 
-- In **usage**, open the ChatGPT or Claude dashboard in a full browser before choosing **Continue with Google**. Press **Alt+G** for ChatGPT or **Alt+D** for Claude. **Alt+B** opens the active provider.
-- The web chat panels support **Alt+B** too. A user-initiated popup restarts from the provider’s official page in the browser so sign-in can finish there.
-- Select the usage window names, percentages and reset times in the browser. Choose **Share → Aster**, then confirm the provider to update Home. If the browser shares just the URL, select the text and use the Android text action instead.
-- Browser sign-in stays in your browser. It does not sign in the embedded panel or enable automatic usage tracking. No additional Android permissions are required.
+- Removed the subscription usage card, dashboards, settings and commands. Press ↑ from the first task to go straight to weather when visible.
+- Aster no longer requests screen text for the assistant shortcut. Shared percentages open the normal text counter.
+- The update clears old readings and releases the tracker’s file access. It leaves external files, ordinary search folders and web sessions intact.
+- AI chat, web sign-in, calendar, weather, tasks and screenshot tools remain available.
 
 **APK SHA-256**
 
-`7f822951aba48fc8f42b9bcc3bfb6e25374f691193446a965c2b74e81b591d6a`
+`e41f61720c288291166cb114b5d249714650649e675e79bc9d3c0b198551f9af`

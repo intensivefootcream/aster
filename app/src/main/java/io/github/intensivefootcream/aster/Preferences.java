@@ -342,11 +342,9 @@ final class Preferences extends Dialog {
         note("The ECB normally publishes on European working days. Weekends and holidays can show an earlier rate. Aster keeps the last successful rate for offline use.");
     }
     void ai(){
-        item(clock,1,"AI usage","ChatGPT and Claude  ·  Dashboards and Home card","View",a.usage::menu);
         item(ai,3,"AI provider",Providers.description(a),Providers.selected(a)<0?"Choose":"Change",a::configure);
         if(!p.getStringSet("planAccounts",Collections.emptySet()).isEmpty()){
             item(star,1,"ChatGPT accounts",ChatPlan.active(a)?p.getString("planName."+p.getString("plan",""),"ChatGPT"):"Pick a model, switch account or sign out.","Manage",()->ChatPlan.choose(a));
-            item(link,0,"Plan usage","Open the ChatGPT usage dashboard.","View",()->ChatPlan.usage(a));
         }
         item(globe,2,"Google Translate","Default target  ·  "+Extras.language(p.getString("target","en")),"Change",()->Extras.languages(a));
         section("Writing actions");

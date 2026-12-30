@@ -142,156 +142,32 @@ public class ChatTest extends Instrumentation {
         v.put(Events.EVENT_LOCATION,location);v.put(Events.DESCRIPTION,"PRIVATE DETAILS");
         EventForm.insert(a.getContentResolver(),v,10);
     }
-    void linkedUsage()throws Exception{
-        long now=System.currentTimeMillis()/1000;
-        String valid=new JSONObject().put("aster",1).put("at",now-124).put("source","codex")
-            .put("windows",new JSONObject().put("300",new JSONArray().put(31).put(now+1260))
-                .put("10080",new JSONArray().put(67).put(now+9600))).toString();
-        UsageFiles.Sample sample=UsageFiles.parse(new ByteArrayInputStream(valid.getBytes("UTF-8")),0,now*1000);
-        check(sample!=null&&sample.at==(now-124)*1000&&sample.windows[1].used==67,"Read both local windows");
-        check(UsageFiles.parse(new ByteArrayInputStream(valid.getBytes("UTF-8")),1,now*1000)==null,"Reject wrong provider");
-        check(UsageFiles.parse(new ByteArrayInputStream(valid.getBytes("UTF-8")),0,(now+10000)*1000)==null,"Reject expired data");
-        check(UsageFiles.parse(new ByteArrayInputStream(new byte[2050]),0,now*1000)==null,"Reject oversized file");
+    void cleanup(){
         ui(()->{
-            check(a.usage.files.apply(0,sample),"Apply linked sample");
-            check(!a.usage.files.apply(0,sample),"Preserve timestamp on re-read");
-            check(a.usage.age(0,now*1000).equals("2m ago"),"Preserve original sample age");
-            check(a.usage.logo(0).getDrawable()!=null&&a.usage.logo(1).getDrawable()!=null,"Bundled provider marks");
-            a.usage.toggle(false);
+            SharedPreferences p=a.getSharedPreferences("migration-test",0);
+            p.edit().clear().putBoolean("showUsage",true).putBoolean("usageAssist",true)
+                .putBoolean("usageOutside.1",true).putInt("meter.1.0",42)
+                .putString("usageDocument.0","content://example.invalid/document/old")
+                .putLong("usageUpdated",1).putString("alias:usage","limit")
+                .putStringSet("pinned",new java.util.HashSet<>(java.util.Arrays.asList("files","usage")))
+                .putString("alias:tool:Ask AI","ask").putString("plan","kept").putString("snip:usage","kept").apply();
+            TrackerCleanup.run(a,p);TrackerCleanup.run(a,p);
+            check(p.getAll().size()==5&&"kept".equals(p.getString("plan",""))&&"ask".equals(p.getString("alias:tool:Ask AI",""))
+                &&"kept".equals(p.getString("snip:usage",""))&&p.getStringSet("pinned",null).equals(java.util.Collections.singleton("files")),
+                "Tracker cleanup preserves other preferences");
+            p.edit().clear().apply();
+            check(Browser.providerPage(Providers.sites[0])&&Browser.providerPage(Providers.sites[1]),"Keep chat browser sign-in");
+            check(!Browser.providerPage("https://chatgpt.com/settings/usage"),"Removed usage page");
+            check(Browser.google(android.net.Uri.parse("https://accounts.google.com/o/oauth2/auth")),"Google handoff");
+            check(!Browser.google(android.net.Uri.parse("https://accounts.google.com.evil.example/")),"Ignore lookalike");
+            a.incoming(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,"Weekly 37% used"));
+            check(a.raw().equals("count Weekly 37% used"),"Shared percentages behave like normal text");
+            a.set("");
         });
-        report("Verified provider logos, original timestamps, mismatched and expired readings");
-    }
-    void browserShares(){
-        ui(()->{
-            check(!a.usage.offerShared(UsageDashboard.URL[0]),"A shared URL cannot update Home");
-            check(!a.usage.offerShared("Weekly 25%"),"Missing used or left");
-            a.incoming(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,"Weekly 37% used Resets in 3d"));
-            check(a.usage.shared!=null&&!a.usage.ready(0)&&!a.usage.ready(1),"Sharing requires confirmation");
-            a.usage.shared.cancel();
-            check(!a.usage.ready(0)&&!a.usage.ready(1),"Cancel share");
-            a.incoming(new Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain").putExtra(Intent.EXTRA_PROCESS_TEXT,"Current session 35% used Resets in 1h"));
-            a.usage.shared.getButton(DialogInterface.BUTTON_NEUTRAL).performClick();
-        });
-        until(()->a.usage.ready(1),"Claude share");
-        ui(()->{
-            check(!a.usage.ready(0)&&a.prefs.getInt(Usage.key(1,0),-1)==35,"Explicit Claude destination");
-            a.incoming(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,"Weekly 74% remaining"));
-            a.usage.shared.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
-        });
-        until(()->a.usage.ready(0),"ChatGPT share");
-        ui(()->{
-            check(a.prefs.getInt(Usage.key(0,1),-1)==26,"ChatGPT shared percentage");
-            a.usage.toggle(false);Keys.focus(a.query);
-        });
-        report("Verified browser share confirmation, cancel and both providers without assistant access");
-    }
-    void dashboards(){
-        check(UsageAssist.browser("com.android.chrome",UsageDashboard.CODEX)==0,"Chrome usage page");
-        check(UsageAssist.browser("com.sec.android.app.sbrowser",UsageDashboard.URL[1])==1,"Samsung usage page");
-        check(UsageAssist.browser("other.app",UsageDashboard.URL[0])<0,"Ignore other apps");
-        for(String url:new String[]{"https://chatgpt.com/settings/usage-extra","https://claude.ai/chat",
-            "https://auth.openai.com/settings/usage","http://chatgpt.com/settings/usage",
-            "https://claude.ai@chatgpt.com/settings/usage","https://claude.ai.example.org/settings/usage"})
-            check(UsageDashboard.provider(url)<0,"Reject "+url);
-        AtomicReference<UsageDashboard> ref=new AtomicReference<>();
-        AtomicInteger loads=new AtomicInteger();
-        AtomicReference<String> destination=new AtomicReference<>();
-        check(Browser.google(android.net.Uri.parse("https://accounts.google.com/o/oauth2/auth")),"Google handoff");
-        check(!Browser.google(android.net.Uri.parse("https://accounts.google.com.evil.example/")),"Ignore lookalike");
-        check(!Browser.providerPage("https://chatgpt.com/settings/usage?code=private"),"Never forward state from web pages");
-        Intent browser=Browser.page(UsageDashboard.URL[1],"com.android.chrome");
-        check(browser.getDataString().equals(UsageDashboard.URL[1])&&"com.android.chrome".equals(browser.getPackage())
-            &&browser.hasCategory(Intent.CATEGORY_BROWSABLE)&&browser.getExtras()==null,"Explicit full browser intent");
-        ui(()->{
-            UsageDashboard d=new UsageDashboard(a,2){
-                boolean launch(String target){destination.set(target);return true;}
-                void load(android.webkit.WebView w,String url){
-                    // Serve an offline HTTPS response so WebView commits a real document URL.
-                    android.webkit.WebViewClient original=w.getWebViewClient();
-                    w.setWebViewClient(new android.webkit.WebViewClient(){
-                        public android.webkit.WebResourceResponse shouldInterceptRequest(android.webkit.WebView v,android.webkit.WebResourceRequest request){
-                            String data=provider(url)==0?"5-hour limit 77% remaining Resets in 1h":"Weekly limits 19% used";
-                            String html="<html><body>"+data+"</body></html>";
-                            return new android.webkit.WebResourceResponse("text/html","UTF-8",new ByteArrayInputStream(html.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-                        }
-                        public void onPageStarted(android.webkit.WebView v,String address,Bitmap icon){original.onPageStarted(v,address,icon);}
-                        public void onPageFinished(android.webkit.WebView v,String address){original.onPageFinished(v,address);}
-                    });
-                    loads.incrementAndGet();super.load(w,url);
-                }
-            };
-            ref.set(d);d.show();
-        });
-        UsageDashboard d=ref.get();
-        until(()->loads.get()==2&&d.panes[0].note.getText().toString().startsWith("Select")&&
-            d.panes[1].note.getText().toString().startsWith("Select"),"Load both local dashboards");
-        ui(()->check(!a.usage.ready(0)&&!a.usage.ready(1),"Navigation alone saves nothing"));
-        for(int i=0;i<2;i++){
-            int index=i;
-            AtomicBoolean selected=new AtomicBoolean();
-            ui(()->{
-                chord(d,KeyEvent.KEYCODE_1+index,KeyEvent.META_ALT_ON);
-                check(d.mode==index&&d.panes[index].column.isShown(),"Show fixture "+index);
-            });
-            waitForIdleSync();
-            ui(()->{
-                check(UsageDashboard.provider(d.panes[index].web.getUrl())==index,"Committed usage URL "+index);
-                d.panes[index].web.evaluateJavascript("window.getSelection().selectAllChildren(document.body);location.href === "+
-                    JSONObject.quote(d.panes[index].web.getUrl())+" && String(window.getSelection())",
-                    value->selected.set(value!=null&&value.contains("%")));
-            });
-            until(selected::get,"Fixture selection");
-            ui(()->chord(d,KeyEvent.KEYCODE_ENTER,KeyEvent.META_CTRL_ON));
-            until(()->{
-                if(a.usage.ready(index))return true;
-                String hint=d.panes[index].note.getText().toString();
-                check(!hint.contains("unchanged")&&!hint.contains("No selection"),"Dashboard "+index+" "+hint);
-                return false;
-            },"Transfer selected limits "+index);
-            report("Dashboard "+index+" saved");
-        }
-        ui(()->{
-            check(!UsageAssist.enabled(a)&&a.usage.visible(),"Save independent of assistant");
-            check(a.prefs.getInt(Usage.key(0,0),-1)==23&&a.prefs.getInt(Usage.key(1,1),-1)==19,"Correct dashboard totals");
-            long stamp=a.prefs.getLong(Usage.STAMP,0);
-            check(!Usage.store(a,1,"Sign in",true)&&a.prefs.getLong(Usage.STAMP,0)==stamp&&a.usage.ready(1),"No false refresh");
-            chord(d,KeyEvent.KEYCODE_3,KeyEvent.META_ALT_ON);
-            chord(d,KeyEvent.KEYCODE_R,KeyEvent.META_CTRL_ON);
-            check(loads.get()==4,"Reload both");
-            chord(d,KeyEvent.KEYCODE_G,KeyEvent.META_ALT_ON);
-            check(d.panes[0].outside&&d.panes[0].web==null&&UsageDashboard.URL[0].equals(destination.get()),"ChatGPT browser shortcut");
-            chord(d,KeyEvent.KEYCODE_D,KeyEvent.META_ALT_ON);
-            check(d.panes[1].outside&&UsageDashboard.URL[1].equals(destination.get()),"Claude browser shortcut");
-            check(a.prefs.getLong(Usage.STAMP,0)==stamp,"Opening browser never claims a refresh");
-            d.panes[1].save();
-            check(d.panes[1].web!=null&&!d.panes[1].outside,"Switch back to embedded");
-            destination.set(null);
-        });
-        until(()->d.panes[1].web!=null&&d.panes[1].web.isShown()&&d.panes[1].web.hasWindowFocus()
-            &&d.panes[1].note.getText().toString().startsWith("Select"),"Visible dashboard");
-        ui(()->{
-            android.webkit.WebView w=d.panes[1].web;
-            check(w.getSettings().supportMultipleWindows()&&!w.getSettings().getJavaScriptCanOpenWindowsAutomatically(),"Gesture-only popups");
-            android.webkit.WebChromeClient client=w.getWebChromeClient();
-            check(!client.onCreateWindow(w,false,false,null),"Reject script popup");
-        });
-        waitForIdleSync();
-        ui(()->{
-            check(destination.get()==null,"No browser launched by script");
-            android.webkit.WebView w=d.panes[1].web;
-            check(!w.getWebChromeClient().onCreateWindow(w,false,true,null),"No child WebView");
-        });
-        until(()->UsageDashboard.URL[1].equals(destination.get()),"Gesture opens provider in browser");
-        report("Verified browser shortcuts, gesture popup handoff and script popup rejection");
-        ui(()->{
-            a.prefs.edit().remove("usageOutside.0").remove("usageOutside.1").apply();
-            chord(d,KeyEvent.KEYCODE_ESCAPE,0);
-            check(!d.isShowing(),"Close dashboard");
-            a.usage.toggle(false);Keys.focus(a.query);
-        });
-        report("Verified both dashboard selections, shortcuts, refresh and origin checks with local fixtures");
+        report("Verified tracker cleanup, normal text sharing and web chat routes");
     }
     void agenda()throws Exception{
+        cleanup();
         long work=addCalendar("Work",0xffa999ff),studio=addCalendar("Studio",0xff5ce4c7);
         long date=System.currentTimeMillis()/900000*900000+1800000;
         fixture(work,"Design review","Studio 4",date,45);
@@ -312,28 +188,14 @@ public class ChatTest extends Instrumentation {
         });
         photo("minimalDay");
         ui(()->{
-            check(!Usage.save(a,"com.openai.chatgpt","Weekly 9% used"),"No collection without opt-in");
-            a.prefs.edit().putBoolean(Usage.SHOW,true).putBoolean(UsageAssist.ENABLED,true).apply();
-            check(!Usage.save(a,"com.example.other","Weekly 9% used"),"Ignore unrelated apps");
-            UsageAssist.Collector c=new UsageAssist.Collector();
-            for(String part:new String[]{"Usage","5-hour limit","72% left","Resets in 2h 14m","Weekly","44% remaining","Resets in 3d 5h"})c.label(part);
-            check(c.heading&&Usage.save(a,"com.openai.chatgpt",c.data.toString()),"OpenAI usage sample");
-            check(Usage.save(a,"com.anthropic.claude","Current session 64% used Resets in 42m Weekly limits 16% used Resets in 5d 1h"),"Claude usage sample");
-            a.resize();
+            check(a.commands.stream().noneMatch(r->"usage".equals(r.id))&&!Extras.reserved("usage"),"Tracker command retired");
+            check(a.list.getHeight()>a.dp(43),"Room for tasks");
+            Keys.focus(a.query);a.selectRow(0);key(KeyEvent.KEYCODE_DPAD_UP,0);
+            check(a.sky.hasFocus(),"First task moves directly to weather");
+            a.update();check(a.sky.hasFocus(),"Weather retains selection");
+            Keys.focus(a.query);
         });
-        photo("usageHome");
-        ui(()->{
-            check(a.meter.isShown()&&a.sky.isShown()&&a.horizon.isShown(),"Usage keeps both other cards");
-            check(a.meter.getHeight()>0&&a.list.getHeight()>a.dp(43),"Usage leaves room for tasks");
-            Keys.focus(a.query);a.selectRow(0);key(KeyEvent.KEYCODE_DPAD_UP,0);check(a.meter.hasFocus(),"Up to usage");
-            a.update();check(a.meter.hasFocus(),"Preserve usage selection");
-            key(KeyEvent.KEYCODE_DPAD_UP,0);check(a.sky.hasFocus(),"Usage to forecast");
-            Keys.focus(a.query);a.usage.toggle(false);check(!a.usage.ready(0)&&!a.usage.ready(1),"Clear readings");
-        });
-        report("Verified usage parsing, opt-in, two provider card, arrows and clearing");
-        linkedUsage();
-        browserShares();
-        dashboards();
+        report("Verified task to weather navigation with tracker removed");
         ui(()->{a.prefs.edit().putBoolean("homeTasks",false).apply();a.update();});
         photo("quietDay");
         ui(()->{

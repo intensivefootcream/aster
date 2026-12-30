@@ -21,7 +21,6 @@ final class ChatPlan {
     static final class Problem extends IOException {Problem(String message){super(message);}}
     static boolean active(Palette a){return a.prefs.contains("plan");}
     static boolean busy;
-    static void usage(Palette a){a.usage.open(0);}
     static void choose(Palette a){
         SharedPreferences p=a.prefs;
         LinkedHashMap<String,Runnable> menu=new LinkedHashMap<>();
@@ -38,7 +37,6 @@ final class ChatPlan {
             });
         }
         menu.put("Continue with ChatGPT",()->login(a,""));
-        menu.put("Manage usage",()->usage(a));
         a.menu("ChatGPT accounts",menu);
     }
     static void login(Palette a,String previous){
@@ -205,7 +203,7 @@ final class ChatPlan {
                         if(!p.getBoolean("planWelcome",false)){
                             p.edit().putBoolean("planWelcome",true).apply();
                             a.dialog("ChatGPT connected").setMessage("Prompts you send from Aster use your ChatGPT plan. Manage usage and limits in ChatGPT settings. Your ChatGPT history stays separate.")
-                                .setPositiveButton("Done",null).setNeutralButton("Manage usage",(d,w)->usage(a)).show();
+                                .setPositiveButton("Done",null).show();
                         }else a.toast("Using ChatGPT · "+display);
                     });
                 }
@@ -254,7 +252,7 @@ final class ChatPlan {
                     return answer.toString().trim();
                 }
                 if(type.equals("response.incomplete")||type.equals("error")||type.equals("response.failed"))
-                    throw new Problem(raw.contains("usage_limit")||raw.contains("usage_unavailable")?"Check your ChatGPT plan allowance in Manage usage.":"The model could not finish this request. Try a shorter prompt.");
+                    throw new Problem(raw.contains("usage_limit")||raw.contains("usage_unavailable")?"Check your allowance in ChatGPT settings.":"The model could not finish this request. Try a shorter prompt.");
             }
             throw new Problem("Response interrupted. Please try again.");
         }finally{c.disconnect();}

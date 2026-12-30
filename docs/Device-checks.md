@@ -1,4 +1,4 @@
-# Aster 1.20 on a phone, tablet or external display
+# Aster 1.21 on a phone, tablet or external display
 
 These checks use the official signed Aster and Stay Awake releases. Use a disposable calendar or an account you control. Do not clear the data of an everyday installation or share signing backups.
 
@@ -19,7 +19,7 @@ These checks use the official signed Aster and Stay Awake releases. Use a dispos
 
 ## Install and verify
 
-- [Aster release](https://github.com/intensivefootcream/aster/releases/tag/v1.20) · [Stay Awake 1.3 pre-release](https://github.com/intensivefootcream/stay-awake/releases/tag/v1.3) · [Stay Awake 1.2](https://github.com/intensivefootcream/stay-awake/releases/tag/v1.2)
+- [Aster release](https://github.com/intensivefootcream/aster/releases/tag/v1.21) · [Stay Awake 1.3 pre-release](https://github.com/intensivefootcream/stay-awake/releases/tag/v1.3) · [Stay Awake 1.2](https://github.com/intensivefootcream/stay-awake/releases/tag/v1.2)
 - Use the 1.3 tag directly while it is a pre-release. Record the current timeout, Stay Awake’s duration and the display being used.
 - On a development computer with the Android SDK, run the following for each APK. Compare the package, version and signer before installing.
 
@@ -32,7 +32,7 @@ aapt2 dump badging StayAwake.apk
 
 | Application | Package and version | SHA-256 signing certificate |
 | --- | --- | --- |
-| Aster | `io.github.intensivefootcream.aster`, 1.20 (21) | `bd109951a69bafdbd0519cc65bd67c799b021e79f4a006190193fabab8a1daf3` |
+| Aster | `io.github.intensivefootcream.aster`, 1.21 (22) | `bd109951a69bafdbd0519cc65bd67c799b021e79f4a006190193fabab8a1daf3` |
 | Stay Awake | `app.stayawake`, 1.3 (4) and original 1.2 | `6cd93cf6a6c533b42735358ef0167084c2bd6fd15d0062056ad1e996124635be` |
 
 ## Home and weather
@@ -77,17 +77,13 @@ The [automated test](../tests/stay-awake.sh) is only for a disposable emulator. 
 5. With an image open, resize the DeX window, then switch to an external display. Check that the image editor is centered and Save, Upload and Share remain reachable above the taskbar.
 6. Type `color`. Choose a test window. Move the sample with arrows and Shift+arrows, press Enter to copy the HEX value, then Ctrl+Enter to exit. Open a file through `compress`, start Alt+I, cancel with Esc and use Done to return to Aster.
 
-## Subscription dashboards
+## Upgrade from 1.20
 
-1. Open Settings → AI & Translate → AI usage. Check Alt+1, Alt+2, Alt+3 on a tablet and use Ctrl+R. On a narrow display verify each page separately.
-2. Sign in on the provider page. Select all usage window labels and percentages, then press Ctrl+Enter. Compare the saved remaining amounts with each provider. Test a failed sign-in, a blank selection and an expired timer. Check the last reading time stays unchanged on failure.
-3. Press Alt+G for ChatGPT and Alt+D for Claude. Check the default browser opens the correct usage page even when both native apps are installed. Choose Google in the browser. If it lands on chat, use Settings → Usage. Return to Aster and verify that the embedded view stays separate. Check cancellation, switching back and Android split screen.
-4. Select percentages with labels and share the text to Aster. Cancel once and check neither snapshot changed. Share again and choose the provider. Check a URL alone never updates Home. Check the default browser, Samsung Internet and Chrome where installed. Try Alt+B in both web chat panels.
-
-5. Check the ChatGPT and Claude marks on Home and the two dashboard headers in light, dark and AMOLED modes. Try a narrow split-screen view.
-6. Link a local usage file. Verify that Settings → Files still lists only folders. Update the same file and resume Aster. Verify the original timestamp, an unchanged file, revoked access, an invalid file and disconnecting. Follow the [optional Linux setup](Usage.md) only on a device you control.
+1. Install 1.21 over 1.20. Check that the old subscription card, settings, aliases and dashboard commands are gone. Verify the assistant key still opens search.
+2. Check saved chat settings, pins, notes and tasks. A linked usage file should remain on disk. Check that your ordinary search folders still work.
+3. Share sample text containing a percentage to Aster. Verify the normal counter opens. Check that the Up arrow from the first task moves to the weather card when visible.
 
 ## Assistant and wind
 
-1. Enable AI usage and invoke the selected assistant over ChatGPT → Settings → Usage and then Claude → Settings → Usage. Compare every reported percentage and deadline with the source. Try switching providers, a protected screen and a different foreground app. Confirm that no unrelated screen updates either reading. Turn off and clear the readings.
+1. Invoke the system assistant from another app. Check that Aster opens the search field without reading the screen.
 2. Compare the weather card with the hourly graph. Try a wind threshold above and below current conditions. Check the warning, labelled sustained and gust speeds, the scarf and the static version with animation disabled.

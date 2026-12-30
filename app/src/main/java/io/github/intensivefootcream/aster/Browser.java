@@ -14,8 +14,7 @@ final class Browser {
             &&u.getUserInfo()==null&&(u.getPort()==-1||u.getPort()==443);
     }
     static boolean providerPage(String url){
-        return UsageDashboard.URL[0].equals(url)||UsageDashboard.URL[1].equals(url)||
-            UsageDashboard.CODEX.equals(url)||Providers.sites[0].equals(url)||Providers.sites[1].equals(url);
+        return Providers.sites[0].equals(url)||Providers.sites[1].equals(url);
     }
     static Intent page(String url,String pkg){
         if(!providerPage(url)||pkg==null||pkg.isEmpty())throw new IllegalArgumentException();
@@ -36,7 +35,7 @@ final class Browser {
         browsers.add("com.android.chrome");browsers.add("com.sec.android.app.sbrowser");
         for(ResolveInfo info:available)if(info.activityInfo!=null)browsers.add(info.activityInfo.packageName);
         for(String pkg:browsers){
-            if(a.getPackageName().equals(pkg)||Usage.provider(pkg)>=0)continue;
+            if(a.getPackageName().equals(pkg)||"com.openai.chatgpt".equals(pkg)||"com.anthropic.claude".equals(pkg))continue;
             try{a.startActivity(page(url,pkg));return true;}catch(RuntimeException ignored){}
         }
         a.toast("Enable a web browser such as Chrome or Samsung Internet.");return false;

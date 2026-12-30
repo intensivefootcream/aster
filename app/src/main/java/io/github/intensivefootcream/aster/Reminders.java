@@ -37,7 +37,11 @@ public final class Reminders extends BroadcastReceiver {
     static void timing(Palette a){
         if(Build.VERSION.SDK_INT>=31)a.systemPage(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+a.getPackageName())));
     }
-    @Override public void onReceive(Context c,Intent intent){sync(c,new Book(c));}
+    @Override public void onReceive(Context c,Intent intent){
+        if(Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction()))
+            TrackerCleanup.run(c,c.getSharedPreferences("aster",0));
+        sync(c,new Book(c));
+    }
     static void sync(Context c,Book b){
         if(b.failed)return;
         long now=System.currentTimeMillis(),next=Long.MAX_VALUE;

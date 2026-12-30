@@ -23,7 +23,7 @@ import static io.github.intensivefootcream.aster.R.drawable.*;
 public class Palette extends Activity {
     SharedPreferences prefs;
     Updates updates;
-    Agenda agenda; LinearLayout horizon; Weather weatherPanel; LinearLayout sky,meter; Usage usage; Controls controls; Organizer organizer; boolean filling;
+    Agenda agenda; LinearLayout horizon; Weather weatherPanel; LinearLayout sky; Controls controls; Organizer organizer; boolean filling;
     FrameLayout host; Inline inline; Preview preview; int windowWidth;
     LinearLayout panel,tabs,foot;
     View footerRule;
@@ -102,8 +102,9 @@ public class Palette extends Activity {
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         prefs=getSharedPreferences("aster",MODE_PRIVATE);
+        TrackerCleanup.run(this,prefs);
         boolean welcome=Tour.first(this);
-        usage=new Usage(this);updates=new Updates(this);controls=new Controls(this);weatherPanel=new Weather(this);organizer=new Organizer(this);agenda=new Agenda(this);
+        updates=new Updates(this);controls=new Controls(this);weatherPanel=new Weather(this);organizer=new Organizer(this);agenda=new Agenda(this);
         pinned.addAll(prefs.getStringSet("pinned",Collections.emptySet()));
         colors();
         init(b);
@@ -123,7 +124,6 @@ public class Palette extends Activity {
         accent=color(0);edge=tint(fg,dark?29:32); selected=dark?0xff353251:0xffeae5ff;
     }
     final SharedPreferences.OnSharedPreferenceChangeListener observer=(store,key)->{
-        if(Usage.STAMP.equals(key)){panel.post(this::resize);return;}
         if("url".equals(key)||"key".equals(key)||"plan".equals(key)||"model".equals(key)||"webProvider".equals(key)){
             if(chat.page!=null)chat.page.close();
             chat.reset();agenda.brief.cancel();agenda.brief.clear();
@@ -168,7 +168,6 @@ public class Palette extends Activity {
         gap(panel,6);rule();
         horizon=bar(true);panel.addView(horizon,lp(MATCH_PARENT,WRAP_CONTENT,0));
         sky=bar(true);sky.setPadding(dp(14),dp(10),dp(14),0);panel.addView(sky,lp(MATCH_PARENT,WRAP_CONTENT,0));
-        meter=bar(true);meter.setPadding(dp(14),dp(10),dp(14),0);panel.addView(meter,lp(MATCH_PARENT,WRAP_CONTENT,0));
         title=label("",11.5f,muted,true);title.setAccessibilityHeading(true);title.setLetterSpacing(.09f);title.setPadding(dp(21),0,dp(14),0);
         panel.addView(title,lp(MATCH_PARENT,37,0));
         list=new ListView(this);list.setDivider(null);list.setSelector(new ColorDrawable(0));list.setVerticalScrollBarEnabled(true);
@@ -232,7 +231,7 @@ public class Palette extends Activity {
         // Keep a split preview's shortcut hints within the actual results column.
         int column=preview!=null&&w>=770?Math.min(width,Math.round((w-26)*.56f)):width;
         narrow=column<510||c.fontScale>1.18f;
-        int height=Math.max(210,Math.min(usage.visible()?840:agenda.home()?716:574,h-56));
+        int height=Math.max(210,Math.min(agenda.home()?716:574,h-56));
         if(h<340)height=Math.max(200,h-20);
         roomForTitle=h>=340;
         panel.getChildAt(0).getLayoutParams().height=dp(h<340?58:70);
@@ -337,10 +336,6 @@ public class Palette extends Activity {
         }
         if(Intent.ACTION_PROCESS_TEXT.equals(action))t=it.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT);
         String s=t==null?"":t.toString();
-        if((Intent.ACTION_SEND.equals(action)||Intent.ACTION_PROCESS_TEXT.equals(action))&&usage.offerShared(s)){
-            it.removeExtra(Intent.EXTRA_TEXT);it.removeExtra(Intent.EXTRA_PROCESS_TEXT);it.setClipData(null);
-            return;
-        }
         set(s.isEmpty()||Engine.web(s.trim())?s.trim():"count "+s);
     }
     @Override protected void onNewIntent(Intent i){super.onNewIntent(i);if(inline!=null)inline.close();if(inSettings())preferences.dismiss();setIntent(i);incoming(i);if(tour!=null&&!Intent.ACTION_MAIN.equals(i.getAction()))tour.dialog.dismiss();else if(tour==null&&Tour.first(this))new Tour(this);}
@@ -348,7 +343,7 @@ public class Palette extends Activity {
         super.onWindowFocusChanged(focused);
         if(focused&&pictures!=null&&!pictures.ticket.isEmpty())ui.post(pictures::resume);
     }
-    @Override public void onDestroy(){if(usage!=null&&usage.shared!=null)usage.shared.dismiss();if(usage!=null&&usage.dashboard!=null)usage.dashboard.dismiss();if(pictures.active!=null)pictures.active.dismiss();if(tour!=null)tour.dialog.dismiss();agenda.stop();agenda.brief.cancel();if(preview!=null)preview.detach();if(inline!=null)inline.close();organizer.cloud.generation++;chat.reset();prefs.unregisterOnSharedPreferenceChangeListener(observer);if(inSettings())preferences.dismiss();pool.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
+    @Override public void onDestroy(){if(pictures.active!=null)pictures.active.dismiss();if(tour!=null)tour.dialog.dismiss();agenda.stop();agenda.brief.cancel();if(preview!=null)preview.detach();if(inline!=null)inline.close();organizer.cloud.generation++;chat.reset();prefs.unregisterOnSharedPreferenceChangeListener(observer);if(inSettings())preferences.dismiss();pool.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
     @Override public void onBackPressed(){if(preview!=null)preview.close();else if(inline!=null)inline.close();else super.onBackPressed();}
     @Override public boolean dispatchKeyEvent(KeyEvent e){
         if(e.getAction()!=KeyEvent.ACTION_DOWN)return super.dispatchKeyEvent(e);
@@ -375,7 +370,7 @@ public class Palette extends Activity {
         View current=getCurrentFocus();
         if(k==KeyEvent.KEYCODE_F1){if(Keys.first(e))help();return true;}
         if(k==KeyEvent.KEYCODE_F6||preview!=null&&k==KeyEvent.KEYCODE_TAB){
-            ArrayList<View> controls=preview!=null?Keys.order(preview.pane):Keys.order(horizon,sky,meter,panel.getChildAt(0),tabs,foot);
+            ArrayList<View> controls=preview!=null?Keys.order(preview.pane):Keys.order(horizon,sky,panel.getChildAt(0),tabs,foot);
             if(preview==null){controls.remove(query);controls.add(0,query);}
             Keys.step(controls,current,e.isShiftPressed());return true;
         }
@@ -388,7 +383,7 @@ public class Palette extends Activity {
                 return true;
             }
             if(k==KeyEvent.KEYCODE_TAB&&!e.isCtrlPressed()||Keys.vertical(k)&&preview==null){
-                Keys.step(Keys.order(horizon,sky,meter,panel.getChildAt(0),tabs,foot),current,k==KeyEvent.KEYCODE_DPAD_UP||e.isShiftPressed());return true;
+                Keys.step(Keys.order(horizon,sky,panel.getChildAt(0),tabs,foot),current,k==KeyEvent.KEYCODE_DPAD_UP||e.isShiftPressed());return true;
             }
             if(e.isPrintingKey()&&!e.isCtrlPressed()&&!e.isAltPressed()&&!e.isMetaPressed()){
                 if(preview!=null)preview.close();
@@ -691,10 +686,6 @@ public class Palette extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
-        if(request==UsageFiles.PICK||request==UsageFiles.PICK+1){
-            if(result==RESULT_OK&&data!=null)usage.files.attach(request-UsageFiles.PICK,data.getData());
-            return;
-        }
         if(request>=Snapshot.REQUEST&&request<=Pictures.EXPORT){pictures.result(request,result,data);return;}
         if(request==Assistant.SPEAK){if(result==RESULT_OK&&data!=null)companion.heard(data);return;}
         if(request==81){if(result==RESULT_OK)organizer.cloud.google(data);return;}
@@ -752,7 +743,7 @@ public class Palette extends Activity {
         if(inSettings())b.putInt("prefsPage",preferences.page);
         super.onSaveInstanceState(b);
     }
-    @Override protected void onPause(){ui.removeCallbacks(usage.tick);agenda.stop();weatherPanel.pause();super.onPause();}
+    @Override protected void onPause(){agenda.stop();weatherPanel.pause();super.onPause();}
     @Override public void onRequestPermissionsResult(int code,String[] names,int[] results){
         super.onRequestPermissionsResult(code,names,results);
         if(code==85||code==86){agenda.permission(code);return;}
@@ -768,7 +759,6 @@ public class Palette extends Activity {
         if(weatherPanel!=null)weatherPanel.resume();
         agenda.resume();
         if(prefs==null)return;
-        usage.files.read(false);
         if(!lastScope.equals(Files.scope(this)) || (index!=null&&SystemClock.elapsedRealtime()-index.finished>=300000L))scan();
         if(RatesJob.due(prefs))refresh(false);
         update();
@@ -915,7 +905,6 @@ public class Palette extends Activity {
         commands.add(new Row("Clipboard","Use current text or search saved clips  ·  Ctrl Shift V","Open",copy,1,()->set("clip")).id("clipboard"));
         tool("Convert units","10 km to miles   ·   72 f to c",money,0,"unit ");
         tool("World clock","time Istanbul   ·   time New York",clock,1,"time ");
-        commands.add(new Row("AI usage","usage   ·   ChatGPT and Claude reset times","Open",ai,1,usage::menu).id("usage"));
         companion.catalog();organizer.commands();agenda.commands();Extras.commands(this);controls.menu();
         tool("Uppercase","Transform text",text,2,"upper ");
         tool("Lowercase","Transform text",text,3,"lower ");
@@ -1019,16 +1008,6 @@ public class Palette extends Activity {
         String rest=input.substring(space+1);
         String s=input.trim();
         if(!links.containsKey(Command.key(s))&&!prefs.contains("snip:"+Command.key(s))&&companion.handle(s))return true;
-        if(s.equalsIgnoreCase("usage link")){
-            rows.add(new Row("Link usage files","Codex and Claude Code   ·   Local readings","Choose",ai,1,usage.files::menu));return true;
-        }
-        if(s.equalsIgnoreCase("usage claude")||s.equalsIgnoreCase("usage chatgpt")){
-            int index=s.equalsIgnoreCase("usage claude")?1:0;
-            rows.add(new Row(Usage.NAMES[index]+" usage","Subscription dashboard","Open",ai,1,()->usage.open(index)));return true;
-        }
-        if(s.equalsIgnoreCase("usage")||s.equalsIgnoreCase("ai usage")){
-            rows.add(new Row("AI usage","ChatGPT and Claude   ·   Subscription windows","Open",ai,1,usage::menu));return true;
-        }
         if(s.equalsIgnoreCase("clip") || s.equalsIgnoreCase("clipboard") || cmd.equals("clip") || cmd.equals("clipboard")){
             clipboardRows(space<0?"":rest.trim().toLowerCase(Locale.ROOT));return true;
         }
@@ -1162,10 +1141,10 @@ public class Palette extends Activity {
         String anchor=home.current()==null?null:(String)home.current().getTag();
         home.reset();
         agenda.render(horizon);
-        weatherPanel.render(sky);usage.render();
+        weatherPanel.render(sky);
         // An empty home has no selected action. Restore these views on the first keystroke.
         boolean empty=minimal&&rows.isEmpty();
-        int bottom=empty?(sky.getVisibility()==View.VISIBLE||meter.getVisibility()==View.VISIBLE||horizon.getVisibility()==View.VISIBLE?16:10):0;
+        int bottom=empty?(sky.getVisibility()==View.VISIBLE||horizon.getVisibility()==View.VISIBLE?16:10):0;
         panel.setPadding(0,0,0,dp(bottom));
         title.setVisibility(!empty&&roomForTitle?View.VISIBLE:View.GONE);
         list.setVisibility(empty?View.GONE:View.VISIBLE);
@@ -1175,13 +1154,12 @@ public class Palette extends Activity {
         int target;
         // Reserve room for results on small windows. Prefer a compact forecast
         // over a clipped card or a selected task hidden below the fold.
-        if(horizon.getVisibility()==View.VISIBLE||sky.getVisibility()==View.VISIBLE||meter.getVisibility()==View.VISIBLE){
+        if(horizon.getVisibility()==View.VISIBLE||sky.getVisibility()==View.VISIBLE){
             int room=dp(maxHeight)-panel.getPaddingBottom()-dp(empty?130:232);
             int need=empty?0:dp(62);
             if(cardsHeight()+need>room&&sky.getVisibility()==View.VISIBLE){
                 weatherPanel.render(sky,true);
             }
-            if(cardsHeight()+need>room)meter.setVisibility(View.GONE);
             if(cardsHeight()+need>room)sky.setVisibility(View.GONE);
             if(cardsHeight()+need>room)horizon.setVisibility(View.GONE);
         }
@@ -1199,7 +1177,7 @@ public class Palette extends Activity {
     // height of the agenda and weather, including wrapping on narrow screens.
     int cardsHeight(){
         int h=0;
-        for(View v:new View[]{horizon,sky,meter})if(v.getVisibility()==View.VISIBLE){
+        for(View v:new View[]{horizon,sky})if(v.getVisibility()==View.VISIBLE){
             v.measure(View.MeasureSpec.makeMeasureSpec(panelWidth,View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
             h+=v.getMeasuredHeight();
