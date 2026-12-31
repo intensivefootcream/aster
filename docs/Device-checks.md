@@ -1,3 +1,12 @@
+## Aster 2.0 on DeX
+
+1. Install over 1.21 and check a saved note, a pin, your selected weather location and any custom alias.
+2. Launch from the taskbar and from the assistant over another app. Capture the full display with a sample query. The logo, search and settings should share the top row. There should be no second Aster title, clock or toolbar above it.
+3. At wide and half width, try a conversion, a task and two files. Change selection quickly with the arrows and check for stale content. Try protection on a trusted external display. Android may blank protected content on other displays.
+4. Type in the middle of a query. Right should move the caret. At the end it should focus a side action. Escape returns to search. Press Ctrl+K to confirm Actions still works.
+5. Turn on Minimal mode and restart. Turn it off again. Switch among all themes, enlarge text and move the window between the tablet and monitor. Confirm that weather and calendar restore, the footer stays reachable and the input keeps focus.
+6. Disable motion and check the landscape. Compare the day or night sky with the configured location, including a dark theme at noon.
+
 # Aster 1.21 on a phone, tablet or external display
 
 These checks use the official signed Aster and Stay Awake releases. Use a disposable calendar or an account you control. Do not clear the data of an everyday installation or share signing backups.

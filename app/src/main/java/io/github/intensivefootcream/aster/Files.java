@@ -14,7 +14,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /** The index lives in memory. Scans are shared across palette sessions and invalidated on scope changes. */
 final class Files {
-    static boolean allowed(){return Build.VERSION.SDK_INT>=30 && Environment.isExternalStorageManager();}
+    static boolean allowed(){
+        try{return Build.VERSION.SDK_INT>=30 && Environment.isExternalStorageManager();}
+        catch(RuntimeException noVolume){return false;}
+    }
     static Map<File,String> volumes(Context c){
         Map<File,String> roots=new LinkedHashMap<>();
         if(Build.VERSION.SDK_INT>=30){

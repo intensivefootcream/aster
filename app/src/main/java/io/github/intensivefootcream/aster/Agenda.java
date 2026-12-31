@@ -194,7 +194,7 @@ final class Agenda {
         int count=0;
         for(Slot e:slots)if(matches(e,term)){
             Palette.Row r=new Palette.Row(e.title,e.info(),"Details",calendar,2,()->details(e));
-            r.rank=e.title.equalsIgnoreCase(term)?0:1;out.add(r);
+            r.event=e;r.rank=e.title.equalsIgnoreCase(term)?0:1;out.add(r);
             if(++count>=max)break;
         }
     }
@@ -237,7 +237,7 @@ final class Agenda {
             date.addView(center(""+day.getDayOfMonth(),23,a.fg),a.lp(MATCH_PARENT,26,0));
             a.home.date=date;date.setTag("date");
             a.click(date,"Open seven-day agenda",this::open);
-            lane.addView(date,a.lp(a.narrow?44:54,53,0));a.gap(lane,a.narrow?8:13);
+            lane.addView(date,a.lp((a.narrow||a.context.active)?44:54,53,0));a.gap(lane,(a.narrow||a.context.active)?8:13);
             LinearLayout upcoming=a.bar(true);
             List<Slot> list=Day.next(slots,now,day);
             if(list.isEmpty()){
@@ -247,7 +247,7 @@ final class Agenda {
                 a.home.events.add(upcoming);upcoming.setTag("empty");
                 a.click(upcoming,"Calendar",()->{if(count()==0)a.settings(11);else open();});
             }
-            int amount=Math.min(list.size(),shortView||a.narrow?1:2);
+            int amount=Math.min(list.size(),shortView||(a.narrow||a.context.active)?1:2);
             for(int i=0;i<amount;i++){
                 Slot e=list.get(i);boolean today=e.today(day);
                 String badge=today?e.badge(now):e.first().equals(day.plusDays(1))?"Tomorrow":Day.DATE.format(e.first());
@@ -256,10 +256,10 @@ final class Agenda {
                 View marker=new View(a);marker.setBackground(a.bg(ink,3,0));row.addView(marker,a.lp(4,i==0?34:27,0));a.gap(row,9);
                 LinearLayout label=a.bar(true);
                 TextView event=a.label(e.title,i==0?16:14,a.fg,true);
-                if(a.narrow){event.setSingleLine(false);event.setMaxLines(2);}
+                if((a.narrow||a.context.active)){event.setSingleLine(false);event.setMaxLines(2);}
                 label.addView(event);
                 String sub=e.range().equals(badge)?e.place:e.range()+(e.place.isEmpty()?"":"   ·   "+e.place);
-                if(a.narrow){
+                if((a.narrow||a.context.active)){
                     String when=today?e.range():badge+"   ·   "+e.range();
                     a.gap(label,4);TextView time=a.label(when,12,a.color(1),true);
                     time.setSingleLine(false);time.setMaxLines(2);label.addView(time);
@@ -268,7 +268,7 @@ final class Agenda {
                 if(i>0)badge=today?e.range():badge+"  "+(e.all?"":Day.CLOCK.format(e.at(e.start)));
                 TextView chip=center("  "+badge+"  ",12,i==0?a.color(1):a.muted);
                 if(i==0)chip.setBackground(a.bg(a.tint(a.color(1),26),9,0));
-                if(!a.narrow)row.addView(chip,a.lp(WRAP_CONTENT,26,0));
+                if(!(a.narrow||a.context.active))row.addView(chip,a.lp(WRAP_CONTENT,26,0));
                 a.home.events.add(row);row.setTag("event:"+e.id+":"+e.start);
                 a.click(row,e.title+" · "+e.info(),()->details(e));
                 row.setMinimumHeight(a.dp(i==0?48:42));upcoming.addView(row,a.lp(MATCH_PARENT,WRAP_CONTENT,0));
@@ -283,7 +283,7 @@ final class Agenda {
             LinearLayout strip=a.bar(false);strip.setPadding(a.dp(3),a.dp(8),a.dp(3),a.dp(2));
             String summary=brief.current();
             strip.addView(a.glyph(ai,a.accent,1),a.lp(19,19,0));a.gap(strip,8);
-            TextView txt=a.label(summary,13,a.fg,false);txt.setSingleLine(false);txt.setMaxLines(a.narrow?3:2);txt.setEllipsize(android.text.TextUtils.TruncateAt.END);txt.setLineSpacing(a.dp(2),1);
+            TextView txt=a.label(summary,13,a.fg,false);txt.setSingleLine(false);txt.setMaxLines((a.narrow||a.context.active)?3:2);txt.setEllipsize(android.text.TextUtils.TruncateAt.END);txt.setLineSpacing(a.dp(2),1);
             strip.addView(txt,a.lp(0,WRAP_CONTENT,1));a.gap(strip,6);
             strip.addView(center(brief.generated()?"AI  ›":"Brief  ›",12,a.accent));
             a.home.brief=strip;strip.setTag("brief");

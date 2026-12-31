@@ -36,8 +36,14 @@ jobs:
           echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
       - name: Test expressions, clipboard links and request headers
         run: sh tests/run.sh
-      - name: Compile development and unsigned release variants
-        run: gradle --no-daemon :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest
+      - name: Compile debug, release sources and window tests
+        run: gradle --no-daemon :app:assembleDebug :app:compileReleaseJavaWithJavac :app:testDebugUnitTest :app:assembleDebugAndroidTest
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('app/build/windows/*.png') != ''
+        with:
+          name: full-window-renders
+          path: app/build/windows/*.png
+          retention-days: 7
       - name: Run tablet smoke test on Linux with KVM
         id: tablet
         if: github.event_name != 'pull_request'

@@ -37,7 +37,7 @@ final class Preview {
         this.a=a;this.doc=doc;pane=a.bar(true);scroll=new ScrollView(a);Ui.scroll(a,scroll);
         pane.setBackground(a.bg(a.base,22,a.edge));pane.setClipToOutline(true);
     }
-    boolean live(){return a.preview==this&&!a.isFinishing()&&!a.isDestroyed();}
+    boolean live(){return (a.preview==this||a.context.file==this)&&!a.isFinishing()&&!a.isDestroyed();}
     static void show(Palette a,Files.Doc doc){
         if(a.preview!=null){
             if(a.preview.doc.uri.equals(doc.uri))return;
@@ -49,9 +49,11 @@ final class Preview {
         a.host.addView(v.pane);v.content();a.resize();a.query.requestFocus();
     }
     void detach(){
+        cancel();a.host.removeView(pane);a.preview=null;
+    }
+    void cancel(){
         if(page!=null)page.end();
         if(loader!=null)loader.cancel(true);
-        a.host.removeView(pane);a.preview=null;
     }
     void close(){
         detach();a.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
@@ -89,6 +91,7 @@ final class Preview {
         return Keycaps.mark(v,label.equals("Close")?"Esc":label.equals("Share")?"Alt+S":label.equals("Edit")?"Alt+E":"Alt+O",true);
     }
     void content(){
+        if(a.preview==this){
         LinearLayout header=a.bar(false);header.setPadding(a.dp(18),0,a.dp(16),0);
         ImageView icon=a.glyph(R.drawable.file,a.accent,7);
         icon.setBackground(a.bg(a.tint(a.accent,25),11,0));
@@ -97,6 +100,7 @@ final class Preview {
         TextView close=action("Close",false,this::close);close.setContentDescription("Close preview");
         header.addView(close,a.lp(68,40,0));pane.addView(header,a.lp(MATCH_PARENT,64,0));
         View line=new View(a);line.setBackgroundColor(a.edge);pane.addView(line,MATCH_PARENT,1);
+        }
         LinearLayout l=a.bar(true);l.setGravity(Gravity.TOP);l.setPadding(a.dp(18),a.dp(18),a.dp(18),a.dp(12));
         TextView label=a.label(doc.name,19,a.fg,true);label.setSingleLine(false);label.setMaxLines(3);
         l.addView(label,a.lp(MATCH_PARENT,WRAP_CONTENT,0));a.gap(l,6);

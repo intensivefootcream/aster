@@ -1,12 +1,12 @@
-### Aster 1.21 · A simpler Home screen
+### Aster 2.0 · Search with a live preview
 
 Install **Aster.apk** over your current version.
 
-- Removed the subscription usage card, dashboards, settings and commands. Press ↑ from the first task to go straight to weather when visible.
-- Aster no longer requests screen text for the assistant shortcut. Shared percentages open the normal text counter.
-- The update clears old readings and releases the tracker’s file access. It leaves external files, ordinary search folders and web sessions intact.
-- AI chat, web sign-in, calendar, weather, tasks and screenshot tools remain available.
+- Keep typing while the right pane follows your selection. Preview a file, inspect a calendar event, edit a note or copy a converted amount.
+- The agenda and an optional illustrated forecast sit beside the task list on wide screens. Sunlight follows the selected coordinates.
+- Aster keeps the original search row at the top. Minimal mode keeps one column. You can also switch off Side preview in Appearance.
+- No new Android permissions. A linked cloud provider can fetch a selected file during preview. File preview protection stays on by default.
 
 **APK SHA-256**
 
-`e41f61720c288291166cb114b5d249714650649e675e79bc9d3c0b198551f9af`
+`ac63decdc38f1ce762816508169e78aa2b49c527758094d531a27656a61fa5ea`

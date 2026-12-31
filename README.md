@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="Download APK" src="docs/images/badges/download.svg"></a>
   <a href="#compatibility"><img alt="Android 10+" src="docs/images/badges/android.svg"></a>
-  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 286 KiB" src="docs/images/badges/size.svg"></a>
+  <a href="https://github.com/intensivefootcream/aster/releases/latest"><img alt="About 294 KiB" src="docs/images/badges/size.svg"></a>
   <a href="#permissions-and-privacy"><img alt="Local tools work offline" src="docs/images/badges/offline.svg"></a>
   <a href="https://github.com/intensivefootcream/aster/actions/workflows/android.yml"><img alt="Android build" src="https://github.com/intensivefootcream/aster/actions/workflows/android.yml/badge.svg"></a>
 </p>
@@ -11,6 +11,21 @@
 **One Android search bar for your apps, files, calendar, notes, tasks and AI conversations.**
 
 Use Aster on a phone, tablet or desktop display. Press **F1** for keyboard help or type `aliases` to browse commands. Use `f report` to find a document, `pv report` to preview it, or `tr da Good morning` to translate in the same window. Type `ai` and press **Space** for chat. **Esc** brings you back to search.
+
+## Aster 2.0 on a wide screen
+
+Start in search. With an empty query, your next meeting and forecast sit beside the task list. Type `100 EUR to DKK` to see the amount, both exchange rates and the ECB date. Press **Enter** to copy the result and close Aster. To paste just the number, choose **Copy amount**.
+
+| Home with a connected calendar | Currency conversion |
+| --- | --- |
+| ![Home with search first, an agenda and weather](docs/images/window-home.png) | ![Aster currency preview](docs/images/window-currency.png) |
+
+These Android 15 Robolectric renders use sample data. They show the full app window against a plain background. Samsung's desktop controls are outside the test environment.
+
+- **↑ / ↓** move through results. **→** at the end of the search text moves to the side controls. **Esc** returns focus to search. **Ctrl+K** keeps its existing Actions menu.
+- Preview a file by pausing on a result. **Ctrl+Enter** opens the dedicated viewer. A cloud folder provider can fetch data on selection. **Protect previews** applies to both views.
+- For one column, turn off **Settings → Appearance → Side preview**. Minimal mode, narrow windows and large text automatically use the single-column layout. Existing task shortcuts still work, including **Enter** to complete and **F2** to edit.
+- The weather artwork is a fictional lakeshore. The selected location sets the sunlight and the forecast sets the conditions. Turn off **Weather landscape** or **Animate weather** in Weather settings.
 
 ## The problem
 
@@ -191,6 +206,8 @@ Checks use the [GitHub Releases API](https://docs.github.com/en/rest/releases/re
 | Digital assistant, Quick Settings | Launch Aster without reading the foreground screen | Optional |
 | Text sharing and task accounts | Finds installed text-sharing destinations. The optional Google account picker requests Tasks access for the selected account. Microsoft uses delegated Tasks.ReadWrite | No broad contacts or account-list permission |
 | Clipboard | Reads text on Use current clipboard or when you run Clean link, Translate or SongHop without an argument. Writes or clears it only on command | Optional. No background reads |
+
+When you highlight a calendar event, Aster can read up to six available display names from the Android calendar provider for a local preview. It does not add guest names to your AI brief.
 
 The filename index stays in memory. Aster reuses it for up to five minutes between visits and checks for access changes on return. Use **File search → Rescan files** for immediate changes. Aster skips Android/data and Android/obb on shared volumes. A cloud document provider may contact its own servers. Aster does not upload documents, contacts, clipboard history or app lists. It has no analytics, shared developer credentials or developer server. AI and task accounts are optional. Saved snippets, pinned IDs, quicklinks and rates live in private app preferences with backup disabled. Snippets are plain text. Keep passwords elsewhere.
 
@@ -415,6 +432,10 @@ Check your key, model availability and quota. For a ChatGPT plan, select an avai
 
 The [signed APK](distribution/Aster.apk) and [checksum](distribution/SHA256SUMS) are also in the distribution directory. The publishing workflow checks the APK signature, package and version, creates the release, then downloads the attachment again and compares the bytes. The private key never goes to the runner.
 
+## Window tests
+
+Run `gradle :app:testDebugUnitTest` with JDK 17. The tests render the actual Activity decor, check that search occupies the first row and reject an app action bar. They check focus, layout, preview cancellation and Minimal mode. The results are in `app/build/windows`. Robolectric and JUnit are test dependencies only. The Android instrumentation suite repeats the search position check on the emulator. Repeat the [device checks](docs/Device-checks.md) on One UI before treating these renders as DeX evidence.
+
 ## Build from source
 
 Use JDK 17, Gradle 8.14.3, Android Gradle Plugin 8.7.3, Android SDK 35 and Build Tools 35.0.0. Android Studio can open this folder. With ANDROID_HOME set and Gradle on your path, run these from the root.
@@ -424,7 +445,7 @@ sh tests/run.sh
 gradle :app:assembleDebug
 ```
 
-The development APK is in `app/build/outputs/apk/debug/`. For a private release use your own keystore with alias `aster`, set `ASTER_STORE` to its absolute path and `ASTER_PASSWORD` to the store and key password, then run `gradle :app:assembleRelease`. Without both variables the release variant is unsigned. Keep keys out of Git. A separately signed build cannot update the official installation.
+The development APK is in `app/build/outputs/apk/debug/`. For a private release use your own keystore with alias `aster`, set `ASTER_STORE` to its absolute path and `ASTER_PASSWORD` to the store and key password, then run `gradle :app:assembleRelease`. Release packaging fails if either variable is missing. Keep keys out of Git. A separately signed build cannot update the official installation.
 
 | Source | Responsibility |
 | --- | --- |
@@ -444,6 +465,7 @@ The development APK is in `app/build/outputs/apk/debug/`. For a private release 
 | `Preferences.java`, `Tour.java` | First launch, settings, access checks, visual guides and theme previews |
 | `RatesJob.java` | Scheduled and foreground ECB updates |
 | `Command.java`, `Controls.java`, `ScreenLock.java` | Alias parsing, media controls, app integrations and lock-only policy |
+| `ContextPane.java`, `Landscape.java` | Selection previews, keyboard focus and the weather scene |
 | `Preview.java`, `PdfPage.java` | File metadata, bounded previews and isolated PDF rendering |
 | `ChatPlan.java`, `Inline.java`, `Browser.java` | Plan authorisation, model choice, streamed replies and web panels |
 | `Chat.java`, `Conversation.java`, `Dialogue.java` | Composer, history, Aster instructions, request formats and cancellation |

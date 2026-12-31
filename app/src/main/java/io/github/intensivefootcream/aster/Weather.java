@@ -392,8 +392,11 @@ final class Weather {
             TextView detail=a.label(prompt,12,a.muted,false);detail.setSingleLine(false);lines.addView(detail);
             row.addView(lines,a.lp(0,WRAP_CONTENT,1));row.addView(a.glyph(sliders,a.color(5),3),a.lp(22,22,0));card.addView(row);
         }else{
-            boolean small=a.panelWidth<a.dp(550)||a.getResources().getConfiguration().fontScale>1.1f;
+            boolean small=a.context.active||a.panelWidth<a.dp(550)||a.getResources().getConfiguration().fontScale>1.1f;
             Sun sun=Sun.today(point,report);
+            if(!compact && a.context.active && p.getBoolean("wxLandscape",true) && sun!=null){
+                card.addView(new Landscape(a,h,sun,report.now,motion()),a.lp(MATCH_PARENT,100,0));a.gap(card,12);
+            }
             card.addView(current(report,sun,small));
             if(small&&!compact){a.gap(card,8);card.addView(outside(report,true));}
             else if(small){
@@ -404,7 +407,7 @@ final class Weather {
             if(!compact&&a.maxHeight>=460){
                 a.gap(card,9);
                 LinearLayout strip=a.bar(false);
-                if(!a.narrow){
+                if(!a.narrow&&!a.context.active){
                     LinearLayout caption=a.bar(true);
                     caption.addView(a.label("12 hours",12,a.color(5),true));a.gap(caption,3);
                     caption.addView(a.label("mm / h",11,a.muted,false));

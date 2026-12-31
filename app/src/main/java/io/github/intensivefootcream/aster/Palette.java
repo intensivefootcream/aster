@@ -24,7 +24,7 @@ public class Palette extends Activity {
     SharedPreferences prefs;
     Updates updates;
     Agenda agenda; LinearLayout horizon; Weather weatherPanel; LinearLayout sky; Controls controls; Organizer organizer; boolean filling;
-    FrameLayout host; Inline inline; Preview preview; int windowWidth;
+    ContextPane context; FrameLayout host; Inline inline; Preview preview; int windowWidth;
     LinearLayout panel,tabs,foot;
     View footerRule;
     boolean roomForTitle;
@@ -60,7 +60,7 @@ public class Palette extends Activity {
         String name,sub,action,id="",value="",prefix="";
         int icon,hue,rank;
         Runnable run,edit;
-        Book.Item entry; ResolveInfo info; Files.Doc doc; int swatch;
+        Day.Slot event; Engine.Conversion exchange; String original; Book.Item entry; ResolveInfo info; Files.Doc doc; int swatch;
         boolean hero;
         Row(String n,String s,String a,int icon,int hue,Runnable r){
             name=n;sub=s;action=a;this.icon=icon;this.hue=hue;run=r;
@@ -146,6 +146,7 @@ public class Palette extends Activity {
         else updates.onOpen();
     }
     void setup(){
+        if(context!=null)context.stop();
         setFinishOnTouchOutside(true);
         panel=bar(true);
         GradientDrawable shape=bg(base,23,edge);
@@ -175,11 +176,11 @@ public class Palette extends Activity {
         list.setVerticalScrollbarThumbDrawable(bg(tint(muted,130),2,0));
         list.setVerticalFadingEdgeEnabled(true);list.setFadingEdgeLength(dp(9));
         list.setPadding(dp(14),0,dp(14),dp(10));list.setClipToPadding(true);
-        list.setFocusable(false);list.setAdapter(adapter=new Results());list.setOnItemClickListener((p,v,i,id)->{focus=i;rows.get(i).run.run();});
-        list.setOnItemLongClickListener((p,v,i,id)->{focus=i;actions();return true;});
+        list.setFocusable(false);list.setAdapter(adapter=new Results());list.setOnItemClickListener((p,v,i,id)->{selectRow(i);rows.get(i).run.run();});
+        list.setOnItemLongClickListener((p,v,i,id)->{selectRow(i);actions();return true;});
         panel.addView(list,lp(MATCH_PARENT,0,1));footerRule=rule();
         foot=bar(false);foot.setPadding(dp(14),dp(6),dp(14),dp(10));foot.setBackgroundColor(tint(fg,5));
-        panel.addView(foot,lp(MATCH_PARENT,64,0));host=new FrameLayout(this);host.addView(panel,MATCH_PARENT,MATCH_PARENT);setContentView(host);
+        panel.addView(foot,lp(MATCH_PARENT,64,0));host=new FrameLayout(this);host.addView(panel,MATCH_PARENT,MATCH_PARENT);context=new ContextPane(this);setContentView(host);
         resize();
         query.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int a,int b,int c){}
@@ -343,7 +344,7 @@ public class Palette extends Activity {
         super.onWindowFocusChanged(focused);
         if(focused&&pictures!=null&&!pictures.ticket.isEmpty())ui.post(pictures::resume);
     }
-    @Override public void onDestroy(){if(pictures.active!=null)pictures.active.dismiss();if(tour!=null)tour.dialog.dismiss();agenda.stop();agenda.brief.cancel();if(preview!=null)preview.detach();if(inline!=null)inline.close();organizer.cloud.generation++;chat.reset();prefs.unregisterOnSharedPreferenceChangeListener(observer);if(inSettings())preferences.dismiss();pool.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
+    @Override public void onDestroy(){context.stop();if(pictures.active!=null)pictures.active.dismiss();if(tour!=null)tour.dialog.dismiss();agenda.stop();agenda.brief.cancel();if(preview!=null)preview.detach();if(inline!=null)inline.close();organizer.cloud.generation++;chat.reset();prefs.unregisterOnSharedPreferenceChangeListener(observer);if(inSettings())preferences.dismiss();pool.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
     @Override public void onBackPressed(){if(preview!=null)preview.close();else if(inline!=null)inline.close();else super.onBackPressed();}
     @Override public boolean dispatchKeyEvent(KeyEvent e){
         if(e.getAction()!=KeyEvent.ACTION_DOWN)return super.dispatchKeyEvent(e);
@@ -367,10 +368,11 @@ public class Palette extends Activity {
             if(chat.page!=null&&e.isCtrlPressed()&&k==KeyEvent.KEYCODE_N){if(e.getRepeatCount()==0)chat.newChat();return true;}
             return super.dispatchKeyEvent(e);
         }
-        View current=getCurrentFocus();
+        View current=host.findFocus();
         if(k==KeyEvent.KEYCODE_F1){if(Keys.first(e))help();return true;}
+        if(context.keys(current,k,e))return true;
         if(k==KeyEvent.KEYCODE_F6||preview!=null&&k==KeyEvent.KEYCODE_TAB){
-            ArrayList<View> controls=preview!=null?Keys.order(preview.pane):Keys.order(horizon,sky,panel.getChildAt(0),tabs,foot);
+            ArrayList<View> controls=preview!=null?Keys.order(preview.pane):Keys.order(horizon,sky,panel.getChildAt(0),tabs,foot,context.active&&!context.home?context.root:null);
             if(preview==null){controls.remove(query);controls.add(0,query);}
             Keys.step(controls,current,e.isShiftPressed());return true;
         }
@@ -383,7 +385,7 @@ public class Palette extends Activity {
                 return true;
             }
             if(k==KeyEvent.KEYCODE_TAB&&!e.isCtrlPressed()||Keys.vertical(k)&&preview==null){
-                Keys.step(Keys.order(horizon,sky,panel.getChildAt(0),tabs,foot),current,k==KeyEvent.KEYCODE_DPAD_UP||e.isShiftPressed());return true;
+                Keys.step(Keys.order(horizon,sky,panel.getChildAt(0),tabs,foot,context.active&&!context.home?context.root:null),current,k==KeyEvent.KEYCODE_DPAD_UP||e.isShiftPressed());return true;
             }
             if(e.isPrintingKey()&&!e.isCtrlPressed()&&!e.isAltPressed()&&!e.isMetaPressed()){
                 if(preview!=null)preview.close();
@@ -475,6 +477,7 @@ public class Palette extends Activity {
         boolean waiting=!home.active()&&(rows.isEmpty()||"Wait".equals(rows.get(focus).action));
         String label=home.active()?home.action():waiting?"Searching…":rows.get(focus).action;
         runLabel.setText(label);runButton.setContentDescription(label+" · Enter");
+        context.follow();
         runButton.setEnabled(!waiting);runButton.setAlpha(waiting?.55f:1f);
     }
     final class Results extends BaseAdapter {
@@ -725,17 +728,18 @@ public class Palette extends Activity {
     boolean inSettings(){return preferences!=null && preferences.isShowing();}
     void settings(){settings(0);}
     void settings(int page){
+        context.root.setAlpha(0f);
         if(preview!=null)preview.close();
         if(inSettings()){preferences.go(page);return;}
         getSystemService(InputMethodManager.class).hideSoftInputFromWindow(query.getWindowToken(),0);
         preferences=new Preferences(this,page);
-        preferences.setOnDismissListener(d->{if(!inSettings()&&!isFinishing())panel.setAlpha(1f);});
-        panel.setAlpha(0f);preferences.show();if(!query.getShowSoftInputOnFocus())preferences.focusPage();
+        preferences.setOnDismissListener(d->{if(!inSettings()&&!isFinishing()){panel.setAlpha(1f);context.root.setAlpha(1f);update();}});
+        panel.setAlpha(0f);context.root.setAlpha(0f);preferences.show();if(!query.getShowSoftInputOnFocus())preferences.focusPage();
     }
     void applyTheme(int mode){
         String input=raw();int destination=filter;int pos=query.getSelectionStart();
         prefs.edit().putInt("mode",mode).apply();colors();
-        adapter=null;setup();panel.setAlpha(0f);set(input);choose(destination);query.setSelection(Math.max(0,Math.min(pos,query.length())));
+        adapter=null;setup();panel.setAlpha(0f);context.root.setAlpha(0f);set(input);choose(destination);query.setSelection(Math.max(0,Math.min(pos,query.length())));
         redraw();
     }
     @Override public void onSaveInstanceState(Bundle b){
@@ -948,7 +952,7 @@ public class Palette extends Activity {
                     java.math.BigDecimal rounded=amount.setScale(places,java.math.RoundingMode.HALF_UP);
                     if(rounded.signum()!=0 || amount.signum()==0)result=rounded.toPlainString()+" "+c.to;
                 }catch(RuntimeException ignored){}
-                output(result,rateInfo(),money,1);
+                output(result,rateInfo(),money,1).exchange=c;
             }
             rows.add(new Row(result==null?"Rate unavailable  ·  Refresh ECB":"Refresh rates",note.isEmpty()?rateInfo():note,"Refresh",money,1,this::refresh));
         }
@@ -993,7 +997,7 @@ public class Palette extends Activity {
         controls.offerSong(value);
         String cleaned=Engine.clean(value);
         if(cleaned==null){suggest("Enter a full http or https link","clean https://example.org/?utm_medium=social",link,5);return;}
-        output(cleaned,value.equals(cleaned)?"No known removable trackers":"Clean link  ·  Copy without trackers",link,5);
+        output(cleaned,value.equals(cleaned)?"No known removable trackers":"Clean link  ·  Copy without trackers",link,5).original=value;
         rows.add(new Row("Review link",cleaned,"View",search,0,()->show("Clean link",cleaned)));
         rows.add(new Row("Open in browser",Uri.parse(cleaned).getHost(),"Open",globe,2,()->open(cleaned)));
     }
@@ -1140,6 +1144,7 @@ public class Palette extends Activity {
         focus=Math.max(0,Math.min(focus,rows.size()-1));
         String anchor=home.current()==null?null:(String)home.current().getTag();
         home.reset();
+        context.arrange();
         agenda.render(horizon);
         weatherPanel.render(sky);
         // An empty home has no selected action. Restore these views on the first keystroke.
@@ -1154,7 +1159,7 @@ public class Palette extends Activity {
         int target;
         // Reserve room for results on small windows. Prefer a compact forecast
         // over a clipped card or a selected task hidden below the fold.
-        if(horizon.getVisibility()==View.VISIBLE||sky.getVisibility()==View.VISIBLE){
+        if(!context.active&&(horizon.getVisibility()==View.VISIBLE||sky.getVisibility()==View.VISIBLE)){
             int room=dp(maxHeight)-panel.getPaddingBottom()-dp(empty?130:232);
             int need=empty?0:dp(62);
             if(cardsHeight()+need>room&&sky.getVisibility()==View.VISIBLE){
@@ -1167,6 +1172,7 @@ public class Palette extends Activity {
         WindowManager.LayoutParams params=getWindow().getAttributes();
         if(inline!=null)target=dp(maxHeight);
         if(preview!=null)preview.fit(params);
+        else if(context.active)context.fit(params,target);
         else if(params.height!=target||params.width!=panelWidth||params.x!=0){
             params.width=panelWidth;params.height=target;params.x=0;getWindow().setAttributes(params);
         }

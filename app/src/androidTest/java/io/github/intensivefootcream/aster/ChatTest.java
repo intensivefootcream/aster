@@ -73,6 +73,15 @@ public class ChatTest extends Instrumentation {
             throw new AssertionError("Unexpected call");
         }catch(AssertionError e){problem=e.getMessage();throw new IOException(e);}
     }
+    void verifySearchFirst(){
+        android.view.Window w=a.getWindow();
+        check(w.isFloating() && w.hasFeature(android.view.Window.FEATURE_NO_TITLE) &&
+            !w.hasFeature(android.view.Window.FEATURE_ACTION_BAR) && a.getActionBar()==null,"Floating window without title bar");
+        int[] pos=new int[2];a.query.getLocationInWindow(pos);
+        check(pos[1]>=0 && pos[1]<=a.dp(12) && a.panel.getChildAt(0)==a.query.getParent(),"Extra header above search");
+        if(a.context.active)check(a.context.root.isShown() && a.panel.getRight()<a.context.root.getLeft(),
+            "Side preview must clear the search panel");
+    }
     void key(int code,int flags){
         long t=SystemClock.uptimeMillis();
         for(int action:new int[]{0,1})a.dispatchKeyEvent(new KeyEvent(t,t,action,code,0,flags));
@@ -288,6 +297,7 @@ public class ChatTest extends Instrumentation {
         });
         photo(phone?"phoneHome":"shortResult");
         ui(()->{
+            verifySearchFirst();
             if(!phone)check(a.list.getHeight()>0&&a.list.isShown(),"Result in short window");
             a.settings(0);
         });
@@ -446,6 +456,7 @@ public class ChatTest extends Instrumentation {
         });
         ui(()->a.set(""));
         ui(()->{
+            verifySearchFirst();
             check(a.rows.stream().anyMatch(r->r.name.equals("Calculator")),"Default home");
             int full=a.getWindow().getAttributes().height;
             a.prefs.edit().putBoolean("minimalHome",true).apply();a.update();

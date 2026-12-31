@@ -22,7 +22,7 @@ final class Inline {
     Inline(Palette a,String heading){
         this.a=a;
         if(a.inline!=null)a.inline.close();
-        a.inline=this;
+        a.inline=this;a.context.arrange();
         a.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(a.query.getWindowToken(),0);
         root=a.bar(true);root.setBackground(a.bg(a.base,22,a.edge));root.setClipToOutline(true);
         bar=a.bar(false);bar.setPadding(a.dp(16),a.dp(8),a.dp(16),a.dp(8));

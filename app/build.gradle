@@ -10,9 +10,9 @@ android {
         applicationId 'io.github.intensivefootcream.aster'
         minSdk 29
         targetSdk 35
-        versionCode 22
+        versionCode 23
         testInstrumentationRunner 'io.github.intensivefootcream.aster.ChatTest'
-        versionName "1.21"
+        versionName "2.0"
     }
     signingConfigs {
         if (store && secret) {
@@ -36,4 +36,19 @@ android {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
+}
+
+android.testOptions.unitTests.includeAndroidResources = true
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.15.1'
+}
+tasks.withType(Test).configureEach {
+    maxHeapSize = '1600m'
+    systemProperty 'robolectric.dependency.repo.url', System.getProperty('robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2')
+    testLogging { exceptionFormat = 'full' }
+}
+gradle.taskGraph.whenReady { graph ->
+    if ((!store || !secret) && graph.allTasks.any { it.name == 'packageRelease' || it.name == 'bundleRelease' })
+        throw new GradleException('Set ASTER_STORE and ASTER_PASSWORD to sign the release.')
 }

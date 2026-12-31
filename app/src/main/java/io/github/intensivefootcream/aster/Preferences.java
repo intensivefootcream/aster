@@ -242,6 +242,10 @@ final class Preferences extends Dialog {
         item(search,1,"Minimal mode","Keep your pins, tasks, calendar and weather. Find other commands in Tools.",minimal?"On":"Off",()->{
             p.edit().putBoolean("minimalHome",!minimal).apply();a.update();refresh();
         });
+        boolean side=p.getBoolean("contextPane",true);
+        item(box,2,"Side preview","Show your day and preview selected results on wide screens. Minimal mode keeps one column.",side?"On":"Off",()->{
+            p.edit().putBoolean("contextPane",!side).apply();a.update();refresh();
+        });
         item(box,0,"Compact results","Reduce spacing between results.",p.getBoolean("dense",false)?"On":"Off",()->{
             p.edit().putBoolean("dense",!p.getBoolean("dense",false)).apply();a.update();refresh();
         });
@@ -390,6 +394,10 @@ final class Preferences extends Dialog {
             w.refresh();
         });
         item(globe,2,"Forecast provider",Weather.names[w.source()],"Change",w::provider);
+        boolean landscape=p.getBoolean("wxLandscape",true);
+        item(weather,5,"Weather landscape","Show the sky above the wide forecast using local sunlight and weather.",landscape?"On":"Off",()->{
+            p.edit().putBoolean("wxLandscape",!landscape).apply();a.update();refresh();
+        });
         item(weather,5,"Animate weather","Animate the sky and cycling cat briefly when the forecast appears.",w.motion()?"On":"Off",()->{
             p.edit().putBoolean("wxMotion",!w.motion()).apply();a.update();refresh();
         });
